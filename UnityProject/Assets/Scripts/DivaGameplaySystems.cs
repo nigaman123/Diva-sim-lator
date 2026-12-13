@@ -13,7 +13,10 @@ public class DivaGameplaySystems : MonoBehaviour
     Text walletText, messageText;
     GameObject panel;
     int money = 120, inventory = 0, activeJob = -1, jobTarget = -1;
-    bool insideShop;
+    bool insideShop, initialized;
+    GameObject jobMarker;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Boot() { if (FindObjectOfType<DivaGameplaySystems>() == null) new GameObject("Diva Gameplay Systems").AddComponent<DivaGameplaySystems>(); }
     float messageUntil;
     string message = "";
     System.Random rng = new System.Random();
@@ -29,11 +32,13 @@ public class DivaGameplaySystems : MonoBehaviour
     {
         Application.targetFrameRate = 45;
         QualitySettings.vSyncCount = 0;
+        TryInitialize();
+    }
+    void TryInitialize() {
+        if (initialized) return;
         player = GameObject.Find("Diva character")?.transform;
         if (player == null) return;
-        AddCharacterDetails();
-        BuildPeople();
-        BuildHud();
+        AddCharacterDetails(); BuildPeople(); BuildHud(); initialized = true;
     }
     Material Mat(Color c) { var s=Shader.Find("Standard"); if(s==null)s=Shader.Find("Universal Render Pipeline/Lit"); if(s==null)s=Shader.Find("Unlit/Color"); var m=new Material(s); m.color=c; return m; }
     GameObject Part(Transform p,string n,PrimitiveType type,Vector3 pos,Vector3 scale,Color color)
@@ -110,7 +115,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(player==null)return;
         if(insideShop){insideShop=false;player.position=new Vector3(0,.12f,-9);Show("Dükkândan çıktın.");return;}
         if(activeJob>=0 && Vector3.Distance(player.position,people[jobTarget].root.position)<3.4f){
-            money+=75;activeJob=-1;jobTarget=-1;walletText.text="₺ "+money;OpenPanel("İŞ TAMAMLANDI","Teslimatı yaptın. 75 TL kazandın!");return;
+            money+=75;activeJob=-1;jobTarget=-1;if(jobMarker!=null)Destroy(jobMarker);walletText.text="₺ "+money;OpenPanel("İŞ TAMAMLANDI","Teslimatı yaptın. 75 TL kazandın!");return;
         }
         float best=4.5f;Person nearest=null;
         foreach(var p in people){float d=Vector3.Distance(player.position,p.root.position);if(d<best){best=d;nearest=p;}}
@@ -132,7 +137,8 @@ public class DivaGameplaySystems : MonoBehaviour
     {
         activeJob=1;jobTarget=(p.index+2)%people.Length;
         OpenPanel("YENİ GÖREV","Bir paketi "+people[jobTarget].name+" adlı mahalleliye götür. Yanına gidip ETKİLEŞİM'e bas. Ödül: 75 TL.");
-        var marker=GameObject.CreatePrimitive(PrimitiveType.Sphere);marker.name="Job destination";marker.transform.position=people[jobTarget].root.position+Vector3.up*2.6f;marker.transform.localScale=Vector3.one*.65f;marker.GetComponent<Renderer>().sharedMaterial=Mat(Color.yellow);Destroy(marker.GetComponent<Collider>());
+        if(jobMarker!=null)Destroy(jobMarker);
+        jobMarker=GameObject.CreatePrimitive(PrimitiveType.Sphere);jobMarker.name="Job destination";jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.6f;jobMarker.transform.localScale=Vector3.one*.65f;jobMarker.GetComponent<Renderer>().sharedMaterial=Mat(Color.yellow);Destroy(jobMarker.GetComponent<Collider>());
     }
     void OpenShop()
     {
@@ -152,6 +158,7 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void Update()
     {
+        if(!initialized)TryInitialize();
         if(player==null)return;
         if(walletText)walletText.text="₺ "+money;
         if(messageText && Time.time>messageUntil && !panel.activeSelf)messageText.text="";
