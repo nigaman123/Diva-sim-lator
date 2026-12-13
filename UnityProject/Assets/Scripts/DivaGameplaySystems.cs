@@ -13,7 +13,7 @@ public class DivaGameplaySystems : MonoBehaviour
     Text walletText, messageText;
     GameObject panel;
     int money = 120, inventory = 0, activeJob = -1, jobTarget = -1;
-    bool insideShop, initialized;
+    bool insideShop, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
     GameObject jobMarker;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot() { if (FindObjectOfType<DivaGameplaySystems>() == null) new GameObject("Diva Gameplay Systems").AddComponent<DivaGameplaySystems>(); }
@@ -120,7 +120,7 @@ public class DivaGameplaySystems : MonoBehaviour
     void Interact()
     {
         if(player==null)return;
-        if(insideShop){insideShop=false;player.position=new Vector3(0,.12f,-9);Show("Dükkândan çıktın.");return;}
+        if(insideShop){ExitShop();return;}
         if(activeJob>=0 && Vector3.Distance(player.position,people[jobTarget].root.position)<3.4f){
             money+=75;activeJob=-1;jobTarget=-1;if(jobMarker!=null)Destroy(jobMarker);walletText.text="₺ "+money;DivaCloudSave.Save(money,inventory);OpenPanel("İŞ TAMAMLANDI","Teslimatı yaptın. 75 TL kazandın!");return;
         }
@@ -129,8 +129,11 @@ public class DivaGameplaySystems : MonoBehaviour
         if(nearest!=null){Talk(nearest);return;}
         // Shop fronts: enter a simple interior room and allow purchases.
         int shop=-1;float[] sx={-29,29};
-        for(int side=0;side<2;side++)for(int z=-26;z<=26;z+=13){Vector3 door=new Vector3(sx[side]-(side==0?-4.56f:4.56f),0,z);if(Vector3.Distance(player.position,door)<5.2f)shop=side*5+(z+26)/13;}
-        if(shop>=0){insideShop=true;player.position=new Vector3(0,.12f,0);OpenShop();return;}
+        for(int side=0;side<2;side++)for(int z=-26;z<=26;z+=13){
+            Vector3 door=new Vector3(sx[side]+(side==0?4.56f:-4.56f),0,z);
+            if(Vector3.Distance(player.position,door)<5.2f){shop=side*5+(z+26)/13;currentShopSide=side==0?-1:1;currentShopZ=z;shopExitPosition=new Vector3(door.x+currentShopSide*1.5f,.12f,z);}
+        }
+        if(shop>=0){EnterShop();return;}
         Show("Yaklaşmak için bir dükkânın veya mahallelinin yanına git.");
     }
     void Talk(Person p)
@@ -155,7 +158,7 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(panel.transform,"SU AL - 15 TL",new Vector2(.5f,.58f),new Vector2(0,0),new Vector2(260,55),()=>Buy(15,"Su"));
         Button(panel.transform,"ATIŞTIRMALIK AL - 25 TL",new Vector2(.5f,.42f),new Vector2(0,0),new Vector2(300,55),()=>Buy(25,"Atıştırmalık"));
         Button(panel.transform,"ÇANTA AL - 60 TL",new Vector2(.5f,.26f),new Vector2(0,0),new Vector2(260,55),()=>Buy(60,"Çanta"));
-        Button(panel.transform,"ÇIK",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,52),()=>{panel.SetActive(false);insideShop=false;player.position=new Vector3(0,.12f,-9);});
+        Button(panel.transform,"ÇIK",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,52),()=>{panel.SetActive(false);ExitShop();});
         panel.SetActive(true);
     }
     void Buy(int cost,string item)
