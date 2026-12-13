@@ -49,6 +49,12 @@ public class DivaWorldBootstrap : MonoBehaviour
         B("South road",new Vector3(0,.015f,-39),new Vector3(120,.16f,12),road);
         B("East road",new Vector3(32,.015f,0),new Vector3(12,.16f,66),road);
         B("West road",new Vector3(-32,.015f,0),new Vector3(12,.16f,66),road);
+        for(int x=-54;x<=54;x+=12){RoadMark(new Vector3(x,.105f,39),new Vector3(4,.025f,.16f));RoadMark(new Vector3(x,.105f,-39),new Vector3(4,.025f,.16f));}
+        for(int z=-27;z<=27;z+=12){RoadMark(new Vector3(32,.105f,z),new Vector3(.16f,.025f,4));RoadMark(new Vector3(-32,.105f,z),new Vector3(.16f,.025f,4));}
+        for(int stripe=-4;stripe<=4;stripe++) {
+            RoadMark(new Vector3(32+stripe*.72f,.11f,0),new Vector3(.38f,.025f,5.2f));
+            RoadMark(new Vector3(-32+stripe*.72f,.11f,0),new Vector3(.38f,.025f,5.2f));
+        }
         B("North curb",new Vector3(0,.12f,32.7f),new Vector3(49,.22f,.35f),stone);
         B("South curb",new Vector3(0,.12f,-32.7f),new Vector3(49,.22f,.35f),stone);
         B("East curb",new Vector3(24.7f,.12f,0),new Vector3(.35f,.22f,66),stone);
@@ -67,7 +73,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         GameObject sun=new GameObject("Afternoon sun");Light l=sun.AddComponent<Light>();
         l.type=LightType.Directional;l.intensity=1.25f;sun.transform.rotation=Quaternion.Euler(48,-32,0);
     }
-    void Shop(Vector3 p,int side,Material wall,int index){
+    void RoadMark(Vector3 p,Vector3 scale){var mark=B("Road marking",p,scale,stone);Destroy(mark.GetComponent<Collider>());}\n    void Shop(Vector3 p,int side,Material wall,int index){
         float inward=-side,fx=p.x+inward*4.56f;
         // Upper floors are solid; the ground floor is built from separate walls so the doorway is genuinely open.
         B("Upper apartment floors",p+Vector3.up*8.55f,new Vector3(9,6.9f,10),wall);
