@@ -28,10 +28,15 @@ public class DivaWorldBootstrap : MonoBehaviour
 
     private Material Mat(Color color, float metallic = 0f)
     {
-        Material m = new Material(Shader.Find("Standard"));
+        Shader shader = Shader.Find("Standard");
+        if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Unlit/Color");
+        if (shader == null) shader = Shader.Find("Sprites/Default");
+        if (shader == null) throw new System.InvalidOperationException("Uygun goruntu shader'i bulunamadi.");
+        Material m = new Material(shader);
         m.color = color;
-        m.SetFloat("_Metallic", metallic);
-        m.SetFloat("_Glossiness", 0.22f);
+        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
+        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.22f);
         return m;
     }
 
@@ -163,8 +168,14 @@ public class DivaWorldBootstrap : MonoBehaviour
 
     private void BuildCamera()
     {
-        GameObject cam = new GameObject("Follow Camera");
+        GameObject cam = new GameObject("Main Camera");
+        cam.tag = "MainCamera";
         gameCamera = cam.AddComponent<Camera>();
+        gameCamera.enabled = true;
+        gameCamera.clearFlags = CameraClearFlags.SolidColor;
+        gameCamera.backgroundColor = new Color(0.58f, 0.76f, 0.88f);
+        gameCamera.nearClipPlane = 0.1f;
+        gameCamera.farClipPlane = 150f;
         gameCamera.fieldOfView = 62f;
         cam.transform.position = player.position + new Vector3(0, 5.2f, -7.5f);
         cam.transform.LookAt(player.position + Vector3.up * 1.1f);
