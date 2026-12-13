@@ -43,9 +43,13 @@ func _physics_process(delta: float) -> void:
 	if not player:
 		return
 	var input_axis := joystick_vector
-	var forward := Vector3(0, 0, -1)
-	var right := Vector3(1, 0, 0)
-	var direction := (right * input_axis.x + forward * input_axis.y)
+	var forward := -player.global_transform.basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	var right := player.global_transform.basis.x
+	right.y = 0.0
+	right = right.normalized()
+	var direction := right * input_axis.x + forward * -input_axis.y
 	if direction.length() > 0.12:
 		direction = direction.normalized()
 		player.velocity.x = direction.x * WALK_SPEED
