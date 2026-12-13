@@ -1,0 +1,103 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.Networking;
+
+// Local-first save with optional Cloudflare Worker synchronization.
+public class DivaCloudSave : MonoBehaviour
+{
+    [Serializable] public class SaveData { public int money = 120; public int inventory = 0; public int revision = 0; }
+    const string WorkerUrl = ""; // Set to the deployed HTTPS Worker URL ending in /save.
+    const string IdKey = "diva_save_id";
+    const string DataKey = "diva_save_data";
+    static DivaCloudSave instance;
+    string playerId;
+    int revision;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Boot()
+    {
+        if (instance != null) return;
+        var go = new GameObject("Diva Cloud Save");
+        DontDestroyOnLoad(go);
+        instance = go.AddComponent<DivaCloudSave>();
+    }
+
+    void Awake()
+    {
+        if (instance != null && instance != this) { Destroy(gameObject); return; }
+        instance = this;
+        playerId = PlayerPrefs.GetString(IdKey, "");
+        if (string.IsNullOrEmpty(playerId))
+        {
+            playerId = Guid.NewGuid().ToString("D");
+            PlayerPrefs.SetString(IdKey, playerId);
+            PlayerPrefs.Save();
+        }
+    }
+
+    public static SaveData LoadLocal()
+    {
+        string json = PlayerPrefs.GetString(DataKey, "");
+        if (string.IsNullOrEmpty(json)) return new SaveData();
+        try { return JsonUtility.FromJson<SaveData>(json) ?? new SaveData(); }
+        catch { return new SaveData(); }
+    }
+
+    public static void Save(int money, int inventory)
+    {
+        if (instance == null) Boot();
+        var data = new SaveData { money = Mathf.Max(0, money), inventory = Mathf.Max(0, inventory), revision = ++instance.revision };
+        PlayerPrefs.SetString(DataKey, JsonUtility.ToJson(data));
+        PlayerPrefs.Save();
+        if (!string.IsNullOrWhiteSpace(WorkerUrl)) instance.StartCoroutine(instance.Upload(data));
+    }
+
+    public static void SyncFromCloud(Action<SaveData> onLoaded)
+    {
+        if (instance == null) Boot();
+        if (!string.IsNullOrWhiteSpace(WorkerUrl)) instance.StartCoroutine(instance.Download(onLoaded));
+        else onLoaded?.Invoke(LoadLocal());
+    }
+
+    IEnumerator Upload(SaveData data)
+    {
+        string url = WorkerUrl + "?id=" + UnityWebRequest.EscapeURL(playerId);
+        using (var req = new UnityWebRequest(url, "PUT"))
+        {
+            byte[] body = System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(data));
+            req.uploadHandler = new UploadHandlerRaw(body);
+            req.downloadHandler = new DownloadHandlerBuffer();
+            req.SetRequestHeader("Content-Type", "application/json");
+            yield return req.SendWebRequest();
+            if (req.result != UnityWebRequest.Result.Success) Debug.LogWarning("Diva cloud save upload failed: " + req.error);
+        }
+    }
+
+    IEnumerator Download(Action<SaveData> onLoaded)
+    {
+        string url = WorkerUrl + "?id=" + UnityWebRequest.EscapeURL(playerId);
+        using (var req = UnityWebRequest.Get(url))
+        {
+            yield return req.SendWebRequest();
+            if (req.result == UnityWebRequest.Result.Success)
+            {
+                try
+                {
+                    var cloud = JsonUtility.FromJson<SaveData>(req.downloadHandler.text);
+                    if (cloud != null && cloud.revision >= revision)
+                    {
+                        revision = cloud.revision;
+                        PlayerPrefs.SetString(DataKey, JsonUtility.ToJson(cloud));
+                        PlayerPrefs.Save();
+                        onLoaded?.Invoke(cloud);
+                        yield break;
+                    }
+                }
+                catch (Exception e) { Debug.LogWarning("Diva cloud save parse failed: " + e.Message); }
+            }
+            else Debug.LogWarning("Diva cloud save download failed: " + req.error);
+            onLoaded?.Invoke(LoadLocal());
+        }
+    }
+}
