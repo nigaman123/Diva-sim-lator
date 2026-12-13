@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -8,6 +9,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     private CharacterController controller;
     private Camera gameCamera;
     private TouchStick stick;
+    private string startupError;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CreateRuntime()
@@ -18,12 +20,30 @@ public class DivaWorldBootstrap : MonoBehaviour
 
     private void Start()
     {
-        Application.targetFrameRate = 60;
-        Screen.orientation = ScreenOrientation.LandscapeLeft;
-        BuildNeighborhood();
-        BuildPlayer();
-        BuildCamera();
-        BuildTouchUI();
+        try
+        {
+            Application.targetFrameRate = 60;
+            Application.runInBackground = true;
+            Screen.orientation = ScreenOrientation.LandscapeLeft;
+            BuildNeighborhood();
+            BuildPlayer();
+            BuildCamera();
+            BuildTouchUI();
+        }
+        catch (Exception ex)
+        {
+            startupError = "Diva Simulator baslatilamadi: " + ex.GetType().Name + "\\n" + ex.Message;
+            Debug.LogError(startupError + "\\n" + ex.StackTrace);
+        }
+    }
+
+    private void OnGUI()
+    {
+        if (string.IsNullOrEmpty(startupError)) return;
+        GUI.color = new Color(0.08f, 0.08f, 0.1f, 0.96f);
+        GUI.Box(new Rect(12, 12, Screen.width - 24, Screen.height - 24), "");
+        GUI.color = Color.white;
+        GUI.Label(new Rect(28, 28, Screen.width - 56, Screen.height - 56), startupError);
     }
 
     private Material Mat(Color color, float metallic = 0f)
