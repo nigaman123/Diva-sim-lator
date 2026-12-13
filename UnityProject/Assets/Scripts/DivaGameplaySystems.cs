@@ -38,7 +38,14 @@ public class DivaGameplaySystems : MonoBehaviour
         if (initialized) return;
         player = GameObject.Find("Diva character")?.transform;
         if (player == null) return;
+        var saved = DivaCloudSave.LoadLocal();
+        money = saved.money; inventory = saved.inventory;
         AddCharacterDetails(); BuildPeople(); BuildHud(); initialized = true;
+        DivaCloudSave.SyncFromCloud(data => {
+            if (data == null) return;
+            money = data.money; inventory = data.inventory;
+            if (walletText) walletText.text = "₺ " + money;
+        });
     }
     Material Mat(Color c) { var s=Shader.Find("Standard"); if(s==null)s=Shader.Find("Universal Render Pipeline/Lit"); if(s==null)s=Shader.Find("Unlit/Color"); var m=new Material(s); m.color=c; return m; }
     GameObject Part(Transform p,string n,PrimitiveType type,Vector3 pos,Vector3 scale,Color color)
@@ -115,7 +122,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(player==null)return;
         if(insideShop){insideShop=false;player.position=new Vector3(0,.12f,-9);Show("Dükkândan çıktın.");return;}
         if(activeJob>=0 && Vector3.Distance(player.position,people[jobTarget].root.position)<3.4f){
-            money+=75;activeJob=-1;jobTarget=-1;if(jobMarker!=null)Destroy(jobMarker);walletText.text="₺ "+money;OpenPanel("İŞ TAMAMLANDI","Teslimatı yaptın. 75 TL kazandın!");return;
+            money+=75;activeJob=-1;jobTarget=-1;if(jobMarker!=null)Destroy(jobMarker);walletText.text="₺ "+money;DivaCloudSave.Save(money,inventory);OpenPanel("İŞ TAMAMLANDI","Teslimatı yaptın. 75 TL kazandın!");return;
         }
         float best=4.5f;Person nearest=null;
         foreach(var p in people){float d=Vector3.Distance(player.position,p.root.position);if(d<best){best=d;nearest=p;}}
@@ -154,7 +161,7 @@ public class DivaGameplaySystems : MonoBehaviour
     void Buy(int cost,string item)
     {
         if(money<cost){Show("Yeterli paran yok!");return;}
-        money-=cost;inventory++;walletText.text="₺ "+money;Show(item+" satın alındı. Çantandaki eşya: "+inventory);
+        money-=cost;inventory++;walletText.text="₺ "+money;DivaCloudSave.Save(money,inventory);Show(item+" satın alındı. Çantandaki eşya: "+inventory);
     }
     void Update()
     {
