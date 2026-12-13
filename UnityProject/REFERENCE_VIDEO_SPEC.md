@@ -29,11 +29,15 @@ Observed details:
 - A settings/menu overlay appears as a centered list of clearly separated buttons.
 - A character unlock/selection screen includes a large character preview, descriptive text, and a prominent action button.
 
-## Video: 1000293139.mp4 — character discovery/loading screen (61.57 s, 1280×576 source)
-Observed in the available sampled frame:
-- Landscape screen with a large character illustration centered on a bright portal/backdrop.
-- A player-found counter at the top, short explanatory line along the bottom, and a clear Exit button.
-- Most of the sampled video was black/empty in the generated contact sheet; do not infer unseen scenes from this file.
+## Video: 1000293139.mp4 — match gameplay / character roster (61.57 s, 1280×576 source)
+Observed across evenly spaced sampled frames:
+- A loading/progress screen leads into a character roster and then an active top-down arena match.
+- Arena uses a compact rectangular map with walls, bushes, destructible-looking obstacles, and colored ground zones.
+- Match HUD shows remaining-player count and a chat button.
+- Touch layout: movement joystick at lower-left; attack/super/action controls on the right.
+- Player characters are small and clearly color-coded against the arena.
+- A character roster screen uses a dense grid of character portraits.
+- Treat these as menu/control-layout references only; do not copy protected characters, names, maps, logos, or UI artwork.
 
 ## Diva-specific implementation rules requested by the user
 - Shops must be visually opaque from outside: exterior windows/doors must show a deliberately assigned 2D image/texture, not the live interior.
