@@ -1,15 +1,16 @@
-# Diva Simulator
+# Diva Simulator — Android prototype
 
-A Godot 4.4 3D prototype: an original diva character explores a small village.
+A mobile-first 3D neighborhood-life prototype made with Godot 4.4.
 
-## Current prototype
-- Small 3D village with houses, dirt roads, trees and a central square.
-- Original stylized diva character.
+## Current foundation
+- Android landscape orientation; touch controls only.
 - Third-person follow camera.
-- Keyboard movement (WASD / arrow keys) and an on-screen mobile joystick.
-- No jump button in this first build.
+- On-screen virtual joystick.
+- A stylized original diva character with a simple walk cycle.
+- A small Turkish neighborhood: asphalt streets, sidewalks, houses, shopfronts, a square, well, benches, street lamps, trees and utility poles.
+- No jump button in this first prototype.
 
 ## Build
-Open with Godot 4.4.1. Android APK builds are published as the **Diva-Simulator-APK** artifact by the GitHub Actions workflow.
+The GitHub Actions workflow builds an Android APK and uploads it as the **Diva-Simulator-APK** artifact when a build succeeds.
 
-This is an independent fan-inspired prototype. Use only game assets and branding explicitly covered by the permission received. This first prototype uses newly created primitive 3D shapes and original code.
+Open the project with Godot 4.4.1 to edit it. The prototype currently uses original procedural geometry and code, not copied game files. Any third-party assets or branding should only be added if the permission explicitly covers them.
