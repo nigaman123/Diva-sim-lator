@@ -5,293 +5,178 @@ using UnityEngine.EventSystems;
 
 public class DivaWorldBootstrap : MonoBehaviour
 {
-    private Transform player;
-    private CharacterController controller;
-    private Camera gameCamera;
-    private TouchStick stick;
-    private string startupError;
+    Transform player; CharacterController controller; Camera cam; TouchStick stick;
+    string startupError; float ySpeed;
+    Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,skin,hair,metal,gold;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void CreateRuntime()
-    {
-        if (FindObjectOfType<DivaWorldBootstrap>() == null)
-            new GameObject("Diva Simulator Runtime").AddComponent<DivaWorldBootstrap>();
-    }
+    static void Boot(){ if(FindObjectOfType<DivaWorldBootstrap>()==null) new GameObject("Diva Runtime").AddComponent<DivaWorldBootstrap>(); }
 
-    private void Start()
-    {
-        try
-        {
-            Application.targetFrameRate = 60;
-            Application.runInBackground = true;
-            Screen.orientation = ScreenOrientation.LandscapeLeft;
-            BuildNeighborhood();
-            BuildPlayer();
-            BuildCamera();
-            BuildTouchUI();
+    void Start(){
+        try{
+            Application.targetFrameRate=60; Screen.orientation=ScreenOrientation.LandscapeLeft;
+            grass=M(new Color(.28f,.4f,.25f)); road=M(new Color(.16f,.17f,.18f));
+            tile=M(new Color(.67f,.61f,.53f)); tile2=M(new Color(.76f,.69f,.6f)); stone=M(new Color(.84f,.8f,.7f));
+            glass=M(new Color(.18f,.37f,.43f),.4f); wall1=M(new Color(.8f,.68f,.53f)); wall2=M(new Color(.78f,.48f,.34f));
+            wall3=M(new Color(.49f,.57f,.47f)); roof=M(new Color(.29f,.22f,.19f)); wood=M(new Color(.24f,.12f,.07f));
+            green=M(new Color(.12f,.29f,.13f)); bark=M(new Color(.25f,.15f,.09f)); pink=M(new Color(.83f,.13f,.4f));
+            skin=M(new Color(.78f,.55f,.4f)); hair=M(new Color(.09f,.055f,.045f)); metal=M(new Color(.13f,.15f,.17f),.55f); gold=M(new Color(.84f,.64f,.29f));
+            BuildCity(); BuildPlayer(); BuildCamera(); BuildUI();
+        }catch(Exception e){startupError=e.GetType().Name+": "+e.Message;Debug.LogError(startupError+"\n"+e.StackTrace);}
+    }
+    Material M(Color c,float smooth=.15f){
+        Shader s=Shader.Find("Standard"); if(s==null)s=Shader.Find("Universal Render Pipeline/Lit");
+        if(s==null)s=Shader.Find("Unlit/Color"); if(s==null)throw new Exception("Shader bulunamadi");
+        Material m=new Material(s);m.color=c;if(m.HasProperty("_Glossiness"))m.SetFloat("_Glossiness",smooth);return m;
+    }
+    GameObject B(string n,Vector3 p,Vector3 s,Material m,Transform parent=null){
+        GameObject o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.name=n;o.transform.SetParent(parent,false);
+        o.transform.position=p;o.transform.localScale=s;o.GetComponent<Renderer>().sharedMaterial=m;return o;
+    }
+    GameObject S(string n,Vector3 p,Vector3 s,Material m){
+        GameObject o=GameObject.CreatePrimitive(PrimitiveType.Sphere);o.name=n;o.transform.position=p;o.transform.localScale=s;o.GetComponent<Renderer>().sharedMaterial=m;return o;
+    }
+    GameObject C(string n,Vector3 p,Vector3 s,Material m,Quaternion q){
+        GameObject o=GameObject.CreatePrimitive(PrimitiveType.Cylinder);o.name=n;o.transform.position=p;o.transform.localScale=s;o.transform.rotation=q;o.GetComponent<Renderer>().sharedMaterial=m;return o;
+    }
+    void BuildCity(){
+        // Continuous collider floor: the player can cross every road and sidewalk without falling through.
+        B("Continuous ground",new Vector3(0,-.28f,0),new Vector3(120,.5f,120),grass);
+        B("Town square",new Vector3(0,-.005f,0),new Vector3(48,.12f,66),tile);
+        for(int z=-31;z<=31;z+=3)B("Paving joint",new Vector3(0,.061f,z),new Vector3(47,.012f,.045f),tile2);
+        for(int x=-22;x<=22;x+=3)B("Paving joint",new Vector3(x,.062f,0),new Vector3(.045f,.012f,64),tile2);
+        B("North road",new Vector3(0,.015f,39),new Vector3(120,.16f,12),road);
+        B("South road",new Vector3(0,.015f,-39),new Vector3(120,.16f,12),road);
+        B("East road",new Vector3(32,.015f,0),new Vector3(12,.16f,66),road);
+        B("West road",new Vector3(-32,.015f,0),new Vector3(12,.16f,66),road);
+        B("North curb",new Vector3(0,.12f,32.7f),new Vector3(49,.22f,.35f),stone);
+        B("South curb",new Vector3(0,.12f,-32.7f),new Vector3(49,.22f,.35f),stone);
+        B("East curb",new Vector3(24.7f,.12f,0),new Vector3(.35f,.22f,66),stone);
+        B("West curb",new Vector3(-24.7f,.12f,0),new Vector3(.35f,.22f,66),stone);
+        Material[] walls={wall1,wall2,wall3,wall1};
+        for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++)Shop(new Vector3(side*29,0,-26+i*13),side,walls[(i+(side==1?1:0))%4],i);
+        for(int z=-25;z<=25;z+=10){
+            Tree(new Vector3(-17,0,z));Tree(new Vector3(17,0,z+3));
+            Bench(new Vector3(-11,0,z+3),0);Bench(new Vector3(11,0,z-2),180);
+            Lamp(new Vector3(-21,0,z-3));Lamp(new Vector3(21,0,z+2));
         }
-        catch (Exception ex)
-        {
-            startupError = "Diva Simulator baslatilamadi: " + ex.GetType().Name + "\\n" + ex.Message;
-            Debug.LogError(startupError + "\\n" + ex.StackTrace);
+        Fountain(new Vector3(0,0,13)); Bicycle(new Vector3(5,0,-5));
+        RenderSettings.ambientLight=new Color(.72f,.73f,.76f);RenderSettings.fog=true;
+        RenderSettings.fogColor=new Color(.55f,.68f,.78f);RenderSettings.fogMode=FogMode.Linear;
+        RenderSettings.fogStartDistance=70;RenderSettings.fogEndDistance=145;
+        GameObject sun=new GameObject("Afternoon sun");Light l=sun.AddComponent<Light>();
+        l.type=LightType.Directional;l.intensity=1.25f;sun.transform.rotation=Quaternion.Euler(48,-32,0);
+    }
+    void Shop(Vector3 p,int side,Material wall,int index){
+        float inward=-side,fx=p.x+inward*4.56f;
+        B("Three storey shop",p+Vector3.up*6,new Vector3(9,12,10),wall);
+        B("Flat roof",p+Vector3.up*12.12f,new Vector3(9.2f,.28f,10.2f),roof);
+        B("Shopfront",new Vector3(fx,1.75f,p.z),new Vector3(.12f,2.9f,7.2f),glass);
+        B("Shop door",new Vector3(fx+inward*.1f,1.55f,p.z-2.55f),new Vector3(.18f,2.6f,1.45f),wood);
+        B("Window",new Vector3(fx+inward*.1f,1.7f,p.z+1.5f),new Vector3(.16f,2.35f,2.3f),glass);
+        B("Shop awning",new Vector3(fx+inward*.65f,3.35f,p.z),new Vector3(1.25f,.28f,8.2f),index%2==0?wall2:pink);
+        for(int f=0;f<2;f++)for(int w=-1;w<=1;w++){
+            B("Apartment window",new Vector3(fx,5.2f+f*3.1f,p.z+w*2.8f),new Vector3(.15f,1.45f,1.7f),glass);
+            B("Window sill",new Vector3(fx+inward*.12f,4.43f+f*3.1f,p.z+w*2.8f),new Vector3(.28f,.12f,1.9f),stone);
+        }
+        B("Shop sign",new Vector3(fx+inward*.22f,3.85f,p.z+1.5f),new Vector3(.18f,.55f,3.7f),gold);
+    }
+    void Tree(Vector3 p){
+        C("Tree trunk",p+Vector3.up*1.35f,new Vector3(.42f,1.35f,.42f),bark,Quaternion.identity);
+        S("Tree crown",p+Vector3.up*3.25f,new Vector3(3.1f,3.4f,3.1f),green);
+        S("Tree crown detail",p+new Vector3(.7f,3.7f,.3f),new Vector3(1.8f,2,1.8f),green);
+    }
+    void Bench(Vector3 p,float angle){
+        GameObject root=new GameObject("Wooden park bench");root.transform.position=p;root.transform.rotation=Quaternion.Euler(0,angle,0);
+        B("Seat",p+Vector3.up*.65f,new Vector3(2.5f,.16f,.65f),wood,root.transform);
+        B("Backrest",p+new Vector3(0,1.15f,.28f),new Vector3(2.5f,.85f,.14f),wood,root.transform);
+        for(int x=-1;x<=1;x+=2)B("Leg",p+new Vector3(x,.32f,0),new Vector3(.13f,.65f,.5f),metal,root.transform);
+    }
+    void Lamp(Vector3 p){
+        C("Streetlight pole",p+Vector3.up*3,new Vector3(.12f,3,.12f),metal,Quaternion.identity);
+        B("Streetlight arm",p+new Vector3(0,5.8f,.65f),new Vector3(.12f,.12f,1.35f),metal);
+        S("Lamp",p+new Vector3(0,5.65f,1.25f),new Vector3(.48f,.22f,.48f),gold);
+    }
+    void Fountain(Vector3 p){
+        C("Fountain base",p+Vector3.up*.28f,new Vector3(8.5f,.28f,8.5f),stone,Quaternion.identity);
+        C("Fountain basin",p+Vector3.up*.62f,new Vector3(7.4f,.45f,7.4f),tile2,Quaternion.identity);
+        C("Water",p+Vector3.up*.88f,new Vector3(6.7f,.08f,6.7f),glass,Quaternion.identity);
+        C("Fountain centerpiece",p+Vector3.up*1.4f,new Vector3(1.25f,.9f,1.25f),stone,Quaternion.identity);
+        S("Water spray",p+Vector3.up*2.35f,new Vector3(.65f,1.5f,.65f),glass);
+    }
+    void Bicycle(Vector3 p){
+        for(int i=-1;i<=1;i+=2)C("Parked bicycle wheel",p+new Vector3(0,.8f,i*.9f),new Vector3(.13f,1.36f,1.36f),metal,Quaternion.Euler(0,0,90));
+        C("Bicycle frame",p+new Vector3(0,.8f,0),new Vector3(.09f,1.2f,.09f),pink,Quaternion.Euler(0,0,90));
+        B("Bicycle saddle",p+new Vector3(0,1.15f,-.05f),new Vector3(.48f,.12f,.25f),wood);
+        C("Bicycle handlebar",p+new Vector3(0,1.55f,.82f),new Vector3(.08f,.65f,.08f),metal,Quaternion.identity);
+    }
+    void BuildPlayer(){
+        GameObject root=new GameObject("Diva character");root.transform.position=new Vector3(0,.12f,-9);player=root.transform;
+        controller=root.AddComponent<CharacterController>();controller.height=1.8f;controller.radius=.32f;
+        controller.center=new Vector3(0,.9f,0);controller.stepOffset=.28f;controller.skinWidth=.06f;controller.minMoveDistance=0;
+        GameObject body=GameObject.CreatePrimitive(PrimitiveType.Capsule);body.name="Diva outfit";
+        body.transform.SetParent(root.transform,false);body.transform.localPosition=new Vector3(0,1.02f,0);
+        body.transform.localScale=new Vector3(.58f,.57f,.38f);body.GetComponent<Renderer>().sharedMaterial=pink;Destroy(body.GetComponent<Collider>());
+        GameObject head=S("Diva head",root.position+Vector3.up*1.78f,new Vector3(.43f,.48f,.42f),skin);
+        head.transform.SetParent(root.transform,true);Destroy(head.GetComponent<Collider>());
+        GameObject hairObj=S("Diva hair",root.position+Vector3.up*1.98f,new Vector3(.47f,.34f,.46f),hair);
+        hairObj.transform.SetParent(root.transform,true);Destroy(hairObj.GetComponent<Collider>());
+        for(int side=-1;side<=1;side+=2){
+            GameObject arm=GameObject.CreatePrimitive(PrimitiveType.Capsule);arm.transform.SetParent(root.transform,false);
+            arm.transform.localPosition=new Vector3(side*.38f,1.02f,0);arm.transform.localScale=new Vector3(.16f,.42f,.16f);
+            arm.GetComponent<Renderer>().sharedMaterial=skin;Destroy(arm.GetComponent<Collider>());
+            GameObject leg=GameObject.CreatePrimitive(PrimitiveType.Capsule);leg.transform.SetParent(root.transform,false);
+            leg.transform.localPosition=new Vector3(side*.16f,.38f,0);leg.transform.localScale=new Vector3(.19f,.43f,.19f);
+            leg.GetComponent<Renderer>().sharedMaterial=metal;Destroy(leg.GetComponent<Collider>());
         }
     }
-
-    private void OnGUI()
-    {
-        if (string.IsNullOrEmpty(startupError)) return;
-        GUI.color = new Color(0.08f, 0.08f, 0.1f, 0.96f);
-        GUI.Box(new Rect(12, 12, Screen.width - 24, Screen.height - 24), "");
-        GUI.color = Color.white;
-        GUI.Label(new Rect(28, 28, Screen.width - 56, Screen.height - 56), startupError);
+    void BuildCamera(){
+        GameObject go=new GameObject("Main Camera");go.tag="MainCamera";cam=go.AddComponent<Camera>();
+        cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.1f;cam.farClipPlane=220;cam.fieldOfView=62;
+        go.AddComponent<AudioListener>();CameraFollow f=go.AddComponent<CameraFollow>();f.target=player;f.Snap();
     }
-
-    private Material Mat(Color color, float metallic = 0f)
-    {
-        Shader shader = Shader.Find("Standard");
-        if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (shader == null) shader = Shader.Find("Unlit/Color");
-        if (shader == null) shader = Shader.Find("Sprites/Default");
-        if (shader == null) throw new System.InvalidOperationException("Uygun goruntu shader'i bulunamadi.");
-        Material m = new Material(shader);
-        m.color = color;
-        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
-        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.22f);
-        return m;
+    void BuildUI(){
+        if(FindObjectOfType<EventSystem>()==null)new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
+        GameObject co=new GameObject("Mobile HUD",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+        Canvas c=co.GetComponent<Canvas>();c.renderMode=RenderMode.ScreenSpaceOverlay;
+        CanvasScaler cs=co.GetComponent<CanvasScaler>();cs.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        cs.referenceResolution=new Vector2(1280,720);cs.matchWidthOrHeight=.5f;
+        Texture2D t=new Texture2D(64,64,TextureFormat.RGBA32,false);
+        for(int y=0;y<64;y++)for(int x=0;x<64;x++){float dx=x-31.5f,dy=y-31.5f;t.SetPixel(x,y,dx*dx+dy*dy<31*31?Color.white:Color.clear);}
+        t.Apply();Sprite circle=Sprite.Create(t,new Rect(0,0,64,64),new Vector2(.5f,.5f),64);
+        GameObject b=new GameObject("Movement joystick",typeof(Image));b.transform.SetParent(co.transform,false);
+        RectTransform r=b.GetComponent<RectTransform>();r.anchorMin=Vector2.zero;r.anchorMax=Vector2.zero;r.pivot=Vector2.zero;
+        r.anchoredPosition=new Vector2(55,48);r.sizeDelta=new Vector2(166,166);
+        Image im=b.GetComponent<Image>();im.sprite=circle;im.color=new Color(.04f,.05f,.07f,.42f);
+        GameObject h=new GameObject("Joystick thumb",typeof(Image));h.transform.SetParent(b.transform,false);
+        RectTransform hr=h.GetComponent<RectTransform>();hr.anchorMin=hr.anchorMax=new Vector2(.5f,.5f);
+        hr.pivot=new Vector2(.5f,.5f);hr.sizeDelta=new Vector2(64,64);
+        Image hi=h.GetComponent<Image>();hi.sprite=circle;hi.color=new Color(.92f,.92f,.96f,.9f);
+        stick=b.AddComponent<TouchStick>();stick.handle=hr;
     }
-
-    private GameObject Cube(string name, Vector3 pos, Vector3 scale, Material mat, Transform parent = null)
-    {
-        GameObject o = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        o.name = name;
-        o.transform.SetParent(parent, false);
-        o.transform.position = pos;
-        o.transform.localScale = scale;
-        o.GetComponent<Renderer>().material = mat;
-        return o;
+    void Update(){
+        if(controller==null||stick==null||cam==null)return;
+        Vector2 v=stick.Value;Vector3 f=cam.transform.forward;f.y=0;f.Normalize();
+        Vector3 r=cam.transform.right;r.y=0;r.Normalize();Vector3 move=r*v.x+f*v.y;if(move.sqrMagnitude>1)move.Normalize();
+        if(move.sqrMagnitude>.001f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(move),Time.deltaTime*11);
+        if(controller.isGrounded)ySpeed=-1.5f;else ySpeed-=22*Time.deltaTime;
+        controller.Move((move*4.6f+Vector3.up*ySpeed)*Time.deltaTime);
     }
-
-    private void BuildNeighborhood()
-    {
-        Material grass = Mat(new Color(0.31f, 0.48f, 0.29f));
-        Material asphalt = Mat(new Color(0.19f, 0.20f, 0.22f));
-        Material sidewalk = Mat(new Color(0.67f, 0.65f, 0.59f));
-        Material[] walls = {
-            Mat(new Color(0.84f, 0.70f, 0.55f)),
-            Mat(new Color(0.79f, 0.78f, 0.68f)),
-            Mat(new Color(0.72f, 0.78f, 0.82f)),
-            Mat(new Color(0.88f, 0.77f, 0.72f))
-        };
-        Material[] roofs = {
-            Mat(new Color(0.34f, 0.16f, 0.14f)),
-            Mat(new Color(0.27f, 0.29f, 0.32f)),
-            Mat(new Color(0.55f, 0.28f, 0.18f))
-        };
-        Material window = Mat(new Color(0.20f, 0.39f, 0.48f), 0.15f);
-        Material door = Mat(new Color(0.28f, 0.17f, 0.12f));
-        Material trunk = Mat(new Color(0.30f, 0.19f, 0.12f));
-        Material leaves = Mat(new Color(0.18f, 0.38f, 0.20f));
-
-        Cube("Grass ground", new Vector3(0, -0.18f, 0), new Vector3(90, 0.3f, 90), grass);
-        Cube("Neighborhood road", new Vector3(0, -0.015f, 0), new Vector3(9, 0.12f, 75), asphalt);
-        Cube("Left sidewalk", new Vector3(-5.4f, 0.02f, 0), new Vector3(1.7f, 0.18f, 75), sidewalk);
-        Cube("Right sidewalk", new Vector3(5.4f, 0.02f, 0), new Vector3(1.7f, 0.18f, 75), sidewalk);
-
-        for (int i = 0; i < 8; i++)
-        {
-            float z = -29f + i * 8.2f;
-            BuildHouse(new Vector3(-12f, 0, z), walls[i % walls.Length], roofs[i % roofs.Length], window, door);
-            BuildHouse(new Vector3(12f, 0, z + 3f), walls[(i + 2) % walls.Length], roofs[(i + 1) % roofs.Length], window, door);
-            if (i % 2 == 0)
-            {
-                BuildTree(new Vector3(-7.2f, 0, z + 3f), trunk, leaves);
-                BuildTree(new Vector3(7.2f, 0, z - 1f), trunk, leaves);
-            }
-        }
-
-        RenderSettings.ambientLight = new Color(0.63f, 0.65f, 0.70f);
-        RenderSettings.fog = true;
-        RenderSettings.fogColor = new Color(0.69f, 0.75f, 0.80f);
-        RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogStartDistance = 35f;
-        RenderSettings.fogEndDistance = 85f;
-
-        GameObject sun = new GameObject("Warm afternoon sun");
-        Light light = sun.AddComponent<Light>();
-        light.type = LightType.Directional;
-        light.intensity = 1.15f;
-        sun.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
-    }
-
-    private void BuildHouse(Vector3 p, Material wall, Material roof, Material glass, Material door)
-    {
-        Cube("House facade", p + new Vector3(0, 1.8f, 0), new Vector3(6.2f, 3.6f, 5.2f), wall);
-        Cube("Front door", p + new Vector3(0, 1.05f, -2.63f), new Vector3(1.15f, 2.1f, 0.12f), door);
-        Cube("Window left", p + new Vector3(-1.85f, 2.0f, -2.66f), new Vector3(1.25f, 1.1f, 0.12f), glass);
-        Cube("Window right", p + new Vector3(1.85f, 2.0f, -2.66f), new Vector3(1.25f, 1.1f, 0.12f), glass);
-        Cube("Roof left slope", p + new Vector3(-1.55f, 4.0f, 0), new Vector3(3.65f, 0.28f, 6.0f), roof).transform.rotation = Quaternion.Euler(0, 0, -27f);
-        Cube("Roof right slope", p + new Vector3(1.55f, 4.0f, 0), new Vector3(3.65f, 0.28f, 6.0f), roof).transform.rotation = Quaternion.Euler(0, 0, 27f);
-    }
-
-    private void BuildTree(Vector3 p, Material trunk, Material leaves)
-    {
-        GameObject t = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        t.name = "Tree trunk";
-        t.transform.position = p + Vector3.up;
-        t.transform.localScale = new Vector3(0.28f, 1f, 0.28f);
-        t.GetComponent<Renderer>().material = trunk;
-        GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        crown.name = "Tree crown";
-        crown.transform.position = p + Vector3.up * 2.6f;
-        crown.transform.localScale = new Vector3(2.0f, 2.1f, 2.0f);
-        crown.GetComponent<Renderer>().material = leaves;
-    }
-
-    private void BuildPlayer()
-    {
-        GameObject root = new GameObject("Diva Player");
-        root.transform.position = new Vector3(0, 0.2f, -7f);
-        player = root.transform;
-        controller = root.AddComponent<CharacterController>();
-        controller.height = 1.85f;
-        controller.radius = 0.38f;
-        controller.center = new Vector3(0, 0.92f, 0);
-        controller.stepOffset = 0.3f;
-
-        Material outfit = Mat(new Color(0.78f, 0.16f, 0.42f));
-        Material skin = Mat(new Color(0.83f, 0.61f, 0.48f));
-        Material hair = Mat(new Color(0.12f, 0.075f, 0.06f));
-        GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        body.name = "Diva outfit";
-        body.transform.SetParent(root.transform, false);
-        body.transform.localPosition = new Vector3(0, 0.91f, 0);
-        body.transform.localScale = new Vector3(0.72f, 0.66f, 0.48f);
-        Destroy(body.GetComponent<Collider>());
-        body.GetComponent<Renderer>().material = outfit;
-
-        GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        head.name = "Head";
-        head.transform.SetParent(root.transform, false);
-        head.transform.localPosition = new Vector3(0, 1.72f, 0);
-        head.transform.localScale = new Vector3(0.48f, 0.53f, 0.46f);
-        Destroy(head.GetComponent<Collider>());
-        head.GetComponent<Renderer>().material = skin;
-
-        GameObject hairCap = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        hairCap.name = "Hair";
-        hairCap.transform.SetParent(root.transform, false);
-        hairCap.transform.localPosition = new Vector3(0, 1.94f, 0.015f);
-        hairCap.transform.localScale = new Vector3(0.53f, 0.43f, 0.52f);
-        Destroy(hairCap.GetComponent<Collider>());
-        hairCap.GetComponent<Renderer>().material = hair;
-    }
-
-    private void BuildCamera()
-    {
-        GameObject cam = new GameObject("Main Camera");
-        cam.tag = "MainCamera";
-        gameCamera = cam.AddComponent<Camera>();
-        gameCamera.enabled = true;
-        gameCamera.clearFlags = CameraClearFlags.SolidColor;
-        gameCamera.backgroundColor = new Color(0.58f, 0.76f, 0.88f);
-        gameCamera.nearClipPlane = 0.1f;
-        gameCamera.farClipPlane = 150f;
-        gameCamera.fieldOfView = 62f;
-        cam.transform.position = player.position + new Vector3(0, 5.2f, -7.5f);
-        cam.transform.LookAt(player.position + Vector3.up * 1.1f);
-        cam.AddComponent<AudioListener>();
-        CameraFollow follow = cam.AddComponent<CameraFollow>();
-        follow.target = player;
-    }
-
-    private void BuildTouchUI()
-    {
-        if (FindObjectOfType<EventSystem>() == null)
-            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-
-        GameObject canvasObject = new GameObject("Mobile UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        Canvas canvas = canvasObject.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1280, 720);
-        scaler.matchWidthOrHeight = 0.5f;
-
-        GameObject baseObject = new GameObject("Touch joystick", typeof(Image));
-        baseObject.transform.SetParent(canvasObject.transform, false);
-        RectTransform baseRect = baseObject.GetComponent<RectTransform>();
-        baseRect.anchorMin = new Vector2(0, 0);
-        baseRect.anchorMax = new Vector2(0, 0);
-        baseRect.pivot = new Vector2(0, 0);
-        baseRect.anchoredPosition = new Vector2(55, 55);
-        baseRect.sizeDelta = new Vector2(170, 170);
-        Image baseImage = baseObject.GetComponent<Image>();
-        baseImage.color = new Color(0.08f, 0.08f, 0.1f, 0.35f);
-
-        GameObject handleObject = new GameObject("Joystick handle", typeof(Image));
-        handleObject.transform.SetParent(baseObject.transform, false);
-        RectTransform handleRect = handleObject.GetComponent<RectTransform>();
-        handleRect.anchorMin = new Vector2(0.5f, 0.5f);
-        handleRect.anchorMax = new Vector2(0.5f, 0.5f);
-        handleRect.pivot = new Vector2(0.5f, 0.5f);
-        handleRect.sizeDelta = new Vector2(72, 72);
-        Image handleImage = handleObject.GetComponent<Image>();
-        handleImage.color = new Color(1f, 0.82f, 0.91f, 0.85f);
-        stick = baseObject.AddComponent<TouchStick>();
-        stick.handle = handleRect;
-    }
-
-    private void Update()
-    {
-        if (controller == null || stick == null) return;
-        Vector2 input = stick.Value;
-        Vector3 forward = gameCamera.transform.forward;
-        forward.y = 0;
-        forward.Normalize();
-        Vector3 right = gameCamera.transform.right;
-        right.y = 0;
-        right.Normalize();
-        Vector3 move = (right * input.x + forward * input.y);
-        if (move.sqrMagnitude > 1f) move.Normalize();
-        if (move.sqrMagnitude > 0.001f)
-            player.rotation = Quaternion.Slerp(player.rotation, Quaternion.LookRotation(move), Time.deltaTime * 12f);
-        Vector3 velocity = move * 4.2f + Vector3.down * 9.81f;
-        controller.Move(velocity * Time.deltaTime);
-    }
+    void OnGUI(){if(string.IsNullOrEmpty(startupError))return;GUI.color=new Color(.08f,.08f,.1f,.96f);GUI.Box(new Rect(12,12,Screen.width-24,Screen.height-24),"");GUI.color=Color.white;GUI.Label(new Rect(28,28,Screen.width-56,Screen.height-56),startupError);}
 }
-
-public class CameraFollow : MonoBehaviour
-{
-    public Transform target;
-    private void LateUpdate()
-    {
-        if (target == null) return;
-        Vector3 desired = target.position + new Vector3(0, 5.2f, -7.5f);
-        transform.position = Vector3.Lerp(transform.position, desired, Time.deltaTime * 5f);
-        transform.LookAt(target.position + Vector3.up * 1.05f);
-    }
+public class CameraFollow:MonoBehaviour{
+    public Transform target;Vector3 offset=new Vector3(0,5,-7.8f);
+    public void Snap(){if(target==null)return;transform.position=target.position+offset;transform.LookAt(target.position+Vector3.up*1.1f);}
+    void LateUpdate(){if(target==null)return;transform.position=Vector3.Lerp(transform.position,target.position+offset,Time.deltaTime*6);transform.LookAt(target.position+Vector3.up*1.05f);}
 }
-
-public class TouchStick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
-{
-    public RectTransform handle;
-    public Vector2 Value { get; private set; }
-    private RectTransform rect;
-
-    private void Awake() { rect = GetComponent<RectTransform>(); }
-    public void OnPointerDown(PointerEventData eventData) { OnDrag(eventData); }
-    public void OnDrag(PointerEventData eventData)
-    {
-        Vector2 local;
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, eventData.position, eventData.pressEventCamera, out local)) return;
-        Vector2 half = rect.sizeDelta * 0.5f;
-        Vector2 v = new Vector2(local.x / half.x, local.y / half.y);
-        Value = Vector2.ClampMagnitude(v, 1f);
-        handle.anchoredPosition = Value * 48f;
+public class TouchStick:MonoBehaviour,IPointerDownHandler,IDragHandler,IPointerUpHandler{
+    public RectTransform handle;public Vector2 Value{get;private set;}RectTransform rect;int pointer=int.MinValue;const float Radius=51;
+    void Awake(){rect=GetComponent<RectTransform>();}
+    public void OnPointerDown(PointerEventData e){if(pointer!=int.MinValue)return;pointer=e.pointerId;OnDrag(e);}
+    public void OnDrag(PointerEventData e){
+        if(e.pointerId!=pointer)return;Vector2 local;
+        if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,e.position,e.pressEventCamera,out local))return;
+        Value=Vector2.ClampMagnitude(local/(rect.sizeDelta*.5f),1);handle.anchoredPosition=Value*Radius;
     }
-    public void OnPointerUp(PointerEventData eventData)
-    {
-        Value = Vector2.zero;
-        handle.anchoredPosition = Vector2.zero;
-    }
+    public void OnPointerUp(PointerEventData e){if(e.pointerId!=pointer)return;pointer=int.MinValue;Value=Vector2.zero;handle.anchoredPosition=Vector2.zero;}
 }
