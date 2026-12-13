@@ -41,3 +41,11 @@ Read this file and `REFERENCE_VIDEO_SPEC.md` before continuing work in another c
 
 ## Verification honesty
 Static source inspection is not a Unity compile. A green Godot workflow is not a Unity build. A configured Worker is not a deployed Worker. Never claim "100% identical", "error-free", or "tested on device" without evidence.
+
+
+## 2026-12-14 mobile prototype updates (source changes committed)
+- `DivaWorldBootstrap.cs`: shop ground floors rebuilt as wall segments with an actual doorway gap; storefront window now has an opaque illustrated 2D poster; upper floors retain solid building collision; player arms/legs now receive a procedural walk swing; joystick input is normalized against the full joystick area.
+- `DivaGameplaySystems.cs`: shop interaction now moves the player to a separate enclosed interior room; the interior uses an opaque 2D illustrated outdoor backdrop instead of a live view; exit returns to the actual selected shop entrance; NPCs now have arms/legs and light wandering/limb motion.
+- These are procedural Unity primitive meshes and runtime-generated 2D illustrations, not professionally modeled/rigged character assets or photographic textures.
+- The interior room and controls have not been tested in Unity Editor or on a phone. Verify the doorway orientation, CharacterController transitions, joystick touch and camera behavior in the next build.
+- No actual Unity compilation or APK test was available during these source edits. Balanced-brace checks passed, but they are not a compiler.
