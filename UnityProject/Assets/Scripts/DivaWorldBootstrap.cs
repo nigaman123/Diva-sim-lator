@@ -6,7 +6,7 @@ using UnityEngine.EventSystems;
 public class DivaWorldBootstrap : MonoBehaviour
 {
     Transform player; CharacterController controller; Camera cam; TouchStick stick;
-    string startupError; float ySpeed;
+    string startupError; float ySpeed; Transform leftArm,rightArm,leftLeg,rightLeg; float walkClock;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,skin,hair,metal,gold;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -122,12 +122,12 @@ public class DivaWorldBootstrap : MonoBehaviour
         GameObject hairObj=S("Diva hair",root.position+Vector3.up*1.98f,new Vector3(.47f,.34f,.46f),hair);
         hairObj.transform.SetParent(root.transform,true);Destroy(hairObj.GetComponent<Collider>());
         for(int side=-1;side<=1;side+=2){
-            GameObject arm=GameObject.CreatePrimitive(PrimitiveType.Capsule);arm.transform.SetParent(root.transform,false);
+            GameObject arm=GameObject.CreatePrimitive(PrimitiveType.Capsule);arm.name=side<0?"Diva arm L":"Diva arm R";arm.transform.SetParent(root.transform,false);
             arm.transform.localPosition=new Vector3(side*.38f,1.02f,0);arm.transform.localScale=new Vector3(.16f,.42f,.16f);
-            arm.GetComponent<Renderer>().sharedMaterial=skin;Destroy(arm.GetComponent<Collider>());
-            GameObject leg=GameObject.CreatePrimitive(PrimitiveType.Capsule);leg.transform.SetParent(root.transform,false);
+            arm.GetComponent<Renderer>().sharedMaterial=skin;Destroy(arm.GetComponent<Collider>());if(side<0)leftArm=arm.transform;else rightArm=arm.transform;
+            GameObject leg=GameObject.CreatePrimitive(PrimitiveType.Capsule);leg.name=side<0?"Diva leg L":"Diva leg R";leg.transform.SetParent(root.transform,false);
             leg.transform.localPosition=new Vector3(side*.16f,.38f,0);leg.transform.localScale=new Vector3(.19f,.43f,.19f);
-            leg.GetComponent<Renderer>().sharedMaterial=metal;Destroy(leg.GetComponent<Collider>());
+            leg.GetComponent<Renderer>().sharedMaterial=metal;Destroy(leg.GetComponent<Collider>());if(side<0)leftLeg=leg.transform;else rightLeg=leg.transform;
         }
     }
     void BuildCamera(){
@@ -158,7 +158,14 @@ public class DivaWorldBootstrap : MonoBehaviour
         if(controller==null||stick==null||cam==null)return;
         Vector2 v=stick.Value;Vector3 f=cam.transform.forward;f.y=0;f.Normalize();
         Vector3 r=cam.transform.right;r.y=0;r.Normalize();Vector3 move=r*v.x+f*v.y;if(move.sqrMagnitude>1)move.Normalize();
-        if(move.sqrMagnitude>.001f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(move),Time.deltaTime*11);
+        bool walking=move.sqrMagnitude>.025f;
+        if(walking){player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(move),Time.deltaTime*11);walkClock+=Time.deltaTime*9f;}
+        else walkClock=Mathf.Lerp(walkClock,0,Time.deltaTime*5f);
+        float swing=walking?Mathf.Sin(walkClock)*32f:0f;
+        if(leftLeg)leftLeg.localRotation=Quaternion.Euler(swing,0,0);
+        if(rightLeg)rightLeg.localRotation=Quaternion.Euler(-swing,0,0);
+        if(leftArm)leftArm.localRotation=Quaternion.Euler(-swing*.65f,0,0);
+        if(rightArm)rightArm.localRotation=Quaternion.Euler(swing*.65f,0,0);
         if(controller.isGrounded)ySpeed=-1.5f;else ySpeed-=22*Time.deltaTime;
         controller.Move((move*4.6f+Vector3.up*ySpeed)*Time.deltaTime);
     }
@@ -176,7 +183,9 @@ public class TouchStick:MonoBehaviour,IPointerDownHandler,IDragHandler,IPointerU
     public void OnDrag(PointerEventData e){
         if(e.pointerId!=pointer)return;Vector2 local;
         if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,e.position,e.pressEventCamera,out local))return;
-        Value=Vector2.ClampMagnitude(local/(rect.sizeDelta*.5f),1);handle.anchoredPosition=Value*Radius;
+        Vector2 normalized=new Vector2(local.x/(rect.sizeDelta.x*.5f),local.y/(rect.sizeDelta.y*.5f));
+        Value=Vector2.ClampMagnitude(normalized,1);
+        handle.anchoredPosition=Value*Radius;
     }
     public void OnPointerUp(PointerEventData e){if(e.pointerId!=pointer)return;pointer=int.MinValue;Value=Vector2.zero;handle.anchoredPosition=Vector2.zero;}
 }
