@@ -7,7 +7,7 @@ public class DivaWorldBootstrap : MonoBehaviour
 {
     Transform player; CharacterController controller; Camera cam; TouchStick stick;
     string startupError; float ySpeed; Transform leftArm,rightArm,leftLeg,rightLeg; float walkClock;
-    Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,skin,hair,metal,gold;
+    Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,skin,hair,metal,gold,shopPoster;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot(){ if(FindObjectOfType<DivaWorldBootstrap>()==null) new GameObject("Diva Runtime").AddComponent<DivaWorldBootstrap>(); }
@@ -91,6 +91,23 @@ public class DivaWorldBootstrap : MonoBehaviour
             B("Window sill",new Vector3(fx+inward*.12f,4.43f+floor*3.1f,p.z+w*2.8f),new Vector3(.28f,.12f,1.9f),stone);
         }
         B("Shop sign",new Vector3(fx+inward*.22f,3.95f,p.z+1.5f),new Vector3(.18f,.55f,3.7f),gold);
+    }
+    Material MakeShopPoster()
+    {
+        const int size=128;var tex=new Texture2D(size,size,TextureFormat.RGBA32,false);
+        Color bg=new Color(.91f,.82f,.68f),shelf=new Color(.32f,.2f,.14f),pack1=new Color(.9f,.2f,.35f),pack2=new Color(.18f,.55f,.72f);
+        for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+            Color color=bg;
+            if(y<20)color=new Color(.72f,.13f,.3f);
+            if(y>30&&y<42)color=shelf;
+            if(y>76&&y<88)color=shelf;
+            if((x>14&&x<34||x>48&&x<68||x>82&&x<102)&&((y>43&&y<72)||(y>89&&y<111)))
+                color=((x/12+y/12)%2==0)?pack1:pack2;
+            tex.SetPixel(x,y,color);
+        }
+        tex.Apply(false,true);
+        var shader=Shader.Find("Unlit/Texture");if(shader==null)shader=Shader.Find("Unlit/Color");
+        var material=new Material(shader);if(material.HasProperty("_MainTex"))material.mainTexture=tex;return material;
     }
     void Tree(Vector3 p){
         C("Tree trunk",p+Vector3.up*1.35f,new Vector3(.42f,1.35f,.42f),bark,Quaternion.identity);
