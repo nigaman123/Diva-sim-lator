@@ -18,6 +18,8 @@ public class DivaAndroidBuildSettings : IPreprocessBuildWithReport
     private static void ApplySettings()
     {
         PlayerSettings.productName = "Diva Simulator";
+        PlayerSettings.SplashScreen.show = false;
+        PlayerSettings.SplashScreen.showUnityLogo = false;
         PlayerSettings.companyName = "Diva Studio";
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.yavuz.divasimulator");
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
