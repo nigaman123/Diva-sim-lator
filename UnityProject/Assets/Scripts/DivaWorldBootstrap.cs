@@ -89,7 +89,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         B("Shop window sill",new Vector3(fx,.12f,p.z+1.6f),new Vector3(.3f,.24f,2.25f),wall);
         B("Shopfront lintel",new Vector3(fx,3.45f,p.z-2.55f),new Vector3(.3f,.3f,1.55f),wall);
         // Opaque 2D-style display panels prevent seeing through the shop windows.
-        var display=B("Opaque shop display panel",new Vector3(fx+inward*.04f,1.75f,p.z+1.6f),new Vector3(.12f,2.75f,2.2f),index%2==0?pink:gold);
+        var display=B("Opaque shop display panel",new Vector3(fx+inward*.04f,1.75f,p.z+1.6f),new Vector3(.12f,2.75f,2.2f),shopPoster);
         Destroy(display.GetComponent<Collider>());
         var door=B("Shop door leaf",new Vector3(fx+inward*.12f,1.48f,p.z-2.55f),new Vector3(.12f,2.8f,1.42f),wood);
         Destroy(door.GetComponent<Collider>());
