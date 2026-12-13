@@ -6,7 +6,7 @@ using UnityEngine.EventSystems;
 // Lightweight mobile gameplay layer: shops, NPC dialogue, repeatable jobs and wallet.
 public class DivaGameplaySystems : MonoBehaviour
 {
-    class Person { public Transform root; public string name; public int index; }
+    class Person { public Transform root; public string name; public int index; public Vector3 home; public float phase; public Transform leftArm,rightArm,leftLeg,rightLeg; }
     Person[] people;
     Transform player;
     Canvas canvas;
@@ -81,7 +81,11 @@ public class DivaGameplaySystems : MonoBehaviour
             Part(root,"Head",PrimitiveType.Sphere,new Vector3(0,1.78f,0),new Vector3(.42f,.46f,.4f),new Color(.72f,.5f,.37f));
             Part(root,"Hair",PrimitiveType.Sphere,new Vector3(0,1.98f,-.04f),new Vector3(.44f,.23f,.42f),new Color(.09f,.055f,.04f));
             foreach(float x in new[]{-.1f,.1f}) Part(root,"Eye",PrimitiveType.Sphere,new Vector3(x,1.8f,.19f),new Vector3(.045f,.06f,.025f),Color.black);
-            people[i]=new Person{root=root,name=names[i],index=i};
+            var la=Part(root,"NPC arm L",PrimitiveType.Capsule,new Vector3(-.34f,1.0f,0),new Vector3(.14f,.38f,.14f),new Color(.72f,.5f,.37f)).transform;
+            var ra=Part(root,"NPC arm R",PrimitiveType.Capsule,new Vector3(.34f,1.0f,0),new Vector3(.14f,.38f,.14f),new Color(.72f,.5f,.37f)).transform;
+            var ll=Part(root,"NPC leg L",PrimitiveType.Capsule,new Vector3(-.14f,.35f,0),new Vector3(.17f,.36f,.17f),new Color(.12f,.15f,.22f)).transform;
+            var rl=Part(root,"NPC leg R",PrimitiveType.Capsule,new Vector3(.14f,.35f,0),new Vector3(.17f,.36f,.17f),new Color(.12f,.15f,.22f)).transform;
+            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,leftArm=la,rightArm=ra,leftLeg=ll,rightLeg=rl};
         }
     }
     void BuildHud()
@@ -131,7 +135,7 @@ public class DivaGameplaySystems : MonoBehaviour
         int shop=-1;float[] sx={-29,29};
         for(int side=0;side<2;side++)for(int z=-26;z<=26;z+=13){
             Vector3 door=new Vector3(sx[side]+(side==0?4.56f:-4.56f),0,z);
-            if(Vector3.Distance(player.position,door)<5.2f){shop=side*5+(z+26)/13;currentShopSide=side==0?-1:1;currentShopZ=z;shopExitPosition=new Vector3(door.x+currentShopSide*1.5f,.12f,z);}
+            if(Vector3.Distance(player.position,door)<5.2f){shop=side*5+(z+26)/13;currentShopSide=side==0?-1:1;currentShopZ=z;shopExitPosition=new Vector3(door.x-currentShopSide*1.5f,.12f,z);}
         }
         if(shop>=0){EnterShop();return;}
         Show("Yaklaşmak için bir dükkânın veya mahallelinin yanına git.");
