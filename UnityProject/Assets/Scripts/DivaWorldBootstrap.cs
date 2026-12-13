@@ -69,17 +69,28 @@ public class DivaWorldBootstrap : MonoBehaviour
     }
     void Shop(Vector3 p,int side,Material wall,int index){
         float inward=-side,fx=p.x+inward*4.56f;
-        B("Three storey shop",p+Vector3.up*6,new Vector3(9,12,10),wall);
+        // Upper floors are solid; the ground floor is built from separate walls so the doorway is genuinely open.
+        B("Upper apartment floors",p+Vector3.up*8.55f,new Vector3(9,6.9f,10),wall);
         B("Flat roof",p+Vector3.up*12.12f,new Vector3(9.2f,.28f,10.2f),roof);
-        B("Shopfront",new Vector3(fx,1.75f,p.z),new Vector3(.12f,2.9f,7.2f),glass);
-        B("Shop door",new Vector3(fx+inward*.1f,1.55f,p.z-2.55f),new Vector3(.18f,2.6f,1.45f),wood);
-        B("Window",new Vector3(fx+inward*.1f,1.7f,p.z+1.5f),new Vector3(.16f,2.35f,2.3f),glass);
-        B("Shop awning",new Vector3(fx+inward*.65f,3.35f,p.z),new Vector3(1.25f,.28f,8.2f),index%2==0?wall2:pink);
-        for(int f=0;f<2;f++)for(int w=-1;w<=1;w++){
-            B("Apartment window",new Vector3(fx,5.2f+f*3.1f,p.z+w*2.8f),new Vector3(.15f,1.45f,1.7f),glass);
-            B("Window sill",new Vector3(fx+inward*.12f,4.43f+f*3.1f,p.z+w*2.8f),new Vector3(.28f,.12f,1.9f),stone);
+        B("Shop rear wall",new Vector3(p.x+side*4.35f,1.8f,p.z),new Vector3(.3f,3.6f,9.6f),wall);
+        B("Shop side wall A",new Vector3(p.x,1.8f,p.z-4.85f),new Vector3(8.7f,3.6f,.3f),wall);
+        B("Shop side wall B",new Vector3(p.x,1.8f,p.z+4.85f),new Vector3(8.7f,3.6f,.3f),wall);
+        // Front wall segments leave a 1.5m entrance opening at the door.
+        B("Shopfront left pier",new Vector3(fx,1.8f,p.z-4.15f),new Vector3(.3f,3.6f,1.7f),wall);
+        B("Shopfront right pier",new Vector3(fx,1.8f,p.z+1.65f),new Vector3(.3f,3.6f,6.7f),wall);
+        B("Shopfront lintel",new Vector3(fx,3.45f,p.z-2.55f),new Vector3(.3f,.3f,1.55f),wall);
+        // Opaque 2D-style display panels prevent seeing through the shop windows.
+        var display=B("Opaque shop display panel",new Vector3(fx+inward*.04f,1.75f,p.z+1.6f),new Vector3(.12f,2.75f,2.2f),index%2==0?pink:gold);
+        Destroy(display.GetComponent<Collider>());
+        var door=B("Shop door leaf",new Vector3(fx+inward*.12f,1.48f,p.z-2.55f),new Vector3(.12f,2.8f,1.42f),wood);
+        Destroy(door.GetComponent<Collider>());
+        B("Shop awning",new Vector3(fx+inward*.65f,3.55f,p.z),new Vector3(1.25f,.28f,8.2f),index%2==0?wall2:pink);
+        for(int floor=0;floor<2;floor++)for(int w=-1;w<=1;w++){
+            var win=B("Apartment window",new Vector3(fx,5.2f+floor*3.1f,p.z+w*2.8f),new Vector3(.15f,1.45f,1.7f),glass);
+            Destroy(win.GetComponent<Collider>());
+            B("Window sill",new Vector3(fx+inward*.12f,4.43f+floor*3.1f,p.z+w*2.8f),new Vector3(.28f,.12f,1.9f),stone);
         }
-        B("Shop sign",new Vector3(fx+inward*.22f,3.85f,p.z+1.5f),new Vector3(.18f,.55f,3.7f),gold);
+        B("Shop sign",new Vector3(fx+inward*.22f,3.95f,p.z+1.5f),new Vector3(.18f,.55f,3.7f),gold);
     }
     void Tree(Vector3 p){
         C("Tree trunk",p+Vector3.up*1.35f,new Vector3(.42f,1.35f,.42f),bark,Quaternion.identity);
