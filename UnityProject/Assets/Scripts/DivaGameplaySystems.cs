@@ -154,6 +154,53 @@ public class DivaGameplaySystems : MonoBehaviour
         if(jobMarker!=null)Destroy(jobMarker);
         jobMarker=GameObject.CreatePrimitive(PrimitiveType.Sphere);jobMarker.name="Job destination";jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.6f;jobMarker.transform.localScale=Vector3.one*.65f;jobMarker.GetComponent<Renderer>().sharedMaterial=Mat(Color.yellow);Destroy(jobMarker.GetComponent<Collider>());
     }
+    void EnterShop()
+    {
+        insideShop=true;
+        if(interiorRoom!=null)Destroy(interiorRoom);
+        interiorRoom=new GameObject("Opaque 2D shop interior");
+        Vector3 center=new Vector3(currentShopSide*48f,0,currentShopZ);
+        RoomBlock(center+Vector3.down*.12f,new Vector3(8,.24f,8),new Color(.56f,.43f,.32f));
+        RoomBlock(center+new Vector3(0,1.6f,4f),new Vector3(8,3.2f,.2f),new Color(.82f,.76f,.67f));
+        RoomBlock(center+new Vector3(currentShopSide*4f,1.6f,0),new Vector3(.2f,3.2f,8),new Color(.82f,.76f,.67f));
+        RoomBlock(center+new Vector3(-currentShopSide*4f,1.6f,0),new Vector3(.2f,3.2f,8),new Color(.82f,.76f,.67f));
+        RoomBlock(center+new Vector3(0,1.6f,-4f),new Vector3(8,3.2f,.2f),new Color(.82f,.76f,.67f));
+        var backdrop=GameObject.CreatePrimitive(PrimitiveType.Quad);
+        backdrop.name="2D outside-view backdrop";backdrop.transform.SetParent(interiorRoom.transform);
+        backdrop.transform.position=center+new Vector3(0,1.65f,3.86f);backdrop.transform.localScale=new Vector3(7.5f,2.8f,1);
+        Destroy(backdrop.GetComponent<Collider>());
+        var shader=Shader.Find("Unlit/Texture");
+        if(shader!=null){var mat=new Material(shader);mat.mainTexture=MakeOutdoorIllustration();backdrop.GetComponent<Renderer>().sharedMaterial=mat;}
+        player.position=center+new Vector3(0,.12f,0);
+        OpenShop();
+    }
+    void RoomBlock(Vector3 position,Vector3 scale,Color color)
+    {
+        var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.transform.SetParent(interiorRoom.transform);
+        o.transform.position=position;o.transform.localScale=scale;o.GetComponent<Renderer>().sharedMaterial=Mat(color);
+    }
+    Texture2D MakeOutdoorIllustration()
+    {
+        const int w=256,h=128;var t=new Texture2D(w,h,TextureFormat.RGBA32,false);
+        Color sky=new Color(.48f,.72f,.86f),road=new Color(.24f,.26f,.28f);
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+            Color color=y>58?new Color(.32f,.48f,.29f):sky;
+            if(y>24&&y<65&&x>18&&x<88)color=new Color(.72f,.53f,.4f);
+            if(y>35&&y<75&&x>166&&x<238)color=new Color(.8f,.68f,.52f);
+            if(y<28)color=road;
+            if(y>28&&y<34)color=new Color(.58f,.57f,.48f);
+            if(y>78&&x>110&&x<145)color=new Color(.17f,.4f,.18f);
+            t.SetPixel(x,y,color);
+        }
+        t.Apply(false,true);return t;
+    }
+    void ExitShop()
+    {
+        insideShop=false;
+        if(interiorRoom!=null){Destroy(interiorRoom);interiorRoom=null;}
+        player.position=shopExitPosition;
+        OpenPanel("DÜKKÂNDAN ÇIKTIN","Mahalleye geri döndün.");
+    }
     void OpenShop()
     {
         foreach(Transform c in panel.transform)Destroy(c.gameObject);
@@ -172,6 +219,19 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void Update()
     {
+        if(people!=null) {
+            for(int i=0;i<people.Length;i++) {
+                var p=people[i]; if(p==null||p.root==null)continue;
+                float wave=Time.time*1.35f+p.phase;
+                Vector3 drift=new Vector3(Mathf.Sin(wave)*.55f,0,Mathf.Cos(wave*.7f)*.45f);
+                p.root.position=Vector3.Lerp(p.root.position,p.home+drift,Time.deltaTime*.45f);
+                float step=Mathf.Sin(wave*2f)*9f;
+                if(p.leftArm)p.leftArm.localRotation=Quaternion.Euler(-step,0,0);
+                if(p.rightArm)p.rightArm.localRotation=Quaternion.Euler(step,0,0);
+                if(p.leftLeg)p.leftLeg.localRotation=Quaternion.Euler(step*.7f,0,0);
+                if(p.rightLeg)p.rightLeg.localRotation=Quaternion.Euler(-step*.7f,0,0);
+            }
+        }
         if(!initialized)TryInitialize();
         if(player==null)return;
         if(walletText)walletText.text="₺ "+money;
