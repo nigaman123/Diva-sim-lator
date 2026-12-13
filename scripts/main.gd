@@ -70,7 +70,7 @@ func _build_world() -> void:
 	sun.shadow_enabled = true
 	add_child(sun)
 
-	_add_box(self, Vector3(0, -0.35, 0), Vector3(90, 0.5, 90), Color(0.32, 0.52, 0.25))
+	_build_ground()
 	_add_box(self, Vector3(0, -0.08, 0), Vector3(7, 0.08, 72), Color(0.68, 0.57, 0.42))
 	_add_box(self, Vector3(0, -0.07, 0), Vector3(72, 0.08, 6), Color(0.68, 0.57, 0.42))
 
@@ -88,6 +88,19 @@ func _build_world() -> void:
 	for p in [Vector3(-22,0,-20), Vector3(22,0,-22), Vector3(-23,0,22), Vector3(23,0,22), Vector3(-35,0,10), Vector3(35,0,-10), Vector3(0,0,-36), Vector3(0,0,36)]:
 		_build_tree(p)
 	_add_box(self, Vector3(0, 0.08, -3), Vector3(2.0, 0.16, 2.0), Color(0.72, 0.58, 0.34))
+
+func _build_ground() -> void:
+	var floor_body := StaticBody3D.new()
+	floor_body.position = Vector3(0, -0.35, 0)
+	add_child(floor_body)
+	var floor_mesh := BoxMesh.new()
+	floor_mesh.size = Vector3(90, 0.5, 90)
+	_add_mesh(floor_body, floor_mesh, Color(0.32, 0.52, 0.25), Vector3.ZERO)
+	var floor_collision := CollisionShape3D.new()
+	var floor_shape := BoxShape3D.new()
+	floor_shape.size = Vector3(90, 0.5, 90)
+	floor_collision.shape = floor_shape
+	floor_body.add_child(floor_collision)
 
 func _build_house(pos: Vector3, wall_color: Color, roof_color: Color) -> void:
 	var root := StaticBody3D.new()
