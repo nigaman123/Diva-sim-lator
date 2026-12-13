@@ -22,7 +22,6 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          # The action defaults to the removed legacy [0mtools package on some runner images.
           packages: 'platform-tools'
 
       - name: Install Android SDK packages
