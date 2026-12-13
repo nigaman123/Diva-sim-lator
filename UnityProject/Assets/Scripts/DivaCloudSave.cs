@@ -6,7 +6,7 @@ using UnityEngine.Networking;
 // Local-first save with optional Cloudflare Worker synchronization.
 public class DivaCloudSave : MonoBehaviour
 {
-    [Serializable] public class SaveData { public int money = 120; public int inventory = 0; public int revision = 0; }
+    [Serializable] public class SaveData { public bool found = true; public int money = 120; public int inventory = 0; public int revision = 0; }
     const string WorkerUrl = ""; // Set to the deployed HTTPS Worker URL ending in /save.
     const string IdKey = "diva_save_id";
     const string DataKey = "diva_save_data";
@@ -39,15 +39,15 @@ public class DivaCloudSave : MonoBehaviour
     public static SaveData LoadLocal()
     {
         string json = PlayerPrefs.GetString(DataKey, "");
-        if (string.IsNullOrEmpty(json)) return new SaveData();
-        try { return JsonUtility.FromJson<SaveData>(json) ?? new SaveData(); }
+        if (string.IsNullOrEmpty(json)) return new SaveData { found = false };
+        try { var data = JsonUtility.FromJson<SaveData>(json) ?? new SaveData(); data.found = true; return data; }
         catch { return new SaveData(); }
     }
 
     public static void Save(int money, int inventory)
     {
         if (instance == null) Boot();
-        var data = new SaveData { money = Mathf.Max(0, money), inventory = Mathf.Max(0, inventory), revision = ++instance.revision };
+        var data = new SaveData { found = true, money = Mathf.Max(0, money), inventory = Mathf.Max(0, inventory), revision = ++instance.revision };
         PlayerPrefs.SetString(DataKey, JsonUtility.ToJson(data));
         PlayerPrefs.Save();
         if (!string.IsNullOrWhiteSpace(WorkerUrl)) instance.StartCoroutine(instance.Upload(data));
@@ -56,6 +56,7 @@ public class DivaCloudSave : MonoBehaviour
     public static void SyncFromCloud(Action<SaveData> onLoaded)
     {
         if (instance == null) Boot();
+        var local = LoadLocal(); instance.revision = local.revision;
         if (!string.IsNullOrWhiteSpace(WorkerUrl)) instance.StartCoroutine(instance.Download(onLoaded));
         else onLoaded?.Invoke(LoadLocal());
     }
@@ -85,7 +86,7 @@ public class DivaCloudSave : MonoBehaviour
                 try
                 {
                     var cloud = JsonUtility.FromJson<SaveData>(req.downloadHandler.text);
-                    if (cloud != null && cloud.revision >= revision)
+                    if (cloud != null && cloud.found && cloud.revision >= revision)
                     {
                         revision = cloud.revision;
                         PlayerPrefs.SetString(DataKey, JsonUtility.ToJson(cloud));
