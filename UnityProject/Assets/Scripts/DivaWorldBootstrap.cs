@@ -77,7 +77,10 @@ public class DivaWorldBootstrap : MonoBehaviour
         B("Shop side wall B",new Vector3(p.x,1.8f,p.z+4.85f),new Vector3(8.7f,3.6f,.3f),wall);
         // Front wall segments leave a 1.5m entrance opening at the door.
         B("Shopfront left pier",new Vector3(fx,1.8f,p.z-4.15f),new Vector3(.3f,3.6f,1.7f),wall);
-        B("Shopfront right pier",new Vector3(fx,1.8f,p.z+1.65f),new Vector3(.3f,3.6f,6.7f),wall);
+        B("Shopfront right pier lower",new Vector3(fx,1.8f,p.z-.65f),new Vector3(.3f,3.6f,2.3f),wall);
+        B("Shopfront right pier upper",new Vector3(fx,1.8f,p.z+3.85f),new Vector3(.3f,3.6f,2.3f),wall);
+        B("Shop window header",new Vector3(fx,3.42f,p.z+1.6f),new Vector3(.3f,.36f,2.25f),wall);
+        B("Shop window sill",new Vector3(fx,.12f,p.z+1.6f),new Vector3(.3f,.24f,2.25f),wall);
         B("Shopfront lintel",new Vector3(fx,3.45f,p.z-2.55f),new Vector3(.3f,.3f,1.55f),wall);
         // Opaque 2D-style display panels prevent seeing through the shop windows.
         var display=B("Opaque shop display panel",new Vector3(fx+inward*.04f,1.75f,p.z+1.6f),new Vector3(.12f,2.75f,2.2f),index%2==0?pink:gold);
