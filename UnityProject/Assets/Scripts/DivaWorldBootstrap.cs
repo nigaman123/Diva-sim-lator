@@ -458,8 +458,10 @@ public class DivaWorldBootstrap : MonoBehaviour
         Color[] pantsColors={new Color(.07f,.08f,.1f),new Color(.18f,.12f,.09f),new Color(.12f,.16f,.22f),new Color(.24f,.23f,.2f),new Color(.06f,.06f,.07f)};
         Color[] shoeColors={new Color(.05f,.05f,.06f),Color.white,new Color(.58f,.08f,.07f),new Color(.08f,.22f,.48f),new Color(.35f,.3f,.22f)};
         if(playerTopRenderer!=null)playerTopRenderer.material.color=tops[Mathf.Clamp(top,0,4)];
-        if(playerPantsRenderer!=null)playerPantsRenderer.material.color=pantsColors[Mathf.Clamp(pants,0,4)];
-        if(playerShoesRenderer!=null)playerShoesRenderer.material.color=shoeColors[Mathf.Clamp(shoes,0,4)];
+        Color pantsColor=pantsColors[Mathf.Clamp(pants,0,4)];
+        for(int i=0;i<playerPantsCount;i++)if(playerPantsRenderers[i]!=null)playerPantsRenderers[i].material.color=pantsColor;
+        Color shoeColor=shoeColors[Mathf.Clamp(shoes,0,4)];
+        for(int i=0;i<playerShoesCount;i++)if(playerShoesRenderers[i]!=null)playerShoesRenderers[i].material.color=shoeColor;
         for(int i=0;i<playerHats.Length;i++)if(playerHats[i]!=null)playerHats[i].SetActive(i==Mathf.Clamp(hat,0,4));
         for(int i=0;i<playerGlasses.Length;i++)if(playerGlasses[i]!=null)playerGlasses[i].SetActive(glasses==i+1);
     }
