@@ -303,9 +303,21 @@ public class DivaWorldBootstrap : MonoBehaviour
         for(int x=-1;x<=1;x+=2)B("Leg",p+new Vector3(x,.32f,0),new Vector3(.13f,.65f,.5f),metal,root.transform);
     }
     void Lamp(Vector3 p){
-        C("Streetlight pole",p+Vector3.up*3,new Vector3(.12f,3,.12f),metal,Quaternion.identity);
-        B("Streetlight arm",p+new Vector3(0,5.8f,.65f),new Vector3(.12f,.12f,1.35f),metal);
-        S("Lamp",p+new Vector3(0,5.65f,1.25f),new Vector3(.48f,.22f,.48f),gold);
+        GameObject root=new GameObject("Falling streetlight pole");
+        root.transform.position=p;
+        GameObject pole=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        pole.name="Streetlight pole body";pole.transform.SetParent(root.transform,false);
+        pole.transform.localPosition=new Vector3(0,3f,0);pole.transform.localScale=new Vector3(.12f,3f,.12f);
+        pole.GetComponent<Renderer>().sharedMaterial=metal;
+        GameObject arm=GameObject.CreatePrimitive(PrimitiveType.Cube);
+        arm.name="Streetlight arm";arm.transform.SetParent(root.transform,false);
+        arm.transform.localPosition=new Vector3(0,5.8f,.65f);arm.transform.localScale=new Vector3(.12f,.12f,1.35f);
+        arm.GetComponent<Renderer>().sharedMaterial=metal;
+        GameObject lamp=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        lamp.name="Streetlight lamp";lamp.transform.SetParent(root.transform,false);
+        lamp.transform.localPosition=new Vector3(0,5.65f,1.25f);lamp.transform.localScale=new Vector3(.48f,.22f,.48f);
+        lamp.GetComponent<Renderer>().sharedMaterial=gold;
+        root.AddComponent<DivaFallingPole>();
     }
     void Fountain(Vector3 p){
         C("Fountain base",p+Vector3.up*.28f,new Vector3(8.5f,.28f,8.5f),stone,Quaternion.identity);
