@@ -116,8 +116,8 @@ def main():
 
     results.append(require("10 unique physical storefront labels", count_strings(store_names) == 10))
     results.append(require("10 gameplay shop names and 10 shop owners", count_strings(shop_names) == 10 and count_strings(shop_owners) == 10))
-    results.append(require("8 regular residents plus 3 rivals", "const int NeighbourCount=8;" in game and count_strings(resident_names) == 11 and spots.count("new Vector3(") == 11))
-    results.append(require("matching visual data for all 11 NPCs", shells.count("new Color(") == 11 and shirts.count("new Color(") == 11))
+    results.append(require("12 regular residents plus 3 rivals", "const int NeighbourCount=12;" in game and count_strings(resident_names) == 15 and spots.count("new Vector3(") == 15))
+    results.append(require("matching visual data for all 15 NPCs", shells.count("new Color(") == 15 and shirts.count("new Color(") == 15))
     results.append(require("right and left storefronts use distinct indices", "i+(side==1?5:0)" in world))
     results.append(require("delivery jobs can target all 8 regular residents", "rng.Next(0,NeighbourCount)" in game and "jobTarget=(giver.index+offset)%NeighbourCount" in game and "rng.Next(0,5)" not in game))
     results.append(require("all job rewards are bounded to 140–160 TL", "Mathf.Clamp(activeJobReward,140,160)" in game and all(x in game for x in ("rng.Next(140,161)", "rng.Next(150,161)", "rng.Next(146,157)", "rng.Next(140,151)"))))
