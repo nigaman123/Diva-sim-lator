@@ -252,7 +252,7 @@ public class DivaGameplaySystems : MonoBehaviour
         for(int y=0;y<size;y++)for(int x=0;x<size;x++){
             float dx=x-63.5f,dy=y-63.5f;Color color=dx*dx+dy*dy<=60f*60f?grass:Color.clear;
             if(color.a>0){
-                bool roadBand=Mathf.Abs(x-31)<3||Mathf.Abs(x-97)<3||Mathf.Abs(y-24)<3||Mathf.Abs(y-104)<3;
+                bool roadBand=Mathf.Abs(x-31)<3||Mathf.Abs(x-97)<3||Mathf.Abs(y-24)<3||Mathf.Abs(y-104)<3||Mathf.Abs(y-17)<3||Mathf.Abs(y-111)<3;
                 bool centerRoad=Mathf.Abs(x-63.5f)<3||Mathf.Abs(y-63.5f)<3;
                 if(roadBand||centerRoad)color=road;
                 else if(Mathf.Abs(x-63.5f)<25&&Mathf.Abs(y-63.5f)<34)color=plaza;
@@ -262,6 +262,12 @@ public class DivaGameplaySystems : MonoBehaviour
         for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++){
             int cx=64+side*48,cy=64+Mathf.RoundToInt((-26+i*13)*1.02f);
             for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)if(x*x+y*y<=5)texture.SetPixel(Mathf.Clamp(cx+x,0,127),Mathf.Clamp(cy+y,0,127),shop);
+        }
+        // Mark the ten new apartment blocks on the outer residential streets.
+        for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++){
+            int cx=64+Mathf.RoundToInt((-42+i*21)*1.02f),cy=64+Mathf.RoundToInt(side*54*1.02f);
+            for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)
+                if(Mathf.Abs(x)<=1||Mathf.Abs(y)<=1)texture.SetPixel(Mathf.Clamp(cx+x,0,127),Mathf.Clamp(cy+y,0,127),new Color(.78f,.79f,.82f));
         }
         texture.Apply(false,true);
         GameObject map=new GameObject("Round neighbourhood minimap",typeof(Image));map.transform.SetParent(parent,false);
