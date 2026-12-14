@@ -18,7 +18,7 @@ public sealed class DivaRiggedCharacter : MonoBehaviour
     public bool IsKnockedDown { get { return knockedDown || recovering; } }
     public bool IsReady { get { return visual != null && animationPlayer != null && animationPlayer.GetClip("Idle") != null; } }
 
-    public static DivaRiggedCharacter Attach(Transform host, Color shellColor, Color clothingColor, Color accentColor)
+    public static DivaRiggedCharacter Attach(Transform host, Color shellColor, Color clothingColor, Color accentColor, int styleVariant = 0)
     {
         if (host == null) return null;
 
@@ -62,6 +62,7 @@ public sealed class DivaRiggedCharacter : MonoBehaviour
         }
 
         rig.ApplyPalette(shellColor, clothingColor, accentColor);
+        rig.ApplyStyle(styleVariant, accentColor);
         rig.Play("Idle");
         if (!rig.IsReady)
             Debug.LogWarning("Diva FBX loaded, but the expected Idle animation clip was not found. Check the FBX take names.");
@@ -94,6 +95,66 @@ public sealed class DivaRiggedCharacter : MonoBehaviour
                 block.SetColor("_BaseColor", color);
                 renderer.SetPropertyBlock(block, materialIndex);
             }
+        }
+    }
+
+    void ApplyStyle(int variant, Color accent)
+    {
+        if (visual == null || variant <= 0) return;
+        Transform head = visual.transform;
+        PrimitiveType type = PrimitiveType.Sphere;
+        Vector3 position = new Vector3(0f, 1.31f, 0.38f);
+        Vector3 scale = new Vector3(0.32f, 0.11f, 0.29f);
+        Color color = accent;
+        switch (variant % 7)
+        {
+            case 1:
+                type = PrimitiveType.Cylinder;
+                position = new Vector3(0f, 1.33f, 0.36f);
+                scale = new Vector3(0.29f, 0.07f, 0.29f);
+                break;
+            case 2:
+                type = PrimitiveType.Cube;
+                position = new Vector3(0f, 1.04f, 0.59f);
+                scale = new Vector3(0.43f, 0.065f, 0.075f);
+                color = new Color(0.08f, 0.07f, 0.065f);
+                break;
+            case 3:
+                type = PrimitiveType.Sphere;
+                position = new Vector3(0.28f, 1.23f, 0.37f);
+                scale = new Vector3(0.18f, 0.14f, 0.11f);
+                break;
+            case 4:
+                type = PrimitiveType.Sphere;
+                position = new Vector3(0f, 1.33f, 0.38f);
+                scale = new Vector3(0.15f, 0.15f, 0.15f);
+                break;
+            case 5:
+                type = PrimitiveType.Cylinder;
+                position = new Vector3(0f, 1.36f, 0.36f);
+                scale = new Vector3(0.25f, 0.08f, 0.25f);
+                color = new Color(0.95f, 0.68f, 0.12f);
+                break;
+            case 6:
+                type = PrimitiveType.Cube;
+                position = new Vector3(0f, 1.27f, 0.38f);
+                scale = new Vector3(0.45f, 0.075f, 0.13f);
+                break;
+        }
+        GameObject accessory = GameObject.CreatePrimitive(type);
+        accessory.name = "Diva style accessory";
+        accessory.transform.SetParent(head, false);
+        accessory.transform.localPosition = position;
+        accessory.transform.localScale = scale;
+        Collider accessoryCollider = accessory.GetComponent<Collider>();
+        if (accessoryCollider != null) Destroy(accessoryCollider);
+        Shader shader = Shader.Find("Standard");
+        if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader != null)
+        {
+            Material material = new Material(shader);
+            material.color = color;
+            accessory.GetComponent<Renderer>().sharedMaterial = material;
         }
     }
 
