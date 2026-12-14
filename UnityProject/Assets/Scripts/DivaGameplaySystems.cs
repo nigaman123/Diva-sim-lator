@@ -340,7 +340,7 @@ public class DivaGameplaySystems : MonoBehaviour
         OpenPanel("DEFTERİM",text);
         Button(panel.transform,"300 TL BORÇ AL",new Vector2(.5f,0),new Vector2(-150,98),new Vector2(250,54),BorrowMoney);
         Button(panel.transform,"BORCU ÖDE",new Vector2(.5f,0),new Vector2(150,98),new Vector2(220,54),RepayDebt);
-        Button(panel.transform,"TARZ YARIŞMASI",new Vector2(.5f,0),new Vector2(305,28),new Vector2(240,50),OpenDivaRace);
+        Button(panel.transform,"MOTOR YARIŞI",new Vector2(.5f,0),new Vector2(305,28),new Vector2(240,50),()=>OpenPanel("MOTOR YARIŞI","Gerçek motosiklet yarışına katılmak için mahallenin sağ tarafındaki TAMİRCİ dükkânına git."));
         Button(panel.transform,"ATIŞTIRMALIK YE",new Vector2(.5f,0),new Vector2(-190,28),new Vector2(220,50),EatSnack);
         Button(panel.transform,"SU İÇ",new Vector2(.5f,0),new Vector2(55,28),new Vector2(160,50),DrinkWater);
     }
@@ -829,11 +829,11 @@ public class DivaGameplaySystems : MonoBehaviour
             ShopProp(center+new Vector3(-2.35f,1f,2f),new Vector3(1.45f,1.7f,.65f),woodColor,"Bakery oven");
             for(int tray=0;tray<3;tray++)ShopProp(center+new Vector3(.5f+tray*1.15f,.75f,1.9f),new Vector3(.9f,.12f,.65f),accent,"Bread tray");
             for(int loaf=0;loaf<3;loaf++)ShopProp(center+new Vector3(.25f+loaf*.48f,.92f,1.9f),new Vector3(.3f,.18f,.38f),cream,"Bread loaf");
-        }else{
-            for(int shelf=0;shelf<3;shelf++){
-                ShopProp(center+new Vector3(-2.6f+shelf*2.6f,1.1f,2f),new Vector3(1.8f,2f,.4f),woodColor,"Bookcase");
-                for(int row=0;row<3;row++)ShopProp(center+new Vector3(-2.6f+shelf*2.6f,.48f+row*.62f,1.74f),new Vector3(1.45f,.12f,.16f),row%2==0?accent:cream,"Book row");
-            }
+        }else if(index==9){
+            ShopProp(center+new Vector3(-2.2f,.55f,1.8f),new Vector3(2.3f,1.05f,.85f),woodColor,"Mechanic workbench");
+            ShopProp(center+new Vector3(1.9f,1.15f,2.1f),new Vector3(1.1f,2.2f,.45f),new Color(.24f,.27f,.29f),"Tool board");
+            for(int tool=0;tool<5;tool++)ShopProp(center+new Vector3(1.35f+tool*.28f,1.45f,1.82f),new Vector3(.09f,.65f,.08f),accent,"Hanging mechanic tool");
+            ShopProp(center+new Vector3(0,.32f,-2.2f),new Vector3(2.7f,.55f,1.2f),new Color(.16f,.18f,.2f),"Motorcycle service platform");
         }
     }
     Color ShopAccent(int index){
@@ -913,7 +913,7 @@ public class DivaGameplaySystems : MonoBehaviour
             "Kuaförün önündeki 4 kâğıt parçasını topla.",
             "Aksesuar paketini seçilen mahalleliye ulaştır.",
             "İki komşuya ekmek paketlerini ayrı ayrı teslim et.",
-            "Kitapçı önündeki 3 kitap kolisini düzenle."
+            "Tamirhaneye yedek parça paketlerini getir."
         };
         if(jobMarker!=null){Destroy(jobMarker);jobMarker=null;}
         if(activeJobKind==1)SpawnCleanupTargets(index);
@@ -925,8 +925,8 @@ public class DivaGameplaySystems : MonoBehaviour
         OpenPanel("YENİ ESNAF İŞİ — "+shopNames[index],shopOwners[index]+": "+descriptions[index]+"\n\n"+objective+"\n\nZorluk: "+(jobRequired>=3?"ZOR":jobRequired==2?"ORTA":"KOLAY")+"\nÖdül: "+activeJobReward+" TL + şöhret.");
     }
     void jobKindSetup(int index){
-        activeJobKind=(index==1||index==3||index==6||index==9)?1:0;
-        jobRequired=activeJobKind==1?(index==3||index==6?4:3):(index==2||index==5||index==8?2:1);
+        activeJobKind=(index==1||index==3||index==6)?1:0;
+        jobRequired=activeJobKind==1?(index==3||index==6?4:3):(index==2||index==5||index==8||index==9?2:1);
         activeJobReward=jobRequired>=3?rng.Next(150,161):jobRequired==2?rng.Next(146,157):rng.Next(140,151);
     }
     void SpawnCleanupTargets(int shopIndex){
