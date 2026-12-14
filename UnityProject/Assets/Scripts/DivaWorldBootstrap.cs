@@ -24,8 +24,9 @@ public class DivaWorldBootstrap : MonoBehaviour
     void Start(){
         try{
             Application.targetFrameRate=60; Screen.orientation=ScreenOrientation.LandscapeLeft;
-            worldDay=Mathf.Max(1,PlayerPrefs.GetInt("diva_world_day",1));
-            worldTimeMinutes=Mathf.Repeat(PlayerPrefs.GetFloat("diva_world_time",480f),1440f);
+            worldDay=Mathf.Clamp(PlayerPrefs.GetInt("diva_world_day",1),1,1000000);
+            float savedWorldTime=PlayerPrefs.GetFloat("diva_world_time",480f);
+            worldTimeMinutes=float.IsNaN(savedWorldTime)||float.IsInfinity(savedWorldTime)?480f:Mathf.Repeat(savedWorldTime,1440f);
             grass=M(new Color(.28f,.4f,.25f)); road=M(new Color(.16f,.17f,.18f));
             tile=M(new Color(.67f,.61f,.53f)); tile2=M(new Color(.76f,.69f,.6f)); stone=M(new Color(.84f,.8f,.7f));
             glass=M(new Color(.18f,.37f,.43f),.4f); wall1=M(new Color(.8f,.68f,.53f)); wall2=M(new Color(.78f,.48f,.34f));
@@ -410,7 +411,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     void UpdateDayNight(){
         if(sunLight==null)return;
         worldTimeMinutes+=Time.deltaTime*4f;
-        while(worldTimeMinutes>=1440f){worldTimeMinutes-=1440f;worldDay++;SaveWorldClock();}
+        while(worldTimeMinutes>=1440f){worldTimeMinutes-=1440f;worldDay=Mathf.Min(1000000,worldDay+1);SaveWorldClock();}
         float cycle=worldTimeMinutes/1440f;
         float sunHeight=Mathf.Sin((cycle-.25f)*Mathf.PI*2f);
         float daylight=Mathf.Clamp01((sunHeight+.08f)/.95f);
@@ -423,7 +424,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     public void AdvanceWorldTimeHours(float hours){
         if(float.IsNaN(hours)||float.IsInfinity(hours)||hours<=0f)return;
         float total=worldTimeMinutes+Mathf.Clamp(hours,0f,24f)*60f;
-        int days=Mathf.FloorToInt(total/1440f);worldDay+=days;worldTimeMinutes=Mathf.Repeat(total,1440f);
+        int days=Mathf.FloorToInt(total/1440f);worldDay=Mathf.Clamp(worldDay+days,1,1000000);worldTimeMinutes=Mathf.Repeat(total,1440f);
         SaveWorldClock();UpdateDayNight();
     }
     void OnApplicationPause(bool paused){if(paused)SaveWorldClock();}
