@@ -94,9 +94,9 @@ public class DivaGameplaySystems : MonoBehaviour
             Part(root,"Viral sleeveless shirt",PrimitiveType.Capsule,new Vector3(0,.86f,.43f),new Vector3(.47f,.34f,.22f),shirts[i]);
             Part(root,"Shirt shoulder strap L",PrimitiveType.Cube,new Vector3(-.17f,1.08f,.48f),new Vector3(.09f,.2f,.1f),shirts[i]);
             Part(root,"Shirt shoulder strap R",PrimitiveType.Cube,new Vector3(.17f,1.08f,.48f),new Vector3(.09f,.2f,.1f),shirts[i]);
-            Part(root,"Shirt back panel",PrimitiveType.Capsule,new Vector3(0,.86f,-.2f),new Vector3(.47f,.34f,.2f),shirts[i]);
-            Part(root,"Shirt back strap L",PrimitiveType.Cube,new Vector3(-.17f,1.08f,-.25f),new Vector3(.09f,.2f,.1f),shirts[i]);
-            Part(root,"Shirt back strap R",PrimitiveType.Cube,new Vector3(.17f,1.08f,-.25f),new Vector3(.09f,.2f,.1f),shirts[i]);
+            Part(root,"Shirt back panel",PrimitiveType.Capsule,new Vector3(0,.86f,-.82f),new Vector3(.47f,.34f,.2f),shirts[i]);
+            Part(root,"Shirt back strap L",PrimitiveType.Cube,new Vector3(-.17f,1.08f,-.76f),new Vector3(.09f,.2f,.1f),shirts[i]);
+            Part(root,"Shirt back strap R",PrimitiveType.Cube,new Vector3(.17f,1.08f,-.76f),new Vector3(.09f,.2f,.1f),shirts[i]);
             for(int side=-1;side<=1;side+=2){
                 Part(root,"Big white eye",PrimitiveType.Sphere,new Vector3(side*.19f,1.0f,.79f),new Vector3(.19f,.21f,.13f),Color.white);
                 Part(root,"Eye pupil",PrimitiveType.Sphere,new Vector3(side*.21f,1.0f,.9f),new Vector3(.08f,.11f,.06f),new Color(.025f,.02f,.025f));
@@ -126,8 +126,8 @@ public class DivaGameplaySystems : MonoBehaviour
                 if(pair==0 && side>0){
                     Vector3 radioCenter=foot+new Vector3(0,.12f,0);
                     Part(pivot,"Handheld radio",PrimitiveType.Cube,radioCenter,new Vector3(.16f,.29f,.12f),new Color(.07f,.075f,.085f));
-                    Part(pivot,"Radio display",PrimitiveType.Cube,radioCenter+new Vector3(0,.08f,.066f),new Vector3(.085f,.06f,.012f),new Color(.15f,.58f,.38f));
-                    Part(pivot,"Radio push button",PrimitiveType.Sphere,radioCenter+new Vector3(0,-.09f,.07f),new Vector3(.05f,.05f,.03f),new Color(.85f,.12f,.18f));
+                    Part(pivot,"Radio display",PrimitiveType.Cube,radioCenter+new Vector3(0,.08f,-.066f),new Vector3(.085f,.06f,.012f),new Color(.15f,.58f,.38f));
+                    Part(pivot,"Radio push button",PrimitiveType.Sphere,radioCenter+new Vector3(0,-.09f,-.07f),new Vector3(.05f,.05f,.03f),new Color(.85f,.12f,.18f));
                     Rod(pivot,"Radio aerial",radioCenter+new Vector3(.035f,.14f,0),radioCenter+new Vector3(.055f,.32f,0),.012f,legColor);
                 }
                 legs[legIndex++]=pivot;
