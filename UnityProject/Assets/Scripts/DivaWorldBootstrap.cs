@@ -107,7 +107,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         HomeCenter=new Vector3(0,0,53f);
         HomeDoorPosition=HomeCenter+new Vector3(0,.12f,-7.35f);
         HomeBedPosition=HomeCenter+new Vector3(-3f,.12f,.25f);
-        B("Diva home garden patio",HomeCenter+new Vector3(0,.02f,-8.1f),new Vector3(19,.12f,4.2f),tile2);
+        B("Fakir home garden patio",HomeCenter+new Vector3(0,.02f,-8.1f),new Vector3(19,.12f,4.2f),tile2);
         B("Diva home foundation",HomeCenter+new Vector3(0,-.1f,0),new Vector3(15.4f,.16f,13.8f),stone);
         B("Diva home floor",HomeCenter+new Vector3(0,.02f,0),new Vector3(14.2f,.12f,12.8f),wood);
         Material homeWall=M(new Color(.83f,.72f,.59f));Material trim=M(new Color(.39f,.23f,.17f));
@@ -131,7 +131,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             B("Home side window",HomeCenter+new Vector3(side*6.83f,2.8f,1.7f),new Vector3(.08f,1.7f,2.2f),glass);
         }
         B("Diva home sign",HomeCenter+new Vector3(0,4.55f,-6.78f),new Vector3(3.8f,.62f,.12f),pink);
-        GameObject sign=new GameObject("DIVA EVİ sign");sign.transform.position=HomeCenter+new Vector3(0,4.55f,-6.68f);
+        GameObject sign=new GameObject("FAKİR EV sign");sign.transform.position=HomeCenter+new Vector3(0,4.55f,-6.68f);
         TextMesh signText=sign.AddComponent<TextMesh>();signText.text="DİVA EVİ";signText.font=Resources.GetBuiltinResource<Font>("Arial.ttf");signText.fontSize=40;signText.characterSize=.22f;signText.anchor=TextAnchor.MiddleCenter;signText.alignment=TextAlignment.Center;signText.color=Color.white;
         B("Bedroom bed frame",HomeBedPosition+new Vector3(0,.28f,0),new Vector3(3.2f,.42f,2.4f),trim);
         B("Bedroom mattress",HomeBedPosition+new Vector3(0,.62f,0),new Vector3(3.05f,.36f,2.25f),roachWhite);
@@ -374,13 +374,13 @@ public class DivaWorldBootstrap : MonoBehaviour
         HumanPart(torso,"Jacket front zip",PrimitiveType.Cube,new Vector3(0,.13f,.124f),new Vector3(.018f,.55f,.012f),metal);
         HumanPart(torso,"Neck",PrimitiveType.Cylinder,new Vector3(0,.48f,0),new Vector3(.105f,.12f,.105f),skin);
         HumanPart(torso,"Human head",PrimitiveType.Sphere,new Vector3(0,.69f,.015f),new Vector3(.32f,.39f,.3f),skin);
-        HumanPart(torso,"Hair cap",PrimitiveType.Sphere,new Vector3(0,.83f,-.025f),new Vector3(.335f,.24f,.315f),hair);
+        HumanPart(torso,"Close cropped buzz cut",PrimitiveType.Sphere,new Vector3(0,.83f,-.025f),new Vector3(.335f,.14f,.315f),hair);\n        HumanPart(torso,"Black baseball cap",PrimitiveType.Sphere,new Vector3(0,.91f,-.025f),new Vector3(.36f,.17f,.34f),M(new Color(.008f,.008f,.01f)));\n        HumanPart(torso,"Cap visor",PrimitiveType.Cylinder,new Vector3(0,.84f,.14f),new Vector3(.24f,.025f,.18f),M(new Color(.008f,.008f,.01f)));
         HumanPart(torso,"Hair back",PrimitiveType.Sphere,new Vector3(0,.63f,-.12f),new Vector3(.31f,.3f,.19f),hair);
         HumanPart(torso,"Left ear",PrimitiveType.Sphere,new Vector3(-.163f,.68f,0),new Vector3(.07f,.1f,.07f),skin);
         HumanPart(torso,"Right ear",PrimitiveType.Sphere,new Vector3(.163f,.68f,0),new Vector3(.07f,.1f,.07f),skin);
         HumanPart(torso,"Left eye",PrimitiveType.Sphere,new Vector3(-.075f,.7f,.145f),new Vector3(.035f,.045f,.025f),eye);
         HumanPart(torso,"Right eye",PrimitiveType.Sphere,new Vector3(.075f,.7f,.145f),new Vector3(.035f,.045f,.025f),eye);
-        HumanPart(torso,"Nose",PrimitiveType.Sphere,new Vector3(0,.64f,.17f),new Vector3(.045f,.07f,.055f),skin);
+        HumanPart(torso,"Nose",PrimitiveType.Sphere,new Vector3(0,.64f,.17f),new Vector3(.045f,.07f,.055f),skin);\n        HumanPart(torso,"Cheek black spot",PrimitiveType.Sphere,new Vector3(-.11f,.61f,.16f),new Vector3(.04f,.028f,.018f),eye);\n        HumanPart(torso,"Second cheek spot",PrimitiveType.Sphere,new Vector3(-.065f,.585f,.17f),new Vector3(.018f,.018f,.012f),eye);
         HumanPart(torso,"Jacket collar",PrimitiveType.Cube,new Vector3(0,.43f,.12f),new Vector3(.24f,.09f,.035f),metal);
         Transform hips=HumanPivot(root.transform,"Human hips pivot",new Vector3(0,.79f,0));
         HumanPart(hips,"Dark trousers",PrimitiveType.Capsule,new Vector3(0,-.13f,0),new Vector3(.31f,.31f,.22f),trousers);
