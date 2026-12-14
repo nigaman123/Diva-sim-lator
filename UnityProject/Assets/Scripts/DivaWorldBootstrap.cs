@@ -100,6 +100,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         BuildMotorbike(new Vector3(9,.12f,-9),motorbikeType,motorbikePaint,motorbikeUpgrade,motorbikeOwned,motorbikeOwned);
         StreetBin(new Vector3(-19,0,-29));StreetBin(new Vector3(19,0,29));StreetBin(new Vector3(19,0,-29));
         BuildHome();
+        BuildOuterDistrict();
         RenderSettings.ambientLight=new Color(.72f,.73f,.76f);RenderSettings.fog=true;
         RenderSettings.fogColor=new Color(.55f,.68f,.78f);RenderSettings.fogMode=FogMode.Linear;
         RenderSettings.fogStartDistance=70;RenderSettings.fogEndDistance=145;
@@ -157,6 +158,62 @@ public class DivaWorldBootstrap : MonoBehaviour
         }
         B("Home mailbox post",HomeCenter+new Vector3(6.2f,.65f,-9.2f),new Vector3(.18f,1.3f,.18f),metal);
         B("Home mailbox",HomeCenter+new Vector3(6.2f,1.25f,-9.2f),new Vector3(.75f,.48f,.52f),pink);
+    }
+    void BuildOuterDistrict(){
+        // Extend the playable neighbourhood beyond the central square with two residential streets.
+        B("Outer north residential road",new Vector3(0,.012f,46f),new Vector3(120,.15f,6f),road);
+        B("Outer south residential road",new Vector3(0,.012f,-46f),new Vector3(120,.15f,6f),road);
+        for(int x=-54;x<=54;x+=12){
+            RoadMark(new Vector3(x,.105f,46f),new Vector3(4,.025f,.14f));
+            RoadMark(new Vector3(x,.105f,-46f),new Vector3(4,.025f,.14f));
+        }
+        Material[] facades={wall1,wall2,wall3};
+        int buildingNumber=1;
+        for(int side=-1;side<=1;side+=2){
+            for(int i=0;i<5;i++){
+                float x=-42f+i*21f;
+                BuildResidentialBlock(new Vector3(x,0,side*54f),side,facades[(i+(side==1?1:0))%facades.Length],buildingNumber++);
+            }
+        }
+        for(int x=-48;x<=48;x+=16){
+            Tree(new Vector3(x,0,sideWalkZ(1)));
+            Tree(new Vector3(x,0,sideWalkZ(-1)));
+            Lamp(new Vector3(x+5f,0,sideWalkZ(1)-2f));
+            Lamp(new Vector3(x+5f,0,sideWalkZ(-1)+2f));
+        }
+    }
+    float sideWalkZ(int side){return side*49.8f;}
+    void BuildResidentialBlock(Vector3 center,int side,Material facade,int number){
+        float frontZ=center.z-side*4.3f;
+        B("Outer apartment block "+number,center+Vector3.up*5.25f,new Vector3(9.2f,10.5f,8.6f),facade);
+        B("Apartment ground floor plinth "+number,center+new Vector3(0,.42f,0),new Vector3(9.35f,.84f,8.72f),stone);
+        B("Apartment roof trim "+number,center+Vector3.up*10.62f,new Vector3(9.55f,.25f,8.95f),roof);
+        B("Apartment entrance door "+number,new Vector3(center.x,1.25f,frontZ),new Vector3(1.35f,2.45f,.12f),wood);
+        B("Apartment door glass "+number,new Vector3(center.x,1.72f,frontZ-side*.07f),new Vector3(.62f,1.1f,.025f),glass);
+        B("Apartment door step "+number,new Vector3(center.x,.12f,frontZ-side*.48f),new Vector3(2.1f,.24f,.9f),stone);
+        for(int floor=0;floor<3;floor++){
+            float y=3.1f+floor*3.05f;
+            for(int window=-1;window<=1;window+=2){
+                float wx=center.x+window*2.65f;
+                B("Apartment window frame "+number,new Vector3(wx,y,frontZ),new Vector3(1.72f,1.55f,.13f),metal);
+                B("Apartment window glass "+number,new Vector3(wx,y,frontZ-side*.08f),new Vector3(1.48f,1.3f,.035f),glass);
+                B("Apartment balcony slab "+number,new Vector3(wx,y-.95f,frontZ-side*.58f),new Vector3(2.05f,.14f,1.15f),stone);
+                B("Apartment balcony rail "+number,new Vector3(wx,y-.43f,frontZ-side*1.12f),new Vector3(2.05f,.78f,.1f),metal);
+                B("Apartment balcony side rail "+number,new Vector3(wx-window*.98f,y-.43f,frontZ-side*.58f),new Vector3(.1f,.78f,1.1f),metal);
+                B("Apartment flower box "+number,new Vector3(wx,y-.79f,frontZ-side*.8f),new Vector3(.8f,.22f,.25f),wood);
+                S("Apartment balcony plant "+number,new Vector3(wx,y-.62f,frontZ-side*.8f),new Vector3(.42f,.38f,.4f),green);
+            }
+        }
+        B("Apartment rooftop water tank "+number,center+new Vector3(2.8f,11.35f,1.7f),new Vector3(1.65f,1.2f,1.65f),metal);
+        C("Apartment satellite dish "+number,center+new Vector3(-2.8f,11.2f,1.4f),new Vector3(1.15f,.12f,1.15f),stone,Quaternion.Euler(18f,0,0));
+        B("Apartment air conditioner "+number,new Vector3(center.x-3.4f,2.8f,frontZ-side*.3f),new Vector3(.9f,.55f,.48f),stone);
+        GameObject sign=new GameObject("Apartment number sign "+number);
+        sign.transform.position=new Vector3(center.x,2.45f,frontZ-side*.16f);
+        sign.transform.rotation=Quaternion.Euler(0,side==1?180f:0f,0);
+        TextMesh label=sign.AddComponent<TextMesh>();
+        label.text="NO "+number;label.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
+        label.fontSize=30;label.characterSize=.16f;label.anchor=TextAnchor.MiddleCenter;
+        label.alignment=TextAlignment.Center;label.color=Color.white;
     }
     void RoadMark(Vector3 p,Vector3 scale){var mark=B("Road marking",p,scale,stone);Destroy(mark.GetComponent<Collider>());}
     void Shop(Vector3 p,int side,Material wall,int index){
