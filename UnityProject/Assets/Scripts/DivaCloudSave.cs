@@ -90,6 +90,7 @@ public class DivaCloudSave : MonoBehaviour
         string url = WorkerUrl + "?id=" + UnityWebRequest.EscapeURL(playerId);
         using (var req = new UnityWebRequest(url, "PUT"))
         {
+            req.timeout = 10;
             byte[] body = System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(data));
             req.uploadHandler = new UploadHandlerRaw(body);
             req.downloadHandler = new DownloadHandlerBuffer();
@@ -104,6 +105,7 @@ public class DivaCloudSave : MonoBehaviour
         string url = WorkerUrl + "?id=" + UnityWebRequest.EscapeURL(playerId);
         using (var req = UnityWebRequest.Get(url))
         {
+            req.timeout = 10;
             yield return req.SendWebRequest();
             SaveData local=LoadLocal();
             if (req.result == UnityWebRequest.Result.Success)
