@@ -410,7 +410,7 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void FinishDivaRace(){
         var standings=new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string,int>>();
-        standings.Add(new System.Collections.Generic.KeyValuePair<string,int>("SEN - DİVA",racePlayerScore));
+        standings.Add(new System.Collections.Generic.KeyValuePair<string,int>("SEN - KEKO",racePlayerScore));
         for(int i=0;i<9;i++){
             string contestantName=people!=null&&i<people.Length?people[i].name:"Mahalle Yarışmacısı "+(i+1);
             int score=Mathf.Clamp(43+i*2+rng.Next(0,34),0,100);
@@ -673,17 +673,7 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void OpenStory()
     {
-        string[] chapters={
-            "BÖLÜM 1 — YENİ BİR DİVA\n\nMahalleye yeni taşınan küçük ama iddialı bir hamam böceğisin. Her sokakta başka bir diva kendini mahallenin yıldızı sanıyor. Senin hayalin kavga çıkarmak değil; tarzın, cesaretin, zekân ve yaptığın iyiliklerle herkesin tanıdığı isim olmak. İlk gün Nermin seni görüyor ve “Burada parlamak istiyorsan önce mahalleliyi tanı” diyor. İlk görevi kabul et ve 140–160 TL kazan.",
-            "BÖLÜM 2 — ADINI DUYUR\n\nİlk işi bitirince mahallede adın duyulmaya başlıyor. Fıstık, Ceviz ve Boncuk seninle arkadaş oluyor. Ama bazıları yeni gelen birinin bu kadar ilgi görmesini kıskanıyor. Şimdi şenlik davetiyelerini ulaştır, komşuların güvenini kazan ve şöhretini yükselt. Her tamamlanan görev sana 140–160 TL verir.",
-            "BÖLÜM 3 — IŞILTILI ŞENLİK\n\nMahallenin büyük şenliği yaklaşıyor. Sahne süsleri kayıp, dükkânlar hazırlanıyor ve herkes kimin en gösterişli olacağını konuşuyor. Son hazırlıkları tamamla. Şenlikte ilk rakibin Diva Pırıltı seni sahne kapışmasına çağıracak. En iyi tarzını göster ve onun önüne geç.",
-            "BÖLÜM 4 — İLK TAÇ: DİVA PIRILTI\n\nDiva Pırıltı yıllardır mahallenin en popüler böceği. Herkes onun ışıl ışıl kanatlarını ve gösterişli tacını konuşuyor. Sen ise görevlerden kazandığın şöhretle sahneye çıkıyorsun. Işıklar yanıyor, mahalleli tezahürat ediyor ve jüri tarz, özgüven ve yaratıcılığı puanlıyor. Onu sahne yarışmasında geçersen ilk rakip tacını kazanırsın.",
-            "BÖLÜM 5 — KONTES KESTANE'NİN DAVETİ\n\nİlk zaferinden sonra şehrin en şık sokağındaki davete çağrılıyorsun. Kontes Kestane pahalı aksesuarları ve kusursuz görünüşüyle övünüyor. Onun meydan okuması daha zorlu, ama artık mahalle seni tanıyor. Görevlerden para biriktir, tarzını geliştir ve ikinci sahne kapışmasında kazan.",
-            "BÖLÜM 6 — KRALİÇE KIZIL'IN FİNALİ\n\nSon rakibin Kraliçe Kızıl. Mahallede yıllardır tek diva olarak anılıyor ve kimsenin tahtına yaklaşmasına izin vermiyor. Final günü bütün mahalle meydanda toplanıyor. Sen artık yalnızca para kazanmış biri değilsin; komşularına yardım etmiş, dostlar edinmiş ve kendi tarzını yaratmış bir divasın. Final kapışmasını kazan ve mahalle tacını al.",
-            "FİNAL — MAHALLENİN EN DİVASI!\n\nÜç rakibini de sahne yarışmalarında geçtin. Mahalle meydanında adın anons ediliyor, Nermin sana altın tacı takdim ediyor. Artık mahallenin en divası sensin! Ama macera bitmedi: günlük görevler yapabilir, 140–160 TL kazanabilir, mahalleliye para sorabilir, dükkânlardan alışveriş yapabilir ve şöhretini artırabilirsin. Bu mahallenin yeni efsanesi sensin."
-        };
-        int page=storyChapter<3?storyChapter:Mathf.Min(6,3+defeatedRivals);
-        OpenPanel(chapters[page].Split('\n')[0],chapters[page].Substring(chapters[page].IndexOf("\n\n")+2));
+        OpenPanel("MAHALLE DEFTERİ","Mahallede kendi adını duyur. Siyah tayfanla takıl, kırmızı ekibin sokağını keşfet, esnaftan iş al ve motorunu geliştir. Şehirdeki ilerlemen ve kazandığın para kaydedilir.");
     }
     void TalkToRival(Person p)
     {
