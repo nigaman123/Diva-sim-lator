@@ -78,20 +78,29 @@ public class DivaWorldBootstrap : MonoBehaviour
             Bench(new Vector3(-11,0,z+3),0);Bench(new Vector3(11,0,z-2),180);
             Lamp(new Vector3(-21,0,z-3));Lamp(new Vector3(21,0,z+2));
         }
-        Fountain(new Vector3(0,0,13)); Bicycle(new Vector3(5,0,-5)); BuildHome();
+        Fountain(new Vector3(0,0,13)); Bicycle(new Vector3(5,0,-5));
+        StreetBin(new Vector3(-19,0,-29));StreetBin(new Vector3(19,0,29));StreetBin(new Vector3(19,0,-29));
+        BuildHome();
         RenderSettings.ambientLight=new Color(.72f,.73f,.76f);RenderSettings.fog=true;
         RenderSettings.fogColor=new Color(.55f,.68f,.78f);RenderSettings.fogMode=FogMode.Linear;
         RenderSettings.fogStartDistance=70;RenderSettings.fogEndDistance=145;
         GameObject sun=new GameObject("Afternoon sun");sunLight=sun.AddComponent<Light>();
         sunLight.type=LightType.Directional;sunLight.intensity=1.25f;sun.transform.rotation=Quaternion.Euler(48,-32,0);
     }
+    void StreetBin(Vector3 p){
+        Material bin=M(new Color(.17f,.2f,.23f));
+        C("Street rubbish bin",p+Vector3.up*.48f,new Vector3(.72f,.48f,.72f),bin,Quaternion.identity);
+        C("Street bin lid",p+Vector3.up*.98f,new Vector3(.82f,.12f,.82f),metal,Quaternion.identity);
+        B("Street bin slot",p+new Vector3(0,.75f,.37f),new Vector3(.38f,.18f,.045f),wood);
+        B("Street bin foot",p+new Vector3(0,.08f,0),new Vector3(.92f,.14f,.92f),metal);
+    }
     void BuildHome(){
         HomeCenter=new Vector3(0,0,53f);
         HomeDoorPosition=HomeCenter+new Vector3(0,.12f,-7.35f);
         HomeBedPosition=HomeCenter+new Vector3(-3f,.12f,.25f);
         B("Diva home garden patio",HomeCenter+new Vector3(0,.02f,-8.1f),new Vector3(19,.12f,4.2f),tile2);
-        B("Diva home foundation",HomeCenter+new Vector3(0,-.04f,0),new Vector3(15.4f,.3f,13.8f),stone);
-        B("Diva home floor",HomeCenter+new Vector3(0,.13f,0),new Vector3(14.2f,.18f,12.8f),wood);
+        B("Diva home foundation",HomeCenter+new Vector3(0,-.1f,0),new Vector3(15.4f,.16f,13.8f),stone);
+        B("Diva home floor",HomeCenter+new Vector3(0,.02f,0),new Vector3(14.2f,.12f,12.8f),wood);
         Material homeWall=M(new Color(.83f,.72f,.59f));Material trim=M(new Color(.39f,.23f,.17f));
         B("Home left wall",HomeCenter+new Vector3(-7.05f,2.75f,0),new Vector3(.35f,5.5f,13.4f),homeWall);
         B("Home right wall",HomeCenter+new Vector3(7.05f,2.75f,0),new Vector3(.35f,5.5f,13.4f),homeWall);
@@ -162,9 +171,16 @@ public class DivaWorldBootstrap : MonoBehaviour
         shopText.fontSize=34;shopText.characterSize=.24f;shopText.anchor=TextAnchor.MiddleCenter;shopText.alignment=TextAlignment.Center;shopText.color=Color.white;
         nameObject.GetComponent<MeshRenderer>().sortingOrder=3;
         for(int floor=0;floor<2;floor++)for(int w=-1;w<=1;w++){
-            var win=B("Apartment window",new Vector3(fx,5.2f+floor*3.1f,p.z+w*2.8f),new Vector3(.15f,1.45f,1.7f),glass);
+            float windowZ=p.z+w*2.8f, balconyY=4.48f+floor*3.1f;
+            var win=B("Apartment window",new Vector3(fx,5.2f+floor*3.1f,windowZ),new Vector3(.15f,1.45f,1.7f),glass);
             Destroy(win.GetComponent<Collider>());
-            B("Window sill",new Vector3(fx+inward*.12f,4.43f+floor*3.1f,p.z+w*2.8f),new Vector3(.28f,.12f,1.9f),stone);
+            B("Window sill",new Vector3(fx+inward*.12f,4.43f+floor*3.1f,windowZ),new Vector3(.28f,.12f,1.9f),stone);
+            B("Apartment balcony slab",new Vector3(fx+inward*.72f,balconyY,windowZ),new Vector3(1.55f,.14f,2.12f),stone);
+            B("Apartment balcony front rail",new Vector3(fx+inward*1.42f,balconyY+.46f,windowZ),new Vector3(.12f,.78f,2.12f),metal);
+            B("Apartment balcony side rail A",new Vector3(fx+inward*.72f,balconyY+.46f,windowZ-1.02f),new Vector3(1.5f,.78f,.1f),metal);
+            B("Apartment balcony side rail B",new Vector3(fx+inward*.72f,balconyY+.46f,windowZ+1.02f),new Vector3(1.5f,.78f,.1f),metal);
+            B("Balcony flower box",new Vector3(fx+inward*1.12f,balconyY+.14f,windowZ),new Vector3(.42f,.28f,.86f),wood);
+            S("Balcony flowers",new Vector3(fx+inward*1.14f,balconyY+.42f,windowZ),new Vector3(.62f,.36f,.9f),pink);
         }
     }
     string StoreName(int index){
@@ -244,6 +260,10 @@ public class DivaWorldBootstrap : MonoBehaviour
         RoachPart(root.transform,"Diva pronotum",PrimitiveType.Sphere,new Vector3(0,1.08f,.39f),new Vector3(.68f,.17f,.47f),roachGold);
         RoachPart(root.transform,"Left wing cover",PrimitiveType.Sphere,new Vector3(-.19f,.78f,-.22f),new Vector3(.39f,.17f,.92f),roachShell);
         RoachPart(root.transform,"Right wing cover",PrimitiveType.Sphere,new Vector3(.19f,.78f,-.22f),new Vector3(.39f,.17f,.92f),roachShell);
+        RoachPart(root.transform,"Abdomen rear shell ridge",PrimitiveType.Sphere,new Vector3(0,.57f,-.72f),new Vector3(.63f,.095f,.18f),roachGold);
+        RoachPart(root.transform,"Abdomen middle shell ridge",PrimitiveType.Sphere,new Vector3(0,.72f,-.56f),new Vector3(.7f,.07f,.14f),roachUnder);
+        RoachRod(root.transform,"Left wing seam",new Vector3(-.2f,.88f,.08f),new Vector3(-.22f,.83f,-.68f),.018f,roachGold);
+        RoachRod(root.transform,"Right wing seam",new Vector3(.2f,.88f,.08f),new Vector3(.22f,.83f,-.68f),.018f,roachGold);
         // White sleeveless undershirt remains clearly visible over the insect thorax.
         RoachPart(root.transform,"Viral white tank top",PrimitiveType.Capsule,new Vector3(0,.87f,.43f),new Vector3(.48f,.35f,.22f),roachWhite);
         RoachPart(root.transform,"Tank top left strap",PrimitiveType.Cube,new Vector3(-.17f,1.08f,.49f),new Vector3(.09f,.2f,.1f),roachWhite);
@@ -255,6 +275,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             RoachPart(root.transform,"Big white eye",PrimitiveType.Sphere,new Vector3(side*.205f,1.0f,.88f),new Vector3(.2f,.22f,.13f),roachWhite);
             RoachPart(root.transform,"Black eye pupil",PrimitiveType.Sphere,new Vector3(side*.225f,.995f,.995f),new Vector3(.085f,.11f,.055f),metal);
             RoachPart(root.transform,"Eye sparkle",PrimitiveType.Sphere,new Vector3(side*.245f,1.045f,1.04f),new Vector3(.032f,.04f,.025f),roachWhite);
+            RoachPart(root.transform,"Eye brow",PrimitiveType.Sphere,new Vector3(side*.205f,1.135f,.9f),new Vector3(.23f,.055f,.08f),roachUnder);
             RoachPart(root.transform,"Mandible",PrimitiveType.Sphere,new Vector3(side*.075f,.73f,1.0f),new Vector3(.09f,.11f,.12f),roachLeg);
         }
         // A pink bandana makes this cockroach the Diva, not a human avatar.
