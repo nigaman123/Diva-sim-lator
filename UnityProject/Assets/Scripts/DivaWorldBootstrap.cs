@@ -9,7 +9,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
-    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; Transform parkedMotorbike;
+    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike;
     public bool IsMoving { get; private set; } public bool IsRiding { get; private set; } public float CurrentSpeedKmh { get; private set; }
     public Vector3 HomeCenter { get; private set; }
     public Vector3 HomeDoorPosition { get; private set; }
@@ -237,18 +237,18 @@ public class DivaWorldBootstrap : MonoBehaviour
         Renderer renderer=part.GetComponent<Renderer>();if(renderer)renderer.sharedMaterial=material;
         Collider collider=part.GetComponent<Collider>();if(collider)Destroy(collider);return part;
     }
-    public bool IsNearMotorbike(Vector3 position){return !IsRiding&&parkedMotorbike!=null&&Vector3.Distance(position,parkedMotorbike.position)<3.8f;}
+    public bool IsNearMotorbike(Vector3 position){return !IsRiding&&Time.time>=motorbikeInteractAfter&&parkedMotorbike!=null&&Vector3.Distance(position,parkedMotorbike.position)<3.8f;}
     public bool MountMotorbike(Transform rider){
         if(rider==null||!IsNearMotorbike(rider.position))return false;
         parkedMotorbike.SetParent(rider,false);parkedMotorbike.localPosition=new Vector3(0,-.12f,0);parkedMotorbike.localRotation=Quaternion.identity;
-        IsRiding=true;CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetRideMode(true);return true;
+        IsRiding=true;motorbikeInteractAfter=Time.time+.65f;CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetRideMode(true);return true;
     }
     public void DismountMotorbike(Transform rider){
         if(!IsRiding||parkedMotorbike==null)return;
         Vector3 dropPosition=rider!=null?rider.position+rider.right*1.6f:parkedMotorbike.position;
         float heading=rider!=null?rider.eulerAngles.y:parkedMotorbike.eulerAngles.y;
         parkedMotorbike.SetParent(null,true);parkedMotorbike.position=new Vector3(dropPosition.x,.12f,dropPosition.z);parkedMotorbike.rotation=Quaternion.Euler(0,heading,0);
-        IsRiding=false;CurrentSpeedKmh=0f;CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetRideMode(false);
+        IsRiding=false;CurrentSpeedKmh=0f;motorbikeInteractAfter=Time.time+1.5f;CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetRideMode(false);
     }
     void Tree(Vector3 p){
         C("Tree trunk",p+Vector3.up*1.35f,new Vector3(.42f,1.35f,.42f),bark,Quaternion.identity);
