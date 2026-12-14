@@ -731,12 +731,15 @@ public class DivaGameplaySystems : MonoBehaviour
         for(int i=0;i<required;i++){
             float x=-currentShopSide*(.25f+(i%2)*.55f);
             float z=-1.8f+i*1.2f+(shopIndex%3-.9f)*.12f;
-            GameObject trash=GameObject.CreatePrimitive(PrimitiveType.Cube);
-            trash.name="Cleanup task debris "+i;
+            PrimitiveType debrisType=shopIndex==3?PrimitiveType.Cylinder:shopIndex==6?PrimitiveType.Sphere:PrimitiveType.Cube;
+            GameObject trash=GameObject.CreatePrimitive(debrisType);
+            string debrisName=shopIndex==3?"Cafe cup to clear":shopIndex==6?"Salon clipping to clear":shopIndex==9?"Book stack to arrange":"Paper scrap to clean";
+            trash.name=debrisName+" "+i;
             trash.transform.position=origin+new Vector3(x,.12f,z);
-            trash.transform.localScale=new Vector3(.42f,.045f,.32f);
+            trash.transform.localScale=shopIndex==9?new Vector3(.48f,.22f,.34f):debrisType==PrimitiveType.Sphere?new Vector3(.22f,.13f,.22f):debrisType==PrimitiveType.Cylinder?new Vector3(.22f,.08f,.22f):new Vector3(.42f,.045f,.32f);
             trash.transform.rotation=Quaternion.Euler(0,shopIndex*17f+i*23f,0);
-            trash.GetComponent<Renderer>().sharedMaterial=Mat(i%2==0?new Color(.78f,.67f,.38f):new Color(.72f,.42f,.3f));
+            Color debrisColor=shopIndex==3?new Color(.85f,.78f,.62f):shopIndex==6?new Color(.78f,.4f,.28f):shopIndex==9?new Color(.32f,.22f,.13f):(i%2==0?new Color(.78f,.67f,.38f):new Color(.72f,.42f,.3f));
+            trash.GetComponent<Renderer>().sharedMaterial=Mat(debrisColor);
             Destroy(trash.GetComponent<Collider>());
             jobCleanupItems[i]=trash;
         }
