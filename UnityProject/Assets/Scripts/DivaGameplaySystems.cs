@@ -504,7 +504,7 @@ public class DivaGameplaySystems : MonoBehaviour
         int rank=10;string board="10 yarışmacı — son sıralama:\n";
         for(int i=0;i<standings.Count;i++){
             board+=(i+1)+". "+standings[i].Key+" — "+standings[i].Value+" puan\n";
-            if(standings[i].Key=="SEN - DİVA")rank=i+1;
+            if(standings[i].Key=="SEN - KEKO")rank=i+1;
         }
         if(rank==1){money+=1000;fame+=35;board+="\nBirincilik ödülü: 1.000 TL + 35 şöhret!";}
         else if(rank<=3){money+=250;fame+=12;board+="\nİlk üç ödülü: 250 TL + 12 şöhret."; }
@@ -741,7 +741,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(jobMarker!=null){Destroy(jobMarker);jobMarker=null;}
         activeJob=-1;activeJobKind=0;activeJobShopIndex=-1;jobTarget=-1;jobProgress=0;jobRequired=1;
         SaveProgress();
-        string next=storyChapter<3?"Bir sonraki hikâye görevi açıldı. HİKÂYE düğmesinden yeni bölümü okuyabilirsin.":"Mahalle şenliği başladı! Artık diva yarışmalarına hazırlanabilirsin.";
+        string next=storyChapter<3?"Bir sonraki hikâye görevi açıldı. HİKÂYE düğmesinden yeni bölümü okuyabilirsin.":"Mahallede adın duyulmaya başladı! Tamirhanedeki motor yarışlarına katılabilirsin.";
         OpenPanel("GÖREV TAMAMLANDI!","İşi başarıyla bitirdin ve "+reward+" TL kazandın. Şöhretin arttı!"+(storyJob?"\n\n"+next:"\n\nEsnafın sana biraz daha güveniyor. Yakınlık yavaş yavaş artıyor."));
     }
     void Talk(Person p)
@@ -761,8 +761,8 @@ public class DivaGameplaySystems : MonoBehaviour
         activeJob=1;activeJobKind=0;activeJobChapter=storyChapter;activeJobShopIndex=-1;
         jobProgress=0;jobRequired=1;activeJobReward=rng.Next(140,161);
         int offset=1+rng.Next(0,NeighbourCount-1);jobTarget=(giver.index+offset)%NeighbourCount;
-        string[] jobNames={"İlk Işıltı","Mahallede Tanınma","Büyük Şenlik Hazırlığı"};
-        string task=storyChapter==0?"ışıltılı toka paketini":storyChapter==1?"şenlik davetiyelerini":storyChapter==2?"sahne süslerini":"mahalle siparişini";
+        string[] jobNames={"İlk Teslimat","Mahalle İşi","Tamirhane Hazırlığı"};
+        string task=storyChapter==0?"yedek parça paketini":storyChapter==1?"market kolilerini":storyChapter==2?"tamirhane siparişini":"mahalle paketini";
         OpenPanel("YENİ GÖREV: "+jobNames[Mathf.Min(storyChapter,2)],people[jobTarget].name+" adlı mahalleliye "+task+" götür. Ona yaklaş ve ETKİLEŞİM düğmesine bas.\n\nÖdül: "+activeJobReward+" TL + şöhret.");
         if(jobMarker!=null)Destroy(jobMarker);
         jobMarker=GameObject.CreatePrimitive(PrimitiveType.Sphere);jobMarker.name="Job destination";jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.2f;jobMarker.transform.localScale=Vector3.one*.48f;jobMarker.GetComponent<Renderer>().sharedMaterial=Mat(Color.yellow);Destroy(jobMarker.GetComponent<Collider>());
@@ -802,10 +802,10 @@ public class DivaGameplaySystems : MonoBehaviour
     void TalkToRival(Person p)
     {
         if(p.defeated){OpenPanel(p.name,"Bu sahne kapışmasını zaten kazandın. Mahallede senin adın konuşuluyor!");return;}
-        if(storyChapter<3){OpenPanel(p.name,"Önce mahallenin üç hazırlık görevini tamamla. Şenlik başlamadan diva kapışması yapılamaz.");return;}
-        if(p.rivalLevel>defeatedRivals+1){OpenPanel(p.name,"Sıram henüz gelmedi. Önce senden önceki diva rakibini sahne yarışmasında geç.");return;}
-        OpenPanel(p.name,"“Bu mahallenin en divası benim!” diye meydan okudu. Tarzını ve şöhretini sahnede göster. Bu bir sahne ve stil yarışmasıdır; kaybedersen para kaybetmezsin, tekrar deneyebilirsin.");
-        Button(panel.transform,"DİVA KAPIŞMASI!",new Vector2(.5f,0),new Vector2(0,98),new Vector2(260,56),()=>StartShowdown(p));
+        if(storyChapter<3){OpenPanel(p.name,"Önce mahallenin üç hazırlık görevini tamamla. Sonra mahalle kapışmasına katılabilirsin.");return;}
+        if(p.rivalLevel>defeatedRivals+1){OpenPanel(p.name,"Sıram henüz gelmedi. Önce senden önceki mahalle rakibini geç.");return;}
+        OpenPanel(p.name,"“Bu mahallenin en iddialı kekosu benim!” diye meydan okudu. Mahalle kapışmasında kendini göster; kaybedersen para kaybetmezsin, yeniden deneyebilirsin.");
+        Button(panel.transform,"MAHALLE KAPIŞMASI!",new Vector2(.5f,0),new Vector2(0,98),new Vector2(260,56),()=>StartShowdown(p));
     }
     void StartShowdown(Person p)
     {
@@ -813,7 +813,7 @@ public class DivaGameplaySystems : MonoBehaviour
         int rivalScore=40+p.rivalLevel*15+rng.Next(0,21);
         if(playerScore>=rivalScore){
             p.defeated=true;defeatedRivals=Mathf.Max(defeatedRivals,p.rivalLevel);fame+=25;money+=150;storyChapter=3+defeatedRivals;SaveProgress();
-            OpenPanel("SAHNE KAPANIŞI: SEN KAZANDIN!","Jüri tarzını, enerjini ve mahalleye kattığın neşeyi çok beğendi. "+p.name+" seni tebrik etti. Bir rakip daha geride kaldı!\n\n150 TL ödül ve 25 şöhret kazandın. Sıradaki diva seni bekliyor.");
+            OpenPanel("SAHNE KAPANIŞI: SEN KAZANDIN!","Jüri tarzını, enerjini ve mahalleye kattığın neşeyi çok beğendi. "+p.name+" seni tebrik etti. Bir rakip daha geride kaldı!\n\n150 TL ödül ve 25 şöhret kazandın. Sıradaki rakip seni bekliyor.");
         }else{
             OpenPanel("BU KEZ O KAZANDI","Rakibin bugün biraz daha yüksek puan aldı. Hiç para kaybetmedin. Birkaç görev yapıp şöhretini artır, sonra yeniden dene.");
         }
