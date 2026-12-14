@@ -9,7 +9,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
-    float worldTimeMinutes=480f; int worldDay=1; public bool IsMoving { get; private set; }
+    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; public bool IsMoving { get; private set; }
     public Vector3 HomeCenter { get; private set; }
     public Vector3 HomeDoorPosition { get; private set; }
     public Vector3 HomeBedPosition { get; private set; }
@@ -318,8 +318,9 @@ public class DivaWorldBootstrap : MonoBehaviour
     public void SetFootstepsEnabled(bool enabled){footstepEnabled=enabled;if(!enabled&&footstepSource!=null)footstepSource.Stop();}
     public void SetMovementEnabled(bool enabled){
         movementEnabled=enabled;
-        if(!enabled && stick!=null)stick.ResetInput();
+        if(!enabled){IsMoving=false;if(stick!=null)stick.ResetInput();}
     }
+    public void SetMovementMultiplier(float multiplier){movementMultiplier=Mathf.Clamp(multiplier,.65f,1f);}
     void BuildCamera(){
         GameObject go=new GameObject("Main Camera");go.tag="MainCamera";cam=go.AddComponent<Camera>();
         cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.1f;cam.farClipPlane=220;cam.fieldOfView=62;
@@ -386,7 +387,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         if(leftAntenna)leftAntenna.localRotation=leftAntennaRest*Quaternion.Euler(Mathf.Sin(Time.time*2f)*4f,0,Mathf.Sin(Time.time*1.4f)*3f);
         if(rightAntenna)rightAntenna.localRotation=rightAntennaRest*Quaternion.Euler(Mathf.Sin(Time.time*2f+1f)*4f,0,Mathf.Sin(Time.time*1.4f+1f)*3f);
         if(controller.isGrounded)ySpeed=-1.5f;else ySpeed-=22*Time.deltaTime;
-        controller.Move((move*4.6f+Vector3.up*ySpeed)*Time.deltaTime);
+        controller.Move((move*(4.6f*movementMultiplier)+Vector3.up*ySpeed)*Time.deltaTime);
     }
     void OnGUI(){if(string.IsNullOrEmpty(startupError))return;GUI.color=new Color(.08f,.08f,.1f,.96f);GUI.Box(new Rect(12,12,Screen.width-24,Screen.height-24),"");GUI.color=Color.white;GUI.Label(new Rect(28,28,Screen.width-56,Screen.height-56),startupError);}
 }
