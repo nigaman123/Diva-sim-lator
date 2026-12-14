@@ -111,10 +111,14 @@ public class DivaGameplaySystems : MonoBehaviour
             Part(torso,"Jacket buttons",PrimitiveType.Sphere,new Vector3(0,.1f,.116f),new Vector3(.025f,.16f,.018f),gold);
             Part(torso,"Neck",PrimitiveType.Cylinder,new Vector3(0,.43f,0),new Vector3(.085f,.11f,.085f),skin);
             Part(torso,"Human face",PrimitiveType.Sphere,new Vector3(0,.68f,.012f),new Vector3(.285f,.34f,.27f),skin);
-            Part(torso,"Close cropped buzz cut",PrimitiveType.Sphere,new Vector3(0,.81f,-.018f),new Vector3(.3f,.13f,.285f),hair);\n            Part(torso,"Black baseball cap crown",PrimitiveType.Sphere,new Vector3(0,.88f,-.018f),new Vector3(.315f,.17f,.3f),new Color(.008f,.008f,.01f));\n            Part(torso,"Black cap visor",PrimitiveType.Cylinder,new Vector3(0,.81f,.105f),new Vector3(.22f,.025f,.16f),new Color(.008f,.008f,.01f));
+            Part(torso,"Close cropped buzz cut",PrimitiveType.Sphere,new Vector3(0,.81f,-.018f),new Vector3(.3f,.13f,.285f),hair);
+            Part(torso,"Black baseball cap crown",PrimitiveType.Sphere,new Vector3(0,.88f,-.018f),new Vector3(.315f,.17f,.3f),new Color(.008f,.008f,.01f));
+            Part(torso,"Black cap visor",PrimitiveType.Cylinder,new Vector3(0,.81f,.105f),new Vector3(.22f,.025f,.16f),new Color(.008f,.008f,.01f));
             Part(torso,"Hair back",PrimitiveType.Sphere,new Vector3(0,.61f,-.105f),new Vector3(.29f,.28f,.17f),hair);
             for(int side=-1;side<=1;side+=2){Part(torso,"Side hair",PrimitiveType.Sphere,new Vector3(side*.135f,.68f,.025f),new Vector3(.08f,.2f,.13f),hair);Part(torso,"Ear",PrimitiveType.Sphere,new Vector3(side*.145f,.66f,.01f),new Vector3(.055f,.085f,.06f),skin);Part(torso,"Eye",PrimitiveType.Sphere,new Vector3(side*.067f,.69f,.13f),new Vector3(.027f,.037f,.018f),new Color(.025f,.02f,.018f));Part(torso,"Eyebrow",PrimitiveType.Cube,new Vector3(side*.068f,.745f,.13f),new Vector3(.065f,.014f,.018f),hair);}
-            Part(torso,"Nose",PrimitiveType.Sphere,new Vector3(0,.625f,.15f),new Vector3(.035f,.055f,.04f),skin);\n            Part(torso,"Cheek black spots",PrimitiveType.Sphere,new Vector3(-.105f,.61f,.145f),new Vector3(.04f,.027f,.018f),new Color(.025f,.018f,.015f));\n            Part(torso,"Cheek second spot",PrimitiveType.Sphere,new Vector3(-.065f,.585f,.15f),new Vector3(.018f,.018f,.012f),new Color(.025f,.018f,.015f));
+            Part(torso,"Nose",PrimitiveType.Sphere,new Vector3(0,.625f,.15f),new Vector3(.035f,.055f,.04f),skin);
+            Part(torso,"Cheek black spots",PrimitiveType.Sphere,new Vector3(-.105f,.61f,.145f),new Vector3(.04f,.027f,.018f),new Color(.025f,.018f,.015f));
+            Part(torso,"Cheek second spot",PrimitiveType.Sphere,new Vector3(-.065f,.585f,.15f),new Vector3(.018f,.018f,.012f),new Color(.025f,.018f,.015f));
             Transform hips=new GameObject("NPC hips pivot").transform;hips.SetParent(root,false);hips.localPosition=new Vector3(0,.78f,0);
             Part(hips,"Trousers",PrimitiveType.Capsule,new Vector3(0,-.12f,0),new Vector3(.3f,.28f,.2f),trouser);
             Transform la=new GameObject("NPC left arm pivot").transform;la.SetParent(torso,false);la.localPosition=new Vector3(-.22f,.31f,0);
