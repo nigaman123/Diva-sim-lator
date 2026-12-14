@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 
 public class DivaWorldBootstrap : MonoBehaviour
 {
-    Transform player; CharacterController controller; Camera cam; TouchStick stick; DivaRiggedCharacter riggedPlayer;
+    Transform player; CharacterController controller; Camera cam; TouchStick stick; DivaRiggedCharacter riggedPlayer; DivaHumanoidAnimator humanoidAnimator;
     float nextVehicleBumpTime;
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
@@ -57,8 +57,8 @@ public class DivaWorldBootstrap : MonoBehaviour
         // Continuous collider floor: the player can cross every road and sidewalk without falling through.
         B("Continuous ground",new Vector3(0,-.28f,0),new Vector3(120,.5f,120),grass);
         B("Town square",new Vector3(0,-.005f,0),new Vector3(48,.12f,66),tile);
-        for(int z=-31;z<=31;z+=3)B("Paving joint",new Vector3(0,.061f,z),new Vector3(47,.012f,.045f),tile2);
-        for(int x=-22;x<=22;x+=3)B("Paving joint",new Vector3(x,.062f,0),new Vector3(.045f,.012f,64),tile2);
+        for(int z=-32;z<=32;z+=2)B("Paving joint",new Vector3(0,.061f,z),new Vector3(47,.012f,.035f),tile2);
+        for(int x=-23;x<=23;x+=2)B("Paving joint",new Vector3(x,.062f,0),new Vector3(.035f,.012f,64),tile2);
         B("North road",new Vector3(0,.015f,39),new Vector3(120,.16f,12),road);
         B("South road",new Vector3(0,.015f,-39),new Vector3(120,.16f,12),road);
         B("East road",new Vector3(32,.015f,0),new Vector3(12,.16f,66),road);
@@ -292,9 +292,14 @@ public class DivaWorldBootstrap : MonoBehaviour
         IsRiding=false;CurrentSpeedKmh=0f;SetVehiclePedalsVisible(false);motorbikeInteractAfter=Time.time+1.5f;CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetRideMode(false);
     }
     void Tree(Vector3 p){
-        C("Tree trunk",p+Vector3.up*1.35f,new Vector3(.42f,1.35f,.42f),bark,Quaternion.identity);
-        S("Tree crown",p+Vector3.up*3.25f,new Vector3(3.1f,3.4f,3.1f),green);
-        S("Tree crown detail",p+new Vector3(.7f,3.7f,.3f),new Vector3(1.8f,2,1.8f),green);
+        C("Mature tree trunk",p+Vector3.up*1.55f,new Vector3(.48f,1.55f,.48f),bark,Quaternion.identity);
+        for(int side=-1;side<=1;side+=2){
+            C("Tree branch",p+new Vector3(side*.48f,2.65f,.02f),new Vector3(.18f,.82f,.18f),bark,Quaternion.Euler(0,0,side*-28));
+            S("Rounded leaf cluster",p+new Vector3(side*.72f,3.15f,.02f),new Vector3(2.05f,2.15f,2.05f),green);
+        }
+        S("Tree central canopy",p+Vector3.up*3.35f,new Vector3(2.7f,2.75f,2.7f),green);
+        S("Tree upper foliage",p+new Vector3(-.35f,4.15f,.22f),new Vector3(1.75f,1.75f,1.75f),green);
+        S("Tree lower foliage",p+new Vector3(.25f,2.75f,-.48f),new Vector3(1.85f,1.7f,1.85f),green);
     }
     void Bench(Vector3 p,float angle){
         GameObject root=new GameObject("Wooden park bench");root.transform.position=p;root.transform.rotation=Quaternion.Euler(0,angle,0);
@@ -344,83 +349,63 @@ public class DivaWorldBootstrap : MonoBehaviour
         Vector3 delta=b-a;GameObject rod=RoachPart(parent,n,PrimitiveType.Cylinder,(a+b)*.5f,new Vector3(radius,delta.magnitude*.5f,radius),material);
         rod.transform.localRotation=Quaternion.FromToRotation(Vector3.up,delta.normalized);return rod.transform;
     }
+    GameObject HumanPart(Transform parent,string name,PrimitiveType type,Vector3 localPosition,Vector3 scale,Material material){
+        GameObject part=GameObject.CreatePrimitive(type);part.name=name;part.transform.SetParent(parent,false);
+        part.transform.localPosition=localPosition;part.transform.localScale=scale;
+        Renderer renderer=part.GetComponent<Renderer>();if(renderer)renderer.sharedMaterial=material;
+        Collider collider=part.GetComponent<Collider>();if(collider)Destroy(collider);return part;
+    }
+    Transform HumanPivot(Transform parent,string name,Vector3 localPosition){
+        GameObject pivot=new GameObject(name);pivot.transform.SetParent(parent,false);pivot.transform.localPosition=localPosition;return pivot.transform;
+    }
     void BuildPlayer(){
-        GameObject root=new GameObject("Diva character");root.transform.position=new Vector3(0,.12f,-9);player=root.transform;
-        controller=root.AddComponent<CharacterController>();controller.height=1.45f;controller.radius=.38f;
-        controller.center=new Vector3(0,.73f,0);controller.stepOffset=.22f;controller.skinWidth=.045f;controller.minMoveDistance=0;
-        // Viral meme-inspired cockroach: oversized eyes, long feelers, white undershirt and handheld radio.
-        RoachPart(root.transform,"Diva roach abdomen",PrimitiveType.Sphere,new Vector3(0,.68f,-.27f),new Vector3(.78f,.55f,1.12f),roachShell);
-        RoachPart(root.transform,"Diva roach thorax",PrimitiveType.Sphere,new Vector3(0,.83f,.25f),new Vector3(.65f,.39f,.62f),roachUnder);
-        RoachPart(root.transform,"Diva roach head",PrimitiveType.Sphere,new Vector3(0,.91f,.67f),new Vector3(.52f,.46f,.48f),roachShell);
-        RoachPart(root.transform,"Diva pronotum",PrimitiveType.Sphere,new Vector3(0,1.08f,.39f),new Vector3(.68f,.17f,.47f),roachGold);
-        RoachPart(root.transform,"Left wing cover",PrimitiveType.Sphere,new Vector3(-.19f,.78f,-.22f),new Vector3(.39f,.17f,.92f),roachShell);
-        RoachPart(root.transform,"Right wing cover",PrimitiveType.Sphere,new Vector3(.19f,.78f,-.22f),new Vector3(.39f,.17f,.92f),roachShell);
-        RoachPart(root.transform,"Abdomen rear shell ridge",PrimitiveType.Sphere,new Vector3(0,.57f,-.72f),new Vector3(.63f,.095f,.18f),roachGold);
-        RoachPart(root.transform,"Abdomen middle shell ridge",PrimitiveType.Sphere,new Vector3(0,.72f,-.56f),new Vector3(.7f,.07f,.14f),roachUnder);
-        RoachRod(root.transform,"Left wing seam",new Vector3(-.2f,.88f,.08f),new Vector3(-.22f,.83f,-.68f),.018f,roachGold);
-        RoachRod(root.transform,"Right wing seam",new Vector3(.2f,.88f,.08f),new Vector3(.22f,.83f,-.68f),.018f,roachGold);
-        // White sleeveless undershirt remains clearly visible over the insect thorax.
-        RoachPart(root.transform,"Viral white tank top",PrimitiveType.Capsule,new Vector3(0,.87f,.43f),new Vector3(.48f,.35f,.22f),roachWhite);
-        RoachPart(root.transform,"Tank top left strap",PrimitiveType.Cube,new Vector3(-.17f,1.08f,.49f),new Vector3(.09f,.2f,.1f),roachWhite);
-        RoachPart(root.transform,"Tank top right strap",PrimitiveType.Cube,new Vector3(.17f,1.08f,.49f),new Vector3(.09f,.2f,.1f),roachWhite);
-        RoachPart(root.transform,"Tank top back panel",PrimitiveType.Capsule,new Vector3(0,.87f,-.82f),new Vector3(.48f,.35f,.2f),roachWhite);
-        RoachPart(root.transform,"Tank top back strap L",PrimitiveType.Cube,new Vector3(-.17f,1.08f,-.76f),new Vector3(.09f,.2f,.1f),roachWhite);
-        RoachPart(root.transform,"Tank top back strap R",PrimitiveType.Cube,new Vector3(.17f,1.08f,-.76f),new Vector3(.09f,.2f,.1f),roachWhite);
-        for(int side=-1;side<=1;side+=2){
-            RoachPart(root.transform,"Big white eye",PrimitiveType.Sphere,new Vector3(side*.205f,1.0f,.88f),new Vector3(.2f,.22f,.13f),roachWhite);
-            RoachPart(root.transform,"Black eye pupil",PrimitiveType.Sphere,new Vector3(side*.225f,.995f,.995f),new Vector3(.085f,.11f,.055f),metal);
-            RoachPart(root.transform,"Eye sparkle",PrimitiveType.Sphere,new Vector3(side*.245f,1.045f,1.04f),new Vector3(.032f,.04f,.025f),roachWhite);
-            RoachPart(root.transform,"Eye brow",PrimitiveType.Sphere,new Vector3(side*.205f,1.135f,.9f),new Vector3(.23f,.055f,.08f),roachUnder);
-            RoachPart(root.transform,"Mandible",PrimitiveType.Sphere,new Vector3(side*.075f,.73f,1.0f),new Vector3(.09f,.11f,.12f),roachLeg);
+        GameObject root=new GameObject("Diva human player");root.transform.position=new Vector3(0,.12f,-9);player=root.transform;
+        controller=root.AddComponent<CharacterController>();controller.height=1.78f;controller.radius=.31f;
+        controller.center=new Vector3(0,.9f,0);controller.stepOffset=.25f;controller.skinWidth=.04f;controller.minMoveDistance=0;
+        Material skin=M(new Color(.72f,.48f,.32f),.24f);
+        Material hair=M(new Color(.12f,.075f,.055f),.12f);
+        Material shirt=M(new Color(.10f,.12f,.16f),.3f);
+        Material trousers=M(new Color(.075f,.085f,.11f),.12f);
+        Material shoe=M(new Color(.055f,.05f,.045f),.22f);
+        Material sole=M(new Color(.72f,.24f,.13f),.18f);
+        Material eye=M(new Color(.035f,.025f,.02f),.1f);
+        Transform torso=HumanPivot(root.transform,"Human torso pivot",new Vector3(0,1.05f,0));
+        HumanPart(torso,"Dark jacket torso",PrimitiveType.Capsule,new Vector3(0,.12f,0),new Vector3(.34f,.48f,.24f),shirt);
+        HumanPart(torso,"Jacket front zip",PrimitiveType.Cube,new Vector3(0,.13f,.124f),new Vector3(.018f,.55f,.012f),metal);
+        HumanPart(torso,"Neck",PrimitiveType.Cylinder,new Vector3(0,.48f,0),new Vector3(.105f,.12f,.105f),skin);
+        HumanPart(torso,"Human head",PrimitiveType.Sphere,new Vector3(0,.69f,.015f),new Vector3(.32f,.39f,.3f),skin);
+        HumanPart(torso,"Hair cap",PrimitiveType.Sphere,new Vector3(0,.83f,-.025f),new Vector3(.335f,.24f,.315f),hair);
+        HumanPart(torso,"Hair back",PrimitiveType.Sphere,new Vector3(0,.63f,-.12f),new Vector3(.31f,.3f,.19f),hair);
+        HumanPart(torso,"Left ear",PrimitiveType.Sphere,new Vector3(-.163f,.68f,0),new Vector3(.07f,.1f,.07f),skin);
+        HumanPart(torso,"Right ear",PrimitiveType.Sphere,new Vector3(.163f,.68f,0),new Vector3(.07f,.1f,.07f),skin);
+        HumanPart(torso,"Left eye",PrimitiveType.Sphere,new Vector3(-.075f,.7f,.145f),new Vector3(.035f,.045f,.025f),eye);
+        HumanPart(torso,"Right eye",PrimitiveType.Sphere,new Vector3(.075f,.7f,.145f),new Vector3(.035f,.045f,.025f),eye);
+        HumanPart(torso,"Nose",PrimitiveType.Sphere,new Vector3(0,.64f,.17f),new Vector3(.045f,.07f,.055f),skin);
+        HumanPart(torso,"Jacket collar",PrimitiveType.Cube,new Vector3(0,.43f,.12f),new Vector3(.24f,.09f,.035f),metal);
+        Transform hips=HumanPivot(root.transform,"Human hips pivot",new Vector3(0,.79f,0));
+        HumanPart(hips,"Dark trousers",PrimitiveType.Capsule,new Vector3(0,-.13f,0),new Vector3(.31f,.31f,.22f),trousers);
+        Transform leftArm=HumanPivot(torso,"Left arm pivot",new Vector3(-.23f,.35f,0));
+        Transform rightArm=HumanPivot(torso,"Right arm pivot",new Vector3(.23f,.35f,0));
+        foreach(Transform arm in new Transform[]{leftArm,rightArm}){
+            HumanPart(arm,"Jacket sleeve",PrimitiveType.Capsule,new Vector3(0,-.22f,0),new Vector3(.115f,.27f,.12f),shirt);
+            HumanPart(arm,"Forearm",PrimitiveType.Capsule,new Vector3(0,-.48f,.015f),new Vector3(.085f,.22f,.09f),shirt);
+            HumanPart(arm,"Hand",PrimitiveType.Sphere,new Vector3(0,-.66f,.025f),new Vector3(.095f,.11f,.09f),skin);
+            HumanPart(arm,"Sleeve cuff",PrimitiveType.Cylinder,new Vector3(0,-.42f,.015f),new Vector3(.09f,.045f,.09f),metal);
         }
-        // A pink bandana makes this cockroach the Diva, not a human avatar.
-        RoachPart(root.transform,"Diva pink headband",PrimitiveType.Cube,new Vector3(0,1.22f,.68f),new Vector3(.45f,.1f,.18f),pink);
-        RoachPart(root.transform,"Diva bandana knot",PrimitiveType.Sphere,new Vector3(.27f,1.2f,.58f),new Vector3(.17f,.15f,.16f),pink);
-        RoachPart(root.transform,"Diva gold pendant",PrimitiveType.Sphere,new Vector3(0,.72f,.61f),new Vector3(.13f,.13f,.08f),roachGold);
-        // Long, flexible antennae on animated base pivots.
-        leftAntenna=new GameObject("Left antenna pivot").transform;leftAntenna.SetParent(root.transform,false);leftAntenna.localPosition=new Vector3(-.11f,1.16f,.84f);
-        RoachRod(leftAntenna,"Left antenna lower",Vector3.zero,new Vector3(-.16f,.42f,.32f),.025f,roachLeg);
-        RoachRod(leftAntenna,"Left antenna tip",new Vector3(-.16f,.42f,.32f),new Vector3(-.39f,.63f,.62f),.018f,roachLeg);
-        rightAntenna=new GameObject("Right antenna pivot").transform;rightAntenna.SetParent(root.transform,false);rightAntenna.localPosition=new Vector3(.11f,1.16f,.84f);
-        RoachRod(rightAntenna,"Right antenna lower",Vector3.zero,new Vector3(.16f,.42f,.32f),.025f,roachLeg);
-        RoachRod(rightAntenna,"Right antenna tip",new Vector3(.16f,.42f,.32f),new Vector3(.39f,.63f,.62f),.018f,roachLeg);
-        leftAntennaRest=leftAntenna.localRotation;rightAntennaRest=rightAntenna.localRotation;
-        // Six limbs: front pair curl up like little arms; middle and rear pairs support the crouched stance.
-        int legIndex=0;
-        for(int side=-1;side<=1;side+=2)for(int pair=0;pair<3;pair++){
-            GameObject pivot=new GameObject("Diva leg pivot "+legIndex);pivot.transform.SetParent(root.transform,false);
-            Vector3 knee,foot;
-            if(pair==0){
-                pivot.transform.localPosition=new Vector3(side*.27f,.78f,.28f);
-                if(side>0){
-                    knee=new Vector3(.16f,-.02f,.08f);foot=new Vector3(.24f,0,.14f);
-                } else {
-                    knee=new Vector3(-.28f,-.02f,.28f);foot=new Vector3(-.4f,.06f,.55f);
-                }
-            }else{
-                pivot.transform.localPosition=new Vector3(side*.25f,.65f,.2f-(pair-1)*.42f);
-                knee=new Vector3(side*.3f,-.12f,(pair-1)*.08f);
-                foot=new Vector3(side*.53f,-.45f,(pair-1)*.18f);
-            }
-            RoachRod(pivot.transform,"Leg upper "+legIndex,Vector3.zero,knee,.065f,roachLeg);
-            RoachPart(pivot.transform,"Leg joint "+legIndex,PrimitiveType.Sphere,knee,new Vector3(.12f,.12f,.12f),roachGold);
-            RoachRod(pivot.transform,"Leg lower "+legIndex,knee,foot,.045f,roachLeg);
-            RoachPart(pivot.transform,"Leg foot "+legIndex,PrimitiveType.Sphere,foot,new Vector3(.08f,.07f,.12f),roachLeg);
-            // Radio parts are children of the right front-leg pivot, so they move with the claw.
-            if(pair==0 && side>0){
-                Vector3 radioCenter=foot+new Vector3(0,.12f,0);
-                RoachPart(pivot.transform,"Handheld black radio",PrimitiveType.Cube,radioCenter,new Vector3(.2f,.34f,.15f),metal);
-                RoachPart(pivot.transform,"Radio screen",PrimitiveType.Cube,radioCenter+new Vector3(0,.09f,-.081f),new Vector3(.105f,.075f,.012f),radioScreen);
-                RoachPart(pivot.transform,"Radio talk button",PrimitiveType.Sphere,radioCenter+new Vector3(0,-.10f,-.09f),new Vector3(.065f,.065f,.035f),pink);
-                RoachRod(pivot.transform,"Radio aerial",radioCenter+new Vector3(.04f,.17f,0),radioCenter+new Vector3(.08f,.40f,0),.012f,metal);
-            }
-            roachLegs[legIndex++]=pivot.transform;
+        Transform leftLeg=HumanPivot(hips,"Left leg pivot",new Vector3(-.14f,-.22f,0));
+        Transform rightLeg=HumanPivot(hips,"Right leg pivot",new Vector3(.14f,-.22f,0));
+        foreach(Transform leg in new Transform[]{leftLeg,rightLeg}){
+            HumanPart(leg,"Trouser leg",PrimitiveType.Capsule,new Vector3(0,-.27f,0),new Vector3(.135f,.31f,.15f),trousers);
+            HumanPart(leg,"Lower trouser leg",PrimitiveType.Capsule,new Vector3(0,-.59f,.015f),new Vector3(.105f,.24f,.12f),trousers);
+            HumanPart(leg,"Sneaker",PrimitiveType.Capsule,new Vector3(0,-.78f,.09f),new Vector3(.14f,.105f,.23f),shoe);
+            HumanPart(leg,"Sneaker sole",PrimitiveType.Cube,new Vector3(0,-.86f,.1f),new Vector3(.27f,.045f,.39f),sole);
         }
-        // Procedural, non-verbal footstep texture. The character has no voice audio.
+        HumanPart(root.transform,"Small backpack",PrimitiveType.Cube,new Vector3(0,1.17f,-.2f),new Vector3(.38f,.48f,.16f),trousers);
+        humanoidAnimator=root.AddComponent<DivaHumanoidAnimator>();
+        humanoidAnimator.Configure(torso,hips,leftArm,rightArm,leftLeg,rightLeg);
         footstepClip=CreateFootstepClip();
         footstepSource=root.AddComponent<AudioSource>();
         footstepSource.playOnAwake=false;footstepSource.loop=false;footstepSource.spatialBlend=.25f;footstepSource.volume=.22f;
-        riggedPlayer=DivaRiggedCharacter.Attach(root.transform,roachShell.color,roachWhite.color,pink.color);
         DivaCollisionRelay collisionRelay=root.AddComponent<DivaCollisionRelay>();collisionRelay.Owner=this;
     }
     AudioClip CreateFootstepClip(){
@@ -525,12 +510,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             if(footstepEnabled&&footstepSource!=null&&footstepClip!=null&&Time.time>=nextFootstep){footstepSource.pitch=.94f+Mathf.PingPong(Time.time*.13f,.12f);footstepSource.PlayOneShot(footstepClip);nextFootstep=Time.time+.38f;}
         }
         else walkClock=Mathf.Lerp(walkClock,0,Time.deltaTime*5f);
-        for(int i=0;i<roachLegs.Length;i++){
-            if(roachLegs[i]){float phase=walkClock+(i%2==0?0:Mathf.PI);float swing=walking?Mathf.Sin(phase)*22f:Mathf.Sin(Time.time*1.8f+i)*2f;roachLegs[i].localRotation=Quaternion.Euler(0,0,(i<3?-1:1)*swing);}
-        }
-        if(leftAntenna)leftAntenna.localRotation=leftAntennaRest*Quaternion.Euler(Mathf.Sin(Time.time*2f)*4f,0,Mathf.Sin(Time.time*1.4f)*3f);
-        if(rightAntenna)rightAntenna.localRotation=rightAntennaRest*Quaternion.Euler(Mathf.Sin(Time.time*2f+1f)*4f,0,Mathf.Sin(Time.time*1.4f+1f)*3f);
-        if(riggedPlayer!=null)riggedPlayer.SetLocomotion(walking&&!IsRiding,CurrentMoveSpeed>=3.7f,IsRiding);
+        if(humanoidAnimator!=null)humanoidAnimator.SetMotion(walking&&!IsRiding,CurrentMoveSpeed>=3.7f,IsRiding);
         if(controller.isGrounded)ySpeed=-1.5f;else ySpeed-=22*Time.deltaTime;
         controller.Move((move*(baseSpeed*movementMultiplier)+Vector3.up*ySpeed)*Time.deltaTime);
     }
