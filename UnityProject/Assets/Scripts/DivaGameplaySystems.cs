@@ -808,39 +808,31 @@ public class DivaGameplaySystems : MonoBehaviour
         if(shopkeeperVisual!=null)Destroy(shopkeeperVisual);
         shopkeeperVisual=new GameObject("Shopkeeper "+shopOwners[Mathf.Clamp(index,0,9)]);
         shopkeeperVisual.transform.position=position;shopkeeperVisual.transform.rotation=Quaternion.Euler(0,180,0);
-        Transform root=shopkeeperVisual.transform;
-        Color shell=Color.Lerp(new Color(.32f,.12f,.055f),new Color(.82f,.28f,.13f),(index%5)*.16f);
-        Color shirt=new Color(.2f+.12f*(index%4),.35f+.1f*(index%3),.58f);
-        Part(root,"Shopkeeper abdomen",PrimitiveType.Sphere,new Vector3(0,.62f,-.18f),new Vector3(.58f,.4f,.82f),shell);
-        Part(root,"Shopkeeper shell ridge",PrimitiveType.Sphere,new Vector3(0,.54f,-.58f),new Vector3(.48f,.085f,.18f),Color.Lerp(shell,Color.black,.24f));
-        Part(root,"Shopkeeper chest",PrimitiveType.Capsule,new Vector3(0,.82f,.24f),new Vector3(.43f,.3f,.2f),shirt);
-        Part(root,"Shopkeeper head",PrimitiveType.Sphere,new Vector3(0,.92f,.58f),new Vector3(.43f,.38f,.4f),shell);
-        for(int side=-1;side<=1;side+=2){
-            Part(root,"Shopkeeper eye",PrimitiveType.Sphere,new Vector3(side*.16f,1.01f,.79f),new Vector3(.16f,.18f,.09f),Color.white);
-            Part(root,"Shopkeeper pupil",PrimitiveType.Sphere,new Vector3(side*.17f,1.0f,.87f),new Vector3(.065f,.09f,.04f),Color.black);
-            Part(root,"Shopkeeper antenna",PrimitiveType.Capsule,new Vector3(side*.1f,1.24f,.68f),new Vector3(.025f,.35f,.025f),new Color(.12f,.055f,.03f));
-        }
-        for(int side=-1;side<=1;side+=2)for(int leg=0;leg<3;leg++){
-            Vector3 hip=new Vector3(side*.2f,.62f,.18f-leg*.3f);
-            Vector3 foot=hip+new Vector3(side*.4f,-.48f,leg==0?.18f:leg==2?-.18f:0);
-            Rod(root,"Shopkeeper leg",hip,foot,.04f,new Color(.12f,.055f,.03f));
-        }
-        Part(root,"Shopkeeper apron",PrimitiveType.Cube,new Vector3(0,.72f,.43f),new Vector3(.45f,.42f,.055f),new Color(.76f,.68f,.5f));
-        Part(root,"Shopkeeper apron badge",PrimitiveType.Sphere,new Vector3(0,.85f,.49f),new Vector3(.12f,.12f,.07f),new Color(1f,.72f,.13f));
-        if(index==0||index==4||index==8){
-            Part(root,"Shopkeeper work cap",PrimitiveType.Cylinder,new Vector3(0,1.22f,.56f),new Vector3(.34f,.12f,.34f),ShopAccent(index));
-            Part(root,"Shopkeeper cap button",PrimitiveType.Sphere,new Vector3(0,1.38f,.56f),new Vector3(.1f,.1f,.1f),gold);
-        }else if(index==1||index==6){
-            Part(root,"Shopkeeper headband",PrimitiveType.Cube,new Vector3(0,1.18f,.59f),new Vector3(.46f,.09f,.13f),ShopAccent(index));
-            Part(root,"Shopkeeper hair pin",PrimitiveType.Sphere,new Vector3(.25f,1.19f,.56f),new Vector3(.12f,.15f,.12f),gold);
-        }else if(index==2||index==3){
-            Part(root,"Shopkeeper tea bandana",PrimitiveType.Cube,new Vector3(0,1.2f,.58f),new Vector3(.43f,.12f,.13f),ShopAccent(index));
-        }else if(index==5||index==7){
-            Part(root,"Shopkeeper jewel crown",PrimitiveType.Cylinder,new Vector3(0,1.25f,.58f),new Vector3(.26f,.07f,.26f),gold);
-        }else{
-            Part(root,"Shopkeeper reading glasses",PrimitiveType.Cube,new Vector3(0,1.01f,.82f),new Vector3(.45f,.07f,.08f),gold);
-        }
-        DivaRiggedCharacter.Attach(root,shell,shirt,ShopAccent(index),index+1);
+        Transform root=shopkeeperVisual.transform;Color skin=new Color(.78f,.53f,.38f),hair=new Color(.14f,.075f,.045f),shirt=new Color(.18f+.1f*(index%4),.32f+.1f*(index%3),.52f),apron=new Color(.76f,.68f,.5f);
+        Transform torso=new GameObject("Shopkeeper torso pivot").transform;torso.SetParent(root,false);torso.localPosition=new Vector3(0,1.02f,0);
+        Part(torso,"Shopkeeper chest",PrimitiveType.Capsule,new Vector3(0,.08f,0),new Vector3(.33f,.43f,.23f),shirt);
+        Part(torso,"Shopkeeper apron",PrimitiveType.Cube,new Vector3(0,.05f,.125f),new Vector3(.3f,.38f,.035f),apron);
+        Part(torso,"Shopkeeper apron badge",PrimitiveType.Sphere,new Vector3(0,.2f,.15f),new Vector3(.09f,.09f,.025f),gold);
+        Part(torso,"Shopkeeper neck",PrimitiveType.Cylinder,new Vector3(0,.43f,0),new Vector3(.085f,.11f,.085f),skin);
+        Transform head=Part(torso,"Shopkeeper head",PrimitiveType.Sphere,new Vector3(0,.68f,.01f),new Vector3(.29f,.34f,.27f),skin).transform;
+        Part(torso,"Shopkeeper hair",PrimitiveType.Sphere,new Vector3(0,.82f,-.02f),new Vector3(.31f,.19f,.29f),hair);
+        Part(torso,"Shopkeeper hair back",PrimitiveType.Sphere,new Vector3(0,.62f,-.11f),new Vector3(.28f,.27f,.17f),hair);
+        for(int side=-1;side<=1;side+=2){Part(torso,"Shopkeeper ear",PrimitiveType.Sphere,new Vector3(side*.15f,.66f,0),new Vector3(.055f,.08f,.06f),skin);Part(torso,"Shopkeeper eye",PrimitiveType.Sphere,new Vector3(side*.07f,.69f,.13f),new Vector3(.027f,.037f,.02f),Color.black);}
+        Part(torso,"Shopkeeper nose",PrimitiveType.Sphere,new Vector3(0,.62f,.15f),new Vector3(.035f,.05f,.04f),skin);
+        Part(torso,"Shopkeeper reading glasses",PrimitiveType.Cube,new Vector3(0,.7f,.145f),new Vector3(.28f,.035f,.025f),gold);
+        if(index==0||index==4||index==8){Part(torso,"Shopkeeper work cap",PrimitiveType.Cylinder,new Vector3(0,.91f,0),new Vector3(.33f,.09f,.32f),ShopAccent(index));Part(torso,"Shopkeeper cap button",PrimitiveType.Sphere,new Vector3(0,1.02f,0),new Vector3(.07f,.06f,.07f),gold);}
+        else if(index==1||index==6){Part(torso,"Shopkeeper headband",PrimitiveType.Cube,new Vector3(0,.83f,.02f),new Vector3(.45f,.07f,.12f),ShopAccent(index));}
+        else if(index==5||index==7){Part(torso,"Shopkeeper jewel crown",PrimitiveType.Cylinder,new Vector3(0,.91f,0),new Vector3(.25f,.07f,.25f),gold);}
+        Transform hips=new GameObject("Shopkeeper hips").transform;hips.SetParent(root,false);hips.localPosition=new Vector3(0,.78f,0);
+        Part(hips,"Shopkeeper trousers",PrimitiveType.Capsule,new Vector3(0,-.12f,0),new Vector3(.3f,.28f,.2f),new Color(.1f,.11f,.14f));
+        Transform la=new GameObject("Shopkeeper left arm").transform;la.SetParent(torso,false);la.localPosition=new Vector3(-.22f,.31f,0);
+        Transform ra=new GameObject("Shopkeeper right arm").transform;ra.SetParent(torso,false);ra.localPosition=new Vector3(.22f,.31f,0);
+        foreach(Transform arm in new Transform[]{la,ra}){Part(arm,"Shopkeeper sleeve",PrimitiveType.Capsule,new Vector3(0,-.2f,0),new Vector3(.095f,.24f,.1f),shirt);Part(arm,"Shopkeeper forearm",PrimitiveType.Capsule,new Vector3(0,-.45f,.01f),new Vector3(.075f,.2f,.08f),shirt);Part(arm,"Shopkeeper hand",PrimitiveType.Sphere,new Vector3(0,-.6f,.02f),new Vector3(.075f,.09f,.07f),skin);}
+        Transform ll=new GameObject("Shopkeeper left leg").transform;ll.SetParent(hips,false);ll.localPosition=new Vector3(-.13f,-.02f,0);
+        Transform rl=new GameObject("Shopkeeper right leg").transform;rl.SetParent(hips,false);rl.localPosition=new Vector3(.13f,-.02f,0);
+        foreach(Transform leg in new Transform[]{ll,rl}){Part(leg,"Shopkeeper trouser leg",PrimitiveType.Capsule,new Vector3(0,-.22f,0),new Vector3(.12f,.27f,.13f),new Color(.1f,.11f,.14f));Part(leg,"Shopkeeper shoe",PrimitiveType.Capsule,new Vector3(0,-.68f,.07f),new Vector3(.13f,.1f,.2f),new Color(.05f,.05f,.05f));}
+        DivaHumanoidAnimator anim=shopkeeperVisual.AddComponent<DivaHumanoidAnimator>();anim.Configure(torso,hips,la,ra,ll,rl);
+        anim.SetMotion(false,false,false);
     }
     void TalkToShopkeeper(){
         int index=Mathf.Clamp(currentShopIndex,0,9);
