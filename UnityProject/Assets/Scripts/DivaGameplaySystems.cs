@@ -33,8 +33,8 @@ public class DivaGameplaySystems : MonoBehaviour
     float messageUntil;
     string message = "";
     System.Random rng = new System.Random();
-    const int NeighbourCount=8;
-    string[] names = { "Nermin", "Fıstık", "Ceviz", "Boncuk", "Karamel", "Tarçın", "Zeytin", "Çıtır", "Diva Pırıltı", "Kontes Kestane", "Kraliçe Kızıl" };
+    const int NeighbourCount=12;
+    string[] names = { "Nermin", "Fıstık", "Ceviz", "Boncuk", "Karamel", "Tarçın", "Zeytin", "Çıtır", "Lokum", "Pofuduk", "Köpük", "Fırfır", "Diva Pırıltı", "Kontes Kestane", "Kraliçe Kızıl" };
     string[][] lines = {
         new[]{"Bugün mahalle çok hareketli!","Sana küçük bir işim var.","Dükkâna yeni ürünler geldi."},
         new[]{"Kolay gelsin!","Bir konuda yardımına ihtiyacım var.","Bugün işler biraz yoğun."},
@@ -100,17 +100,20 @@ public class DivaGameplaySystems : MonoBehaviour
         Vector3[] spots={
             new Vector3(-14,0,-18),new Vector3(14,0,-4),new Vector3(-14,0,19),new Vector3(14,0,26),new Vector3(0,0,-25),
             new Vector3(-6,0,-4),new Vector3(6,0,17),new Vector3(0,0,-31),
+            new Vector3(-10,0,29),new Vector3(10,0,-29),new Vector3(-4,0,-28),new Vector3(4,0,29),
             new Vector3(-8,0,7),new Vector3(9,0,5),new Vector3(0,0,28)
         };
         Color[] shells={
             new Color(.48f,.17f,.07f),new Color(.22f,.09f,.045f),new Color(.62f,.28f,.08f),new Color(.35f,.12f,.09f),
             new Color(.72f,.34f,.08f),new Color(.34f,.22f,.12f),new Color(.18f,.27f,.36f),new Color(.57f,.25f,.04f),
-            new Color(.56f,.08f,.22f),new Color(.22f,.18f,.12f),new Color(.32f,.035f,.025f)
+            new Color(.56f,.08f,.22f),new Color(.22f,.18f,.12f),new Color(.32f,.035f,.025f),
+            new Color(.42f,.18f,.34f),new Color(.68f,.4f,.18f),new Color(.18f,.34f,.28f),new Color(.7f,.23f,.16f)
         };
         Color[] shirts={
             new Color(.96f,.95f,.9f),new Color(.25f,.7f,.32f),new Color(.68f,.7f,.74f),new Color(.95f,.34f,.62f),
             new Color(.95f,.64f,.18f),new Color(.18f,.62f,.78f),new Color(.9f,.8f,.2f),new Color(.32f,.76f,.56f),
-            new Color(.9f,.3f,.62f),new Color(.85f,.72f,.35f),new Color(.82f,.12f,.12f)
+            new Color(.9f,.3f,.62f),new Color(.85f,.72f,.35f),new Color(.82f,.12f,.12f),
+            new Color(.44f,.68f,.82f),new Color(.66f,.42f,.76f),new Color(.36f,.74f,.61f),new Color(.92f,.48f,.24f)
         };
         people=new Person[spots.Length];
         for(int i=0;i<spots.Length;i++){
@@ -183,12 +186,16 @@ public class DivaGameplaySystems : MonoBehaviour
             DivaRiggedCharacter rigged=DivaRiggedCharacter.Attach(root,shell,shirts[i],isRival?new Color(1f,.68f,.08f):new Color(.9f,.3f,.62f),i+1);
             Quaternion[] legRest=new Quaternion[legs.Length];for(int leg=0;leg<legs.Length;leg++)legRest[leg]=legs[leg].localRotation;
             Vector3[] patrol={
-                spots[i]+new Vector3(1.35f,0,0),spots[i]+new Vector3(1.35f,0,1.35f),
-                spots[i]+new Vector3(-1.35f,0,1.35f),spots[i]+new Vector3(-1.35f,0,0),spots[i]
+                spots[i]+new Vector3(2.45f,0,-.25f),
+                spots[i]+new Vector3(2.15f,0,2.25f),
+                spots[i]+new Vector3(-.3f,0,3.15f),
+                spots[i]+new Vector3(-2.45f,0,1.85f),
+                spots[i]+new Vector3(-2.1f,0,-.75f),
+                spots[i]
             };
             int rivalLevel=isRival?i-(NeighbourCount-1):0;
             long lastAskedTicks=0L;long.TryParse(PlayerPrefs.GetString("diva_npc_ask_ticks_"+i,"0"),out lastAskedTicks);
-            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,legs=legs,legRest=legRest,leftAntenna=leftAnt,rightAntenna=rightAnt,patrolPoints=patrol,patrolIndex=0,moveSpeed=.8f+(i%3)*.12f,rival=isRival,rivalLevel=rivalLevel,defeated=isRival&&rivalLevel<=defeatedRivals,rigged=rigged,uprightRotation=root.rotation,lastAskedUtcTicks=lastAskedTicks};
+            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,legs=legs,legRest=legRest,leftAntenna=leftAnt,rightAntenna=rightAnt,patrolPoints=patrol,patrolIndex=0,moveSpeed=1.05f+(i%4)*.13f,rival=isRival,rivalLevel=rivalLevel,defeated=isRival&&rivalLevel<=defeatedRivals,rigged=rigged,uprightRotation=root.rotation,lastAskedUtcTicks=lastAskedTicks};
         }
     }
     void BuildHud()
