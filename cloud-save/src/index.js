@@ -22,6 +22,7 @@ export default {
       if (length > 4096) return reply({ error: "payload_too_large" }, 413, headers);
       let data;
       try { data = await request.json(); } catch { return reply({ error: "invalid_json" }, 400, headers); }
+      if (!data || typeof data !== "object" || Array.isArray(data)) return reply({ error: "invalid_payload" }, 400, headers);
       const money = Math.max(0, Math.min(999999999, Math.floor(Number(data.money))));
       const inventory = Math.max(0, Math.min(999999, Math.floor(Number(data.inventory))));
       const fame = Math.max(0, Math.min(99999999, Math.floor(Number(data.fame || 0))));
