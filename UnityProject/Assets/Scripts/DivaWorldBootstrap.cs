@@ -6,7 +6,7 @@ using UnityEngine.EventSystems;
 public class DivaWorldBootstrap : MonoBehaviour
 {
     Transform player; CharacterController controller; Camera cam; TouchStick stick;
-    string startupError; float ySpeed; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; float walkClock;
+    string startupError; float ySpeed; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,skin,hair,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -74,7 +74,8 @@ public class DivaWorldBootstrap : MonoBehaviour
         GameObject sun=new GameObject("Afternoon sun");Light l=sun.AddComponent<Light>();
         l.type=LightType.Directional;l.intensity=1.25f;sun.transform.rotation=Quaternion.Euler(48,-32,0);
     }
-    void RoadMark(Vector3 p,Vector3 scale){var mark=B("Road marking",p,scale,stone);Destroy(mark.GetComponent<Collider>());}\n    void Shop(Vector3 p,int side,Material wall,int index){
+    void RoadMark(Vector3 p,Vector3 scale){var mark=B("Road marking",p,scale,stone);Destroy(mark.GetComponent<Collider>());}
+    void Shop(Vector3 p,int side,Material wall,int index){
         float inward=-side,fx=p.x+inward*4.56f;
         // Upper floors are solid; the ground floor is built from separate walls so the doorway is genuinely open.
         B("Upper apartment floors",p+Vector3.up*8.55f,new Vector3(9,6.9f,10),wall);
@@ -180,6 +181,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         leftAntenna=RoachRod(root.transform,"Left antenna lower",new Vector3(-.11f,1.12f,.84f),new Vector3(-.25f,1.43f,1.13f),.025f,roachLeg);
         RoachRod(root.transform,"Left antenna tip",new Vector3(-.25f,1.43f,1.13f),new Vector3(-.43f,1.57f,1.38f),.018f,roachLeg);
         rightAntenna=RoachRod(root.transform,"Right antenna lower",new Vector3(.11f,1.12f,.84f),new Vector3(.25f,1.43f,1.13f),.025f,roachLeg);
+        leftAntennaRest=leftAntenna.localRotation;rightAntennaRest=rightAntenna.localRotation;
         RoachRod(root.transform,"Right antenna tip",new Vector3(.25f,1.43f,1.13f),new Vector3(.43f,1.57f,1.38f),.018f,roachLeg);
         RoachPart(root.transform,"Diva crown base",PrimitiveType.Cylinder,new Vector3(0,1.31f,.66f),new Vector3(.24f,.055f,.24f),roachGold);
         for(int i=-1;i<=1;i++)RoachPart(root.transform,"Crown jewel",PrimitiveType.Sphere,new Vector3(i*.13f,1.43f,.66f),new Vector3(.085f,.16f,.085f),pink);
@@ -233,8 +235,8 @@ public class DivaWorldBootstrap : MonoBehaviour
         for(int i=0;i<roachLegs.Length;i++){
             if(roachLegs[i]){float phase=walkClock+(i%2==0?0:Mathf.PI);float swing=walking?Mathf.Sin(phase)*22f:Mathf.Sin(Time.time*1.8f+i)*2f;roachLegs[i].localRotation=Quaternion.Euler(0,0,(i<3?-1:1)*swing);}
         }
-        if(leftAntenna)leftAntenna.localRotation=Quaternion.Euler(Mathf.Sin(Time.time*2f)*4f,0,Mathf.Sin(Time.time*1.4f)*3f);
-        if(rightAntenna)rightAntenna.localRotation=Quaternion.Euler(Mathf.Sin(Time.time*2f+1f)*4f,0,Mathf.Sin(Time.time*1.4f+1f)*3f);
+        if(leftAntenna)leftAntenna.localRotation=leftAntennaRest*Quaternion.Euler(Mathf.Sin(Time.time*2f)*4f,0,Mathf.Sin(Time.time*1.4f)*3f);
+        if(rightAntenna)rightAntenna.localRotation=rightAntennaRest*Quaternion.Euler(Mathf.Sin(Time.time*2f+1f)*4f,0,Mathf.Sin(Time.time*1.4f+1f)*3f);
         if(controller.isGrounded)ySpeed=-1.5f;else ySpeed-=22*Time.deltaTime;
         controller.Move((move*4.6f+Vector3.up*ySpeed)*Time.deltaTime);
     }
