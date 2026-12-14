@@ -209,8 +209,8 @@ public class DivaWorldBootstrap : MonoBehaviour
             Vector3 knee,foot;
             if(pair==0){
                 pivot.transform.localPosition=new Vector3(side*.27f,.78f,.28f);
-                knee=new Vector3(side*.28f,-.02f,.28f);
-                foot=new Vector3(side*.4f,.06f,.55f);
+                if(side>0){knee=new Vector3(.16f,-.02f,.08f);foot=new Vector3(.24f,0,.14f);}
+                else{knee=new Vector3(-.28f,-.02f,.28f);foot=new Vector3(-.4f,.06f,.55f);}
             }else{
                 pivot.transform.localPosition=new Vector3(side*.25f,.65f,.2f-(pair-1)*.42f);
                 knee=new Vector3(side*.3f,-.12f,(pair-1)*.08f);
