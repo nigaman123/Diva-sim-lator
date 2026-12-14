@@ -10,7 +10,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
-    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike; bool vehicleThrottle,vehicleBrake,vehicleWheelie,vehicleTuck; GameObject throttleButton,brakeButton,wheelieButton,tuckButton; Renderer playerTopRenderer,playerHatRenderer; Renderer[] playerPantsRenderers=new Renderer[5],playerShoesRenderers=new Renderer[2]; int playerPantsCount,playerShoesCount; GameObject[] playerGlasses=new GameObject[3]; int motorbikeType,motorbikePaint,motorbikeUpgrade; bool motorbikeOwned;
+    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike,motorFrontWheel,motorRearWheel; bool vehicleThrottle,vehicleBrake,vehicleWheelie,vehicleTuck; GameObject throttleButton,brakeButton,wheelieButton,tuckButton; Renderer playerTopRenderer,playerHatRenderer; Renderer[] playerPantsRenderers=new Renderer[5],playerShoesRenderers=new Renderer[2]; int playerPantsCount,playerShoesCount; GameObject[] playerGlasses=new GameObject[3]; int motorbikeType,motorbikePaint,motorbikeUpgrade; bool motorbikeOwned;
     public bool IsMoving { get; private set; } public bool IsRiding { get; private set; } public float CurrentSpeedKmh { get; private set; } public float CurrentMoveSpeed { get; private set; } public bool HasMotorbikeOwned { get { return motorbikeOwned; } } public int CurrentMotorbikeType { get { return motorbikeType; } } public int CurrentMotorbikePaint { get { return motorbikePaint; } } public int CurrentMotorbikeUpgrade { get { return motorbikeUpgrade; } }
     public Vector3 HomeCenter { get; private set; }
     public Vector3 HomeDoorPosition { get; private set; }
@@ -229,8 +229,8 @@ public class DivaWorldBootstrap : MonoBehaviour
         root.name=bikeNames[Mathf.Clamp(type,0,4)];
         root.SetActive(owned||preview);
 
-        MotorbikePart(root.transform,"Rear tyre",PrimitiveType.Cylinder,new Vector3(0,wheelRadius,-.88f),new Vector3(.18f,wheelRadius*2f,wheelRadius*2f),metal,Quaternion.Euler(0,0,90));
-        MotorbikePart(root.transform,"Front tyre",PrimitiveType.Cylinder,new Vector3(0,wheelRadius,1.0f),new Vector3(.18f,wheelRadius*2f,wheelRadius*2f),metal,Quaternion.Euler(0,0,90));
+        motorRearWheel=MotorbikePart(root.transform,"Rear tyre",PrimitiveType.Cylinder,new Vector3(0,wheelRadius,-.88f),new Vector3(.18f,wheelRadius*2f,wheelRadius*2f),metal,Quaternion.Euler(0,0,90)).transform;
+        motorFrontWheel=MotorbikePart(root.transform,"Front tyre",PrimitiveType.Cylinder,new Vector3(0,wheelRadius,1.0f),new Vector3(.18f,wheelRadius*2f,wheelRadius*2f),metal,Quaternion.Euler(0,0,90)).transform;
         MotorbikePart(root.transform,"Rear wheel hub",PrimitiveType.Cylinder,new Vector3(0,wheelRadius,-.88f),new Vector3(.2f,wheelRadius*.72f,wheelRadius*.72f),gold,Quaternion.Euler(0,0,90));
         MotorbikePart(root.transform,"Front wheel hub",PrimitiveType.Cylinder,new Vector3(0,wheelRadius,1.0f),new Vector3(.2f,wheelRadius*.72f,wheelRadius*.72f),gold,Quaternion.Euler(0,0,90));
         MotorbikePart(root.transform,"Motor engine",PrimitiveType.Cube,new Vector3(0,.78f,-.08f),new Vector3(.72f,.55f,.82f),metal,Quaternion.identity);
@@ -528,6 +528,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             if(vehicleThrottle&&!vehicleBrake){player.Rotate(0f,v.x*92f*Time.deltaTime,0f);move=player.forward;}
             else move=Vector3.zero;
             if(vehicleBrake)baseSpeed=0f;
+            if(vehicleThrottle&&!vehicleBrake){float wheelSpin=baseSpeed*Time.deltaTime*95f;if(motorFrontWheel!=null)motorFrontWheel.Rotate(Vector3.right,wheelSpin,Space.Self);if(motorRearWheel!=null)motorRearWheel.Rotate(Vector3.right,wheelSpin,Space.Self);}
             CurrentSpeedKmh=vehicleThrottle&&!vehicleBrake?baseSpeed*3.6f:0f;
         }else CurrentSpeedKmh=0f;
         bool walking=move.sqrMagnitude>.025f;IsMoving=walking;CurrentMoveSpeed=walking&&!IsRiding?baseSpeed*movementMultiplier*inputStrength:0f;
