@@ -142,3 +142,11 @@ Static source inspection is not a Unity compile. A green Godot workflow is not a
 - Neighbourhood NPCs, shopkeepers and rivals still use the previous insect-style procedural models. They have NOT yet been converted to human models. The FBX pipeline remains intended for NPC assets and is not used for the new player avatar.
 - The scene is an original approximation of the reference's overall look and gameplay framing. It does not contain the exact game's copyrighted character, building meshes, textures, logo or UI.
 - Static source audit was extended for the humanoid animator and visual updates. This is not a Unity Editor compile or a device test. No Unity APK build or phone playtest has been completed.
+
+
+## 2026-12-14 — full human character replacement for first playtest
+- Replaced the 12 resident and 3 rival insect NPC meshes with original stylized human models: varied skin/hair/clothing palettes, face, hair, ears, eyes, nose, tailored jackets, trousers, hands, sneakers, backpacks and rival accessories. All have articulated arm/leg pivots and use `DivaHumanoidAnimator` for idle/walk motion.
+- Rebuilt shopkeepers as human characters with faces, hair, aprons, role-specific headwear/glasses and humanoid idle animation. No visible insect NPC or shopkeeper model is intentionally created by the current `BuildPeople`/`BuildShopkeeper` paths.
+- The main player root is named `Diva character` so `DivaGameplaySystems.TryInitialize()` can find it. Player model and NPC models are original stylized procedural 3D assets, not imported high-poly sculpted meshes or skinned motion-capture rigs.
+- The city already has ten storefront/apartment façades, windows, balconies, flower boxes, shop signs/awnings, roads, crosswalks, plaza, fountain, trees, benches and lamps; plaza paving and tree canopies were previously enriched. This is a complete procedural first-playtest art pass, not a claim of photorealistic fidelity.
+- Source audit was updated to check the new humanoid model pipeline. Static audit does not replace Unity Editor compilation or Android device testing. Before the user tries the game, inspect the latest Unity source audit result and do not call the project device-tested unless an APK is built and launched on a phone.
