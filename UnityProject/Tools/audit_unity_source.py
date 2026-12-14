@@ -94,6 +94,7 @@ def main():
     map_script = (SCRIPTS / "DivaMapTap.cs").read_text(encoding="utf-8")
     editor_build = (ROOT / "UnityProject" / "ProjectSettings" / "EditorBuildSettings.asset").read_text(encoding="utf-8")
     android_settings = (ROOT / "UnityProject" / "Assets" / "Editor" / "DivaAndroidBuildSettings.cs").read_text(encoding="utf-8")
+    scene_meta = (ROOT / "UnityProject" / "Assets" / "Scenes" / "Main.unity.meta").read_text(encoding="utf-8")
     results = []
 
     for path, source in (
@@ -164,6 +165,9 @@ def main():
     results.append(require("plaza paving and trees have denser visual detail", all(x in world for x in ("z+=2", "x+=2", "Mature tree trunk", "Rounded leaf cluster", "Tree upper foliage"))))
     results.append(require("race standings use the actual displayed contestant names", "contestantName=people!=null&&i<people.Length?people[i].name" in game and "string[] rivals={" not in game))
     results.append(require("the home is marked on the map", 'new Vector2(.5f,.94f)' in game))
+    scene_meta_guid = re.search(r"(?m)^guid:\\s*([0-9a-f]{32})\\s*$", scene_meta)
+    build_scene_guid = re.search(r"(?m)^\\s*guid:\\s*([0-9a-f]+)\\s*$", editor_build)
+    results.append(require("Main scene GUID matches its .meta file", scene_meta_guid is not None and build_scene_guid is not None and scene_meta_guid.group(1) == build_scene_guid.group(1)))
     results.append(require("Android scene, landscape, app name and splash settings are configured", "Assets/Scenes/Main.unity" in editor_build and "PlayerSettings.productName = \"Keko Simülatör\"" in android_settings and "UIOrientation.LandscapeLeft" in android_settings and "PlayerSettings.SplashScreen.showUnityLogo = false" in android_settings))
 
     results.append(require("rigged runtime loads the FBX and includes all six named animation states", all(x in rig for x in ('Resources.Load<GameObject>("Characters/DivaRoach")', 'Play("Idle")', 'Play("Fall")', 'Play("GetUp")', 'Play(running ? "Run" : "Walk")', 'Play("Ride")'))))
