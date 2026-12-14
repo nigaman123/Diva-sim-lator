@@ -634,7 +634,9 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void Button(Transform parent,string caption,Vector2 anchor,Vector2 pos,Vector2 size,UnityEngine.Events.UnityAction action)
     {
-        var g=new GameObject(caption,typeof(Image),typeof(Button));g.transform.SetParent(parent,false);g.GetComponent<Image>().color=new Color(.68f,.12f,.36f,.96f);
+        var g=new GameObject(caption,typeof(Image),typeof(Button));g.transform.SetParent(parent,false);
+        Image buttonImage=g.GetComponent<Image>();buttonImage.color=new Color(.105f,.125f,.15f,.97f);
+        Outline buttonOutline=g.AddComponent<Outline>();buttonOutline.effectColor=new Color(.96f,.62f,.16f,.9f);buttonOutline.effectDistance=new Vector2(2f,-2f);
         var r=g.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=anchor;r.pivot=anchor;r.anchoredPosition=pos;r.sizeDelta=size;
         var b=g.GetComponent<Button>();b.onClick.AddListener(action);Label(g.transform,caption,new Vector2(.5f,.5f),Vector2.zero,size,23,TextAnchor.MiddleCenter);
     }
