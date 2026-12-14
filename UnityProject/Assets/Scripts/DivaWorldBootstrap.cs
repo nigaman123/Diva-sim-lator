@@ -112,7 +112,6 @@ public class DivaWorldBootstrap : MonoBehaviour
             Destroy(win.GetComponent<Collider>());
             B("Window sill",new Vector3(fx+inward*.12f,4.43f+floor*3.1f,p.z+w*2.8f),new Vector3(.28f,.12f,1.9f),stone);
         }
-        B("Shop sign",new Vector3(fx+inward*.18f,4.02f,p.z+1.5f),new Vector3(.14f,.68f,4.3f),accent);
     }
     string StoreName(int index){
         string[] names={"BAKKAL","BERBER","ÇAY OCAĞI","KAHVEHANE","MARKET","BUTİK","KUAFÖR","AKSESUAR","FIRIN","KİTAPÇI"};
