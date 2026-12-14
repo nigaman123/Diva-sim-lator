@@ -723,8 +723,8 @@ public class DivaGameplaySystems : MonoBehaviour
             jobCleanupItems[i]=null;
         }
         for(int i=0;i<required;i++){
-            float x=(i%2==0?-1f:1f)*(1.0f+(i/2)*.8f);
-            float z=(i<2?-1.0f:1.0f)+(shopIndex%3-.9f)*.35f;
+            float x=-currentShopSide*(.25f+(i%2)*.55f);
+            float z=-1.35f+(i/2)*1.35f+(shopIndex%3-.9f)*.18f;
             GameObject trash=GameObject.CreatePrimitive(PrimitiveType.Cube);
             trash.name="Cleanup task debris "+i;
             trash.transform.position=origin+new Vector3(x,.12f,z);
