@@ -2,7 +2,6 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
-using UnityEngine.Events;
 
 public class DivaWorldBootstrap : MonoBehaviour
 {
@@ -243,14 +242,14 @@ public class DivaWorldBootstrap : MonoBehaviour
     public bool MountMotorbike(Transform rider){
         if(rider==null||!IsNearMotorbike(rider.position))return false;
         parkedMotorbike.SetParent(rider,false);parkedMotorbike.localPosition=new Vector3(0,-.12f,0);parkedMotorbike.localRotation=Quaternion.identity;
-        IsRiding=true;motorbikeInteractAfter=Time.time+.65f;CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetRideMode(true);return true;
+        IsRiding=true;vehicleThrottle=false;vehicleBrake=false;SetVehiclePedalsVisible(true);motorbikeInteractAfter=Time.time+.65f;CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetRideMode(true);return true;
     }
     public void DismountMotorbike(Transform rider){
         if(!IsRiding||parkedMotorbike==null)return;
         Vector3 dropPosition=rider!=null?rider.position+rider.right*1.6f:parkedMotorbike.position;
         float heading=rider!=null?rider.eulerAngles.y:parkedMotorbike.eulerAngles.y;
         parkedMotorbike.SetParent(null,true);parkedMotorbike.position=new Vector3(dropPosition.x,.12f,dropPosition.z);parkedMotorbike.rotation=Quaternion.Euler(0,heading,0);
-        IsRiding=false;CurrentSpeedKmh=0f;motorbikeInteractAfter=Time.time+1.5f;CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetRideMode(false);
+        IsRiding=false;CurrentSpeedKmh=0f;SetVehiclePedalsVisible(false);motorbikeInteractAfter=Time.time+1.5f;CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetRideMode(false);
     }
     void Tree(Vector3 p){
         C("Tree trunk",p+Vector3.up*1.35f,new Vector3(.42f,1.35f,.42f),bark,Quaternion.identity);
