@@ -1,0 +1,17 @@
+DIVA SIMULATOR — CUSTOM PLAYER MODEL
+
+To replace the built-in player with your own model later:
+
+1. Export your character as an FBX file named exactly: KekoPlayer.fbx
+2. Place it in this folder:
+   UnityProject/Assets/Resources/Characters/KekoPlayer.fbx
+3. Recommended model setup:
+   - Character stands upright.
+   - Feet are near the model origin (bottom of the feet).
+   - Character faces Unity forward (+Z).
+   - The model should be around 1.7–1.8 units tall; the game also applies a runtime size adjustment.
+   - Include its materials/textures when exporting.
+4. A model without an Animator still works as a moving 3D visual. For articulated walking/running, include a compatible rig and animation controller.
+
+If KekoPlayer.fbx is not present or has no visible mesh, the built-in character stays enabled.
+The player controller, joystick, camera, collisions, motorbike and save data remain on the gameplay root and are not replaced by the model.
