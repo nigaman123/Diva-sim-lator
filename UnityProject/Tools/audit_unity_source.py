@@ -1,0 +1,115 @@
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = ROOT / "UnityProject" / "Assets" / "Scripts"
+WORLD_PATH = SCRIPTS / "DivaWorldBootstrap.cs"
+GAME_PATH = SCRIPTS / "DivaGameplaySystems.cs"
+SAVE_PATH = SCRIPTS / "DivaCloudSave.cs"
+WORKER_PATH = ROOT / "cloud-save" / "src" / "index.js"
+
+def require(label, condition):
+    if not condition:
+        print(f"FAIL: {label}")
+        return False
+    print(f"PASS: {label}")
+    return True
+
+def initializer(source, marker):
+    start = source.find(marker)
+    if start < 0:
+        raise ValueError(f"Missing initializer: {marker}")
+    opening = source.find("{", start)
+    closing = source.find("};", opening)
+    if opening < 0 or closing < 0:
+        raise ValueError(f"Malformed initializer: {marker}")
+    return source[opening + 1:closing]
+
+def count_strings(block):
+    return len(re.findall(r'"(?:\\.|[^"\\])*"', block))
+
+def balanced_csharp(source):
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    state = "code"
+    i = 0
+    while i < len(source):
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < len(source) else ""
+        if state == "line":
+            if ch == "\n":
+                state = "code"
+        elif state == "block":
+            if ch == "*" and nxt == "/":
+                state = "code"
+                i += 1
+        elif state == "string":
+            if ch == "\\\\":
+                i += 1
+            elif ch == '"':
+                state = "code"
+        elif state == "char":
+            if ch == "\\\\":
+                i += 1
+            elif ch == "'":
+                state = "code"
+        else:
+            if ch == "/" and nxt == "/":
+                state = "line"
+                i += 1
+            elif ch == "/" and nxt == "*":
+                state = "block"
+                i += 1
+            elif ch == '"':
+                state = "string"
+            elif ch == "'":
+                state = "char"
+            elif ch in "([{":
+                stack.append(ch)
+            elif ch in ")]}":
+                if not stack or stack.pop() != pairs[ch]:
+                    return False
+        i += 1
+    return state not in ("string", "char", "block") and not stack
+
+def main():
+    world = WORLD_PATH.read_text(encoding="utf-8")
+    game = GAME_PATH.read_text(encoding="utf-8")
+    save = SAVE_PATH.read_text(encoding="utf-8")
+    worker = WORKER_PATH.read_text(encoding="utf-8")
+    results = []
+
+    for path, source in ((WORLD_PATH, world), (GAME_PATH, game), (SAVE_PATH, save)):
+        results.append(require(f"{path.name}: balanced C# delimiters", balanced_csharp(source)))
+
+    store_names = initializer(world, "string[] names={")
+    shop_names = initializer(game, "readonly string[] shopNames=")
+    shop_owners = initializer(game, "readonly string[] shopOwners=")
+    resident_names = initializer(game, "string[] names =")
+    spots = initializer(game, "Vector3[] spots=")
+    shells = initializer(game, "Color[] shells=")
+    shirts = initializer(game, "Color[] shirts=")
+
+    results.append(require("10 unique physical storefront labels", count_strings(store_names) == 10))
+    results.append(require("10 gameplay shop names and 10 shop owners", count_strings(shop_names) == 10 and count_strings(shop_owners) == 10))
+    results.append(require("8 regular residents plus 3 rivals", "const int NeighbourCount=8;" in game and count_strings(resident_names) == 11 and spots.count("new Vector3(") == 11))
+    results.append(require("matching visual data for all 11 NPCs", shells.count("new Color(") == 11 and shirts.count("new Color(") == 11))
+    results.append(require("right and left storefronts use distinct indices", "i+(side==1?5:0)" in world))
+    results.append(require("delivery jobs can target all 8 regular residents", "rng.Next(0,NeighbourCount)" in game and "jobTarget=(giver.index+offset)%NeighbourCount" in game and "rng.Next(0,5)" not in game))
+    results.append(require("all job rewards are bounded to 140–160 TL", "Mathf.Clamp(activeJobReward,140,160)" in game and all(x in game for x in ("rng.Next(140,161)", "rng.Next(150,161)", "rng.Next(146,157)", "rng.Next(140,151)"))))
+    results.append(require("slow shop affinity: no first-chat points, max +1 per 10 minutes, +1 per job", "TimeSpan.FromMinutes(10).Ticks" in game and "if(!firstConversation)" in game and game.count("shopAffinity[shopIndex]+1") >= 2))
+    results.append(require("loan and repayment values are persisted in local/cloud save", "money+=300;debt=330" in game and "money-=debt;debt=0" in game and "public int debt" in save and "debt" in worker))
+    results.append(require("minimap, player direction, district label and game clock exist", all(x in game for x in ("BuildMinimap(go.transform)", "minimapPlayerMarker.localRotation", "ÇARŞI", "GÜN "))))
+    results.append(require("day/night lighting transition exists", all(x in world for x in ("void UpdateDayNight()", "UpdateDayNight();", "sunLight.intensity"))))
+    results.append(require("camera uses obstruction checks", "Physics.SphereCastAll" in world and "ResolveCameraPosition" in world))
+    results.append(require("landscape orientation and mobile joystick exist", "Screen.orientation=ScreenOrientation.LandscapeLeft" in world and "TouchStick" in world))
+
+    if not results or not all(results):
+        print("Unity source audit failed.")
+        return 1
+    print(f"Unity source audit passed: {len(results)} checks. This is a static audit, not a Unity compile or device test.")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
