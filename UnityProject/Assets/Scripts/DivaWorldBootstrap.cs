@@ -359,6 +359,13 @@ public class DivaWorldBootstrap : MonoBehaviour
     Transform HumanPivot(Transform parent,string name,Vector3 localPosition){
         GameObject pivot=new GameObject(name);pivot.transform.SetParent(parent,false);pivot.transform.localPosition=localPosition;return pivot.transform;
     }
+    GameObject HumanGlasses(Transform parent,string name,Material frame){
+        GameObject root=new GameObject(name);root.transform.SetParent(parent,false);root.transform.localPosition=new Vector3(0,.7f,.158f);
+        for(int side=-1;side<=1;side+=2)HumanPart(root.transform,"Glasses lens frame",PrimitiveType.Cube,new Vector3(side*.095f,0,0),new Vector3(.13f,.095f,.035f),frame);
+        HumanPart(root.transform,"Glasses bridge",PrimitiveType.Cube,Vector3.zero,new Vector3(.075f,.025f,.025f),frame);
+        for(int side=-1;side<=1;side+=2)HumanPart(root.transform,"Glasses arm",PrimitiveType.Cube,new Vector3(side*.19f,-.005f,-.065f),new Vector3(.12f,.025f,.025f),frame);
+        return root;
+    }
     void BuildPlayer(){
         GameObject root=new GameObject("Diva character");root.transform.position=new Vector3(0,.12f,-9);player=root.transform;
         controller=root.AddComponent<CharacterController>();controller.height=2.1f;controller.radius=.32f;
@@ -406,9 +413,9 @@ public class DivaWorldBootstrap : MonoBehaviour
             HumanPart(leg,"Sneaker sole",PrimitiveType.Cube,new Vector3(0,-.79f,.1f),new Vector3(.27f,.045f,.39f),sole);
         }
         HumanPart(root.transform,"Small backpack",PrimitiveType.Cube,new Vector3(0,1.17f,-.2f),new Vector3(.38f,.48f,.16f),trousers);
-        playerGlasses[0]=HumanPart(torso,"Black frame glasses",PrimitiveType.Cube,new Vector3(0,.7f,.158f),new Vector3(.34f,.07f,.045f),metal);
-        playerGlasses[1]=HumanPart(torso,"Sport glasses",PrimitiveType.Cube,new Vector3(0,.7f,.16f),new Vector3(.38f,.055f,.05f),M(new Color(.08f,.45f,.55f)));
-        playerGlasses[2]=HumanPart(torso,"Gold glasses",PrimitiveType.Cube,new Vector3(0,.7f,.16f),new Vector3(.36f,.06f,.045f),gold);
+        playerGlasses[0]=HumanGlasses(torso,"Black frame glasses",metal);
+        playerGlasses[1]=HumanGlasses(torso,"Sport glasses",M(new Color(.08f,.45f,.55f)));
+        playerGlasses[2]=HumanGlasses(torso,"Gold glasses",gold);
         for(int i=0;i<playerGlasses.Length;i++)playerGlasses[i].SetActive(false);
         humanoidAnimator=root.AddComponent<DivaHumanoidAnimator>();
         humanoidAnimator.Configure(torso,hips,leftArm,rightArm,leftLeg,rightLeg);
