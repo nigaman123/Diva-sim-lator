@@ -249,8 +249,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         for(int y=0;y<64;y++)for(int x=0;x<64;x++){float dx=x-31.5f,dy=y-31.5f;t.SetPixel(x,y,dx*dx+dy*dy<31*31?Color.white:Color.clear);}
         t.Apply();Sprite circle=Sprite.Create(t,new Rect(0,0,64,64),new Vector2(.5f,.5f),64);
         GameObject b=new GameObject("Movement joystick",typeof(Image));b.transform.SetParent(co.transform,false);
-        RectTransform r=b.GetComponent<RectTransform>();r.anchorMin=Vector2.zero;r.anchorMax=Vector2.zero;r.pivot=Vector2.zero;
-        r.pivot=new Vector2(.5f,.5f);r.anchoredPosition=new Vector2(138,131);r.sizeDelta=new Vector2(166,166);
+        RectTransform r=b.GetComponent<RectTransform>();r.anchorMin=Vector2.zero;r.anchorMax=Vector2.zero;r.pivot=new Vector2(.5f,.5f);r.anchoredPosition=new Vector2(138,131);r.sizeDelta=new Vector2(166,166);
         Image im=b.GetComponent<Image>();im.sprite=circle;im.color=new Color(.04f,.05f,.07f,.42f);
         GameObject h=new GameObject("Joystick thumb",typeof(Image));h.transform.SetParent(b.transform,false);
         RectTransform hr=h.GetComponent<RectTransform>();hr.anchorMin=hr.anchorMax=new Vector2(.5f,.5f);
