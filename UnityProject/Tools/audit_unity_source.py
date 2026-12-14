@@ -173,7 +173,7 @@ def main():
 
     results.append(require("runtime materials always request the Resources shader fallback before Shader.Find", all(x in world for x in ('Resources.Load<Shader>("DivaFallback")', 'new Material(ResolveDivaShader())')) and all(x in game for x in ('Resources.Load<Shader>("DivaFallback")', 'new Material(ResolveDivaShader())'))))
     results.append(require("race standings use the actual displayed contestant names", "contestantName=people!=null&&i<people.Length?people[i].name" in game and "string[] rivals={" not in game))
-    results.append(require("the home is marked on the map", 'new Vector2(.5f,.94f)' in game))
+    results.append(require("the home is marked on the expanded map", '"FAKİR EV"' in game and 'new Vector2(.5f,.73f)' in game and "Mathf.Lerp(-80f,120f,uv.y)" in game))
     scene_meta_guid = re.search(r"(?m)^guid:\s*([0-9a-f]{32})\s*$", scene_meta)
     build_scene_guid = re.search(r"(?m)^\s*guid:\s*([0-9a-f]+)\s*$", editor_build)
     results.append(require("Main scene GUID matches its .meta file", scene_meta_guid is not None and build_scene_guid is not None and scene_meta_guid.group(1) == build_scene_guid.group(1)))
@@ -185,7 +185,7 @@ def main():
     results.append(require("fast running into an NPC starts a non-graphic knockdown animation", all(x in game for x in ("TryPlayerNpcCollision()", "worldBootstrap.CurrentMoveSpeed<3.7f", "p.rigged.KnockDown(1.05f)", 'Show("Koşarken "'))))
     results.append(require("vehicle obstacle contact only triggers a brief arcade wobble", all(x in world for x in ("HandleControllerCollision(ControllerColliderHit hit)", "DivaWobblePole", "pole.Bump(", "CurrentSpeedKmh=Mathf.Max(0f,CurrentSpeedKmh-4f)")) and "OnControllerColliderHit" in collision and "riggedPlayer.KnockDown" not in world))
 
-    results.append(require("angled city overview menu camera exists", all(x in world for x in ("SetMenuOverview(bool enabled)", "new Vector3(0f,54f,-72f)", "menuOverview")) and all(x in game for x in ('"BAŞLAT"', '"MOTOR AL"', '"MODİFİYE"', '"AYARLAR"', "StartGameFromMenu"))))
+    results.append(require("closer angled city overview menu camera exists", all(x in world for x in ("SetMenuOverview(bool enabled)", "new Vector3(0f,30f,-39f)", "menuOverview")) and all(x in game for x in ('"BAŞLAT"', '"MOTOR AL"', '"MODİFİYE"', '"AYARLAR"', "StartGameFromMenu", "BuildMenuMapPreview"))))
     results.append(require("five-bike garage with saved ownership and purchases exists", all(x in game for x in ('readonly string[] bikeNames={"Scooter","Enduro","Naked","Chopper","Sport"}', "readonly int[] bikePrices={10000,20000,32000,45000,60000}", "BuyOrSelectPreviewBike()", 'PlayerPrefs.SetInt("diva_bike_owned_"', "ConfigureGarageMotorbike")) and all(x in world for x in ("public void ConfigureGarageMotorbike(", "motorbikeOwned&&!IsRiding"))))
     results.append(require("motor modification saves paint and three performance levels", all(x in game for x in ("ChangeBikePaint()", "UpgradeBike()", "bikeUpgradeLevel>=3", 'PlayerPrefs.SetInt("diva_bike_paint"', 'PlayerPrefs.SetInt("diva_bike_upgrade"')) and all(x in world for x in ("motorbikePaint", "motorbikeUpgrade", "Painted fuel tank", "Performance exhaust tip"))))
     results.append(require("passerby money request cooldown persists per NPC", all(x in game for x in ('"YOLDAN GEÇENE PARA SOR"', 'PlayerPrefs.SetString("diva_npc_ask_ticks_"', 'TimeSpan.FromMinutes(1).Ticks', "void AskForMoney()", "money+=tip"))))
