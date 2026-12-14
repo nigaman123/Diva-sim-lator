@@ -114,13 +114,15 @@ def main():
     shop_owners = initializer(game, "readonly string[] shopOwners=")
     resident_names = initializer(game, "string[] names =")
     spots = initializer(game, "Vector3[] spots=")
-    shells = initializer(game, "Color[] shells=")
+    tops = initializer(game, "Color[] tops=")
+    hairs = initializer(game, "Color[] hairs=")
+    skins = initializer(game, "Color[] skins=")
     shirts = initializer(game, "Color[] shirts=")
 
     results.append(require("10 unique physical storefront labels", count_strings(store_names) == 10))
     results.append(require("10 gameplay shop names and 10 shop owners", count_strings(shop_names) == 10 and count_strings(shop_owners) == 10))
     results.append(require("12 regular residents plus 3 rivals", "const int NeighbourCount=12;" in game and count_strings(resident_names) == 15 and spots.count("new Vector3(") == 15))
-    results.append(require("matching visual data for all 15 NPCs", shells.count("new Color(") == 15 and shirts.count("new Color(") == 15))
+    results.append(require("matching visual data for all 15 NPCs", tops.count("new Color(") == 15 and hairs.count("new Color(") == 15 and skins.count("new Color(") == 15))
     results.append(require("right and left storefronts use distinct indices", "i+(side==1?5:0)" in world))
     results.append(require("delivery jobs can target all 8 regular residents", "rng.Next(0,NeighbourCount)" in game and "jobTarget=(giver.index+offset)%NeighbourCount" in game and "rng.Next(0,5)" not in game))
     results.append(require("all job rewards are bounded to 140–160 TL", "Mathf.Clamp(activeJobReward,140,160)" in game and all(x in game for x in ("rng.Next(140,161)", "rng.Next(150,161)", "rng.Next(146,157)", "rng.Next(140,151)"))))
@@ -137,7 +139,7 @@ def main():
     results.append(require("sleep restores energy and supports short rest", "StartSleep(8f,100)" in game and "StartSleep(2f,Mathf.Min(100,energy+35))" in game))
     results.append(require("rideable motorbike mounts, dismounts and reports speed", all(x in world for x in ("BuildMotorbike(", "public bool MountMotorbike(", "public void DismountMotorbike(", "CurrentSpeedKmh=0f;", "CurrentSpeedKmh=vehicleThrottle&&!vehicleBrake?baseSpeed*3.6f:0f;", "motorbikeInteractAfter")) and all(x in game for x in ("MountMotorbike(player)", "DismountMotorbike(player)", "CurrentSpeedKmh", "HIZ: "))))
     results.append(require("motorbike has separate hold-to-use gas and brake pedals", all(x in world for x in ('CreatePedal(co.transform,"GAZ"', 'CreatePedal(co.transform,"FREN"', "IPointerDownHandler,IPointerUpHandler,IPointerExitHandler", "SetVehiclePedalsVisible(true)", "SetVehiclePedalsVisible(false)", "vehicleThrottle&&!vehicleBrake", "if(vehicleBrake)baseSpeed=0f"))))
-    results.append(require("NPC and shopkeeper character details/idle motion exist", all(x in game for x in ("Rear abdomen segment", "Shopkeeper work cap", "Shopkeeper reading glasses", "shopkeeperVisual.transform.rotation")) and "Human head" in world))
+    results.append(require("NPC and shopkeeper character details/idle motion exist", all(x in game for x in ("Human face", "Shopkeeper head", "Shopkeeper work cap", "Shopkeeper reading glasses", "shopkeeperVisual.transform.rotation")) and "Human head" in world))
     results.append(require(
         "third-person human avatar has articulated limbs and animation states",
         all(x in world for x in ("void BuildPlayer()", "Dark jacket torso", "Human head", "Sneaker", "DivaHumanoidAnimator", "SetMotion(walking&&!IsRiding"))
@@ -158,7 +160,7 @@ def main():
     results.append(require("five-bike garage with saved ownership and purchases exists", all(x in game for x in ('readonly string[] bikeNames={"Scooter","Enduro","Naked","Chopper","Sport"}', "readonly int[] bikePrices={10000,20000,32000,45000,60000}", "BuyOrSelectPreviewBike()", 'PlayerPrefs.SetInt("diva_bike_owned_"', "ConfigureGarageMotorbike")) and all(x in world for x in ("public void ConfigureGarageMotorbike(", "motorbikeOwned&&!IsRiding"))))
     results.append(require("motor modification saves paint and three performance levels", all(x in game for x in ("ChangeBikePaint()", "UpgradeBike()", "bikeUpgradeLevel>=3", 'PlayerPrefs.SetInt("diva_bike_paint"', 'PlayerPrefs.SetInt("diva_bike_upgrade"')) and all(x in world for x in ("motorbikePaint", "motorbikeUpgrade", "Painted fuel tank", "Performance exhaust tip"))))
     results.append(require("passerby money request cooldown persists per NPC", all(x in game for x in ('"YOLDAN GEÇENE PARA SOR"', 'PlayerPrefs.SetString("diva_npc_ask_ticks_"', 'TimeSpan.FromMinutes(1).Ticks', "void AskForMoney()", "money+=tip"))))
-    results.append(require("rigged NPCs have distinct headwear and accessory variants", all(x in rig for x in ("ApplyStyle(int variant, Color accent)", "Diva style accessory", "variant % 7")) and all(x in game for x in ("DivaRiggedCharacter.Attach(root,shell,shirts[i]", "i+1", "DivaRiggedCharacter.Attach(root,shell,shirt,ShopAccent(index),index+1)"))))
+    results.append(require("all residents, rivals and shopkeepers use human models with walk animation", all(x in game for x in ("DivaHumanoidAnimator anim=root.gameObject.AddComponent<DivaHumanoidAnimator>()", "anim.Configure(torso,hips,la,ra,ll,rl)", "anim.SetMotion(walking,false,false)", "DivaHumanoidAnimator anim=shopkeeperVisual.AddComponent<DivaHumanoidAnimator>()", "Shopkeeper head")) and all(x in humanoid for x in ("Configure(", "Quaternion.Euler(stride", "running ? 39f : 27f"))))
     results.append(require("streetlight has a harmless cartoon spring-wobble effect", all(x in world for x in ('root.AddComponent<DivaWobblePole>()', 'void Lamp(Vector3 p)')) and all(x in pole for x in ("public void Bump(Vector3 direction)", "IEnumerator Wobble", "Mathf.Sin(t * Mathf.PI * 5f)", "uprightRotation"))))
     try:
         ast.parse(blender_generator)
