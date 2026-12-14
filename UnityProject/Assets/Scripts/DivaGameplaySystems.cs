@@ -252,7 +252,7 @@ public class DivaGameplaySystems : MonoBehaviour
         for(int y=0;y<size;y++)for(int x=0;x<size;x++){
             float dx=x-63.5f,dy=y-63.5f;Color color=dx*dx+dy*dy<=60f*60f?grass:Color.clear;
             if(color.a>0){
-                bool roadBand=Mathf.Abs(x-31)<3||Mathf.Abs(x-97)<3||Mathf.Abs(y-24)<3||Mathf.Abs(y-104)<3||Mathf.Abs(y-17)<3||Mathf.Abs(y-111)<3;
+                bool roadBand=Mathf.Abs(x-31)<3||Mathf.Abs(x-97)<3||Mathf.Abs(y-24)<3||Mathf.Abs(y-104)<3||Mathf.Abs(y-17)<3||Mathf.Abs(y-113)<3;
                 bool centerRoad=Mathf.Abs(x-63.5f)<3||Mathf.Abs(y-63.5f)<3;
                 if(roadBand||centerRoad)color=road;
                 else if(Mathf.Abs(x-63.5f)<25&&Mathf.Abs(y-63.5f)<34)color=plaza;
