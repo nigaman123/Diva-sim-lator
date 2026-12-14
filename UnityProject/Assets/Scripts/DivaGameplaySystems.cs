@@ -7,7 +7,7 @@ using UnityEngine.EventSystems;
 // Lightweight mobile gameplay layer: shops, NPC dialogue, repeatable jobs and wallet.
 public class DivaGameplaySystems : MonoBehaviour
 {
-    class Person { public Transform root; public string name; public int index; public Vector3 home; public float phase; public Transform[] legs; public Quaternion[] legRest; public Transform leftAntenna,rightAntenna; public Vector3[] patrolPoints; public int patrolIndex; public float moveSpeed; public bool rival; public int rivalLevel; public bool defeated; public long lastAskedUtcTicks; public DivaRiggedCharacter rigged; public bool knockedDown; public float knockedUntil; public Quaternion uprightRotation; }
+    class Person { public Transform root; public string name; public int index; public Vector3 home; public float phase; public Transform[] legs; public Quaternion[] legRest; public Transform leftAntenna,rightAntenna; public DivaHumanoidAnimator animator; public Vector3[] patrolPoints; public int patrolIndex; public float moveSpeed; public bool rival; public int rivalLevel; public bool defeated; public long lastAskedUtcTicks; public DivaRiggedCharacter rigged; public bool knockedDown; public float knockedUntil; public Quaternion uprightRotation; }
     Person[] people;
     System.Collections.Generic.Dictionary<Color,Material> materialCache=new System.Collections.Generic.Dictionary<Color,Material>();
     Transform player;
@@ -95,107 +95,43 @@ public class DivaGameplaySystems : MonoBehaviour
         Vector3 delta=b-a;var rod=Part(parent,n,PrimitiveType.Cylinder,(a+b)*.5f,new Vector3(radius,delta.magnitude*.5f,radius),color);
         rod.transform.localRotation=Quaternion.FromToRotation(Vector3.up,delta.normalized);return rod.transform;
     }
-    void BuildPeople()
-    {
-        Vector3[] spots={
-            new Vector3(-14,0,-18),new Vector3(14,0,-4),new Vector3(-14,0,19),new Vector3(14,0,26),new Vector3(0,0,-25),
-            new Vector3(-6,0,-4),new Vector3(6,0,17),new Vector3(0,0,-31),
-            new Vector3(-10,0,29),new Vector3(10,0,-29),new Vector3(-4,0,-28),new Vector3(4,0,29),
-            new Vector3(-8,0,7),new Vector3(9,0,5),new Vector3(0,0,28)
-        };
-        Color[] shells={
-            new Color(.48f,.17f,.07f),new Color(.22f,.09f,.045f),new Color(.62f,.28f,.08f),new Color(.35f,.12f,.09f),
-            new Color(.72f,.34f,.08f),new Color(.34f,.22f,.12f),new Color(.18f,.27f,.36f),new Color(.57f,.25f,.04f),
-            new Color(.56f,.08f,.22f),new Color(.22f,.18f,.12f),new Color(.32f,.035f,.025f),
-            new Color(.42f,.18f,.34f),new Color(.68f,.4f,.18f),new Color(.18f,.34f,.28f),new Color(.7f,.23f,.16f)
-        };
-        Color[] shirts={
-            new Color(.96f,.95f,.9f),new Color(.25f,.7f,.32f),new Color(.68f,.7f,.74f),new Color(.95f,.34f,.62f),
-            new Color(.95f,.64f,.18f),new Color(.18f,.62f,.78f),new Color(.9f,.8f,.2f),new Color(.32f,.76f,.56f),
-            new Color(.9f,.3f,.62f),new Color(.85f,.72f,.35f),new Color(.82f,.12f,.12f),
-            new Color(.44f,.68f,.82f),new Color(.66f,.42f,.76f),new Color(.36f,.74f,.61f),new Color(.92f,.48f,.24f)
-        };
+    void BuildPeople(){
+        Vector3[] spots={new Vector3(-14,0,-18),new Vector3(14,0,-4),new Vector3(-14,0,19),new Vector3(14,0,26),new Vector3(0,0,-25),new Vector3(-6,0,-4),new Vector3(6,0,17),new Vector3(0,0,-31),new Vector3(-10,0,29),new Vector3(10,0,-29),new Vector3(-4,0,-28),new Vector3(4,0,29),new Vector3(-8,0,7),new Vector3(9,0,5),new Vector3(0,0,28)};
+        Color[] tops={new Color(.94f,.91f,.82f),new Color(.16f,.39f,.68f),new Color(.12f,.48f,.32f),new Color(.72f,.18f,.31f),new Color(.91f,.53f,.12f),new Color(.15f,.58f,.75f),new Color(.43f,.28f,.68f),new Color(.29f,.63f,.47f),new Color(.8f,.24f,.44f),new Color(.22f,.25f,.34f),new Color(.68f,.13f,.12f),new Color(.4f,.64f,.78f),new Color(.62f,.38f,.72f),new Color(.15f,.43f,.34f),new Color(.86f,.39f,.16f)};
+        Color[] hairs={new Color(.12f,.07f,.045f),new Color(.24f,.12f,.06f),new Color(.07f,.065f,.06f),new Color(.34f,.12f,.08f),new Color(.18f,.12f,.08f),new Color(.08f,.06f,.05f),new Color(.28f,.16f,.1f),new Color(.12f,.1f,.08f),new Color(.46f,.2f,.08f),new Color(.08f,.07f,.06f),new Color(.22f,.045f,.035f),new Color(.16f,.1f,.08f),new Color(.34f,.16f,.12f),new Color(.1f,.08f,.06f),new Color(.3f,.11f,.06f)};
+        Color[] skins={new Color(.82f,.59f,.43f),new Color(.62f,.39f,.27f),new Color(.9f,.69f,.52f),new Color(.72f,.48f,.34f),new Color(.54f,.34f,.25f),new Color(.86f,.62f,.46f),new Color(.66f,.43f,.32f),new Color(.92f,.72f,.56f),new Color(.76f,.49f,.35f),new Color(.58f,.37f,.27f),new Color(.84f,.58f,.42f),new Color(.7f,.45f,.32f),new Color(.9f,.67f,.5f),new Color(.61f,.4f,.29f),new Color(.8f,.54f,.39f)};
+        Color trouser=new Color(.09f,.11f,.15f),shoe=new Color(.055f,.05f,.045f),white=new Color(.96f,.94f,.88f),gold=new Color(.83f,.62f,.25f);
         people=new Person[spots.Length];
         for(int i=0;i<spots.Length;i++){
-            bool isRival=i>=NeighbourCount;var root=new GameObject((isRival?"Rival roach ":"Neighbour roach ")+names[i]).transform;root.position=spots[i];
-            Color shell=shells[i],under=Color.Lerp(shell,new Color(.08f,.035f,.02f),.45f),legColor=new Color(.12f,.055f,.03f);
-            Part(root,"Roach abdomen",PrimitiveType.Sphere,new Vector3(0,.68f,-.22f),new Vector3(.68f,.48f,1.02f),shell);
-            Part(root,"Roach thorax",PrimitiveType.Sphere,new Vector3(0,.81f,.22f),new Vector3(.57f,.34f,.58f),under);
-            Part(root,"Roach head",PrimitiveType.Sphere,new Vector3(0,.91f,.62f),new Vector3(.43f,.38f,.42f),shell);
-            Part(root,"Roach wing left",PrimitiveType.Sphere,new Vector3(-.16f,.79f,-.18f),new Vector3(.34f,.14f,.82f),Color.Lerp(shell,Color.white,.12f));
-            Part(root,"Roach wing right",PrimitiveType.Sphere,new Vector3(.16f,.79f,-.18f),new Vector3(.34f,.14f,.82f),Color.Lerp(shell,Color.white,.12f));
-            Part(root,"Roach neck shield",PrimitiveType.Sphere,new Vector3(0,1.05f,.36f),new Vector3(.59f,.14f,.38f),Color.Lerp(shell,Color.yellow,.2f));
-            Part(root,"Rear abdomen segment",PrimitiveType.Sphere,new Vector3(0,.61f,-.69f),new Vector3(.6f,.16f,.22f),Color.Lerp(shell,Color.black,.22f));
-            Part(root,"Shell highlight",PrimitiveType.Sphere,new Vector3(0,.78f,-.31f),new Vector3(.48f,.055f,.55f),Color.Lerp(shell,Color.white,.22f));
-            Part(root,"Viral sleeveless shirt",PrimitiveType.Capsule,new Vector3(0,.86f,.43f),new Vector3(.47f,.34f,.22f),shirts[i]);
-            Part(root,"Shirt shoulder strap L",PrimitiveType.Cube,new Vector3(-.17f,1.08f,.48f),new Vector3(.09f,.2f,.1f),shirts[i]);
-            Part(root,"Shirt shoulder strap R",PrimitiveType.Cube,new Vector3(.17f,1.08f,.48f),new Vector3(.09f,.2f,.1f),shirts[i]);
-            Part(root,"Shirt back panel",PrimitiveType.Capsule,new Vector3(0,.86f,-.82f),new Vector3(.47f,.34f,.2f),shirts[i]);
-            Part(root,"Shirt back strap L",PrimitiveType.Cube,new Vector3(-.17f,1.08f,-.76f),new Vector3(.09f,.2f,.1f),shirts[i]);
-            Part(root,"Shirt back strap R",PrimitiveType.Cube,new Vector3(.17f,1.08f,-.76f),new Vector3(.09f,.2f,.1f),shirts[i]);
-            for(int side=-1;side<=1;side+=2){
-                Part(root,"Big white eye",PrimitiveType.Sphere,new Vector3(side*.19f,1.0f,.79f),new Vector3(.19f,.21f,.13f),Color.white);
-                Part(root,"Eye pupil",PrimitiveType.Sphere,new Vector3(side*.21f,1.0f,.9f),new Vector3(.08f,.11f,.06f),new Color(.025f,.02f,.025f));
-                Part(root,"Eye glint",PrimitiveType.Sphere,new Vector3(side*.23f,1.05f,.95f),new Vector3(.035f,.04f,.025f),Color.white);
-            }
-            var leftAnt=Part(root,"Long antenna left",PrimitiveType.Capsule,new Vector3(-.12f,1.2f,.84f),new Vector3(.03f,.58f,.03f),legColor).transform;
-            leftAnt.localRotation=Quaternion.Euler(-36,0,-22);
-            var rightAnt=Part(root,"Long antenna right",PrimitiveType.Capsule,new Vector3(.12f,1.2f,.84f),new Vector3(.03f,.58f,.03f),legColor).transform;
-            rightAnt.localRotation=Quaternion.Euler(-36,0,22);
-            Transform[] legs=new Transform[6];int legIndex=0;
-            for(int side=-1;side<=1;side+=2)for(int pair=0;pair<3;pair++){
-                var pivot=new GameObject("Roach limb pivot "+legIndex).transform;pivot.SetParent(root,false);
-                Vector3 elbow,foot;
-                if(pair==0){
-                    pivot.localPosition=new Vector3(side*.27f,.78f,.28f);
-                    if(side>0){elbow=new Vector3(.16f,-.02f,.08f);foot=new Vector3(.24f,0,.14f);}
-                    else{elbow=new Vector3(-.28f,-.02f,.28f);foot=new Vector3(-.4f,.06f,.55f);}
-                }else{
-                    pivot.localPosition=new Vector3(side*.25f,.65f,.2f-(pair-1)*.42f);
-                    elbow=new Vector3(side*.3f,-.12f,(pair-1)*.08f);
-                    foot=new Vector3(side*.53f,-.45f,(pair-1)*.18f);
-                }
-                Rod(pivot,"Limb upper "+legIndex,Vector3.zero,elbow,.06f,legColor);
-                Part(pivot,"Limb joint "+legIndex,PrimitiveType.Sphere,elbow,new Vector3(.11f,.11f,.11f),Color.Lerp(shell,Color.white,.2f));
-                Rod(pivot,"Limb lower "+legIndex,elbow,foot,.045f,legColor);
-                Part(pivot,"Limb claw "+legIndex,PrimitiveType.Sphere,foot,new Vector3(.09f,.08f,.12f),legColor);
-                if(pair==0 && side>0){
-                    Vector3 radioCenter=foot+new Vector3(0,.12f,0);
-                    Part(pivot,"Handheld radio",PrimitiveType.Cube,radioCenter,new Vector3(.16f,.29f,.12f),new Color(.07f,.075f,.085f));
-                    Part(pivot,"Radio display",PrimitiveType.Cube,radioCenter+new Vector3(0,.08f,-.066f),new Vector3(.085f,.06f,.012f),new Color(.15f,.58f,.38f));
-                    Part(pivot,"Radio push button",PrimitiveType.Sphere,radioCenter+new Vector3(0,-.09f,-.07f),new Vector3(.05f,.05f,.03f),new Color(.85f,.12f,.18f));
-                    Rod(pivot,"Radio aerial",radioCenter+new Vector3(.035f,.14f,0),radioCenter+new Vector3(.055f,.32f,0),.012f,legColor);
-                }
-                legs[legIndex++]=pivot;
-            }
-            // Every neighbour has a distinct little fashion detail; rivals have crowns or luxury ornaments.
-            if(i==0)Part(root,"Nermin pearl",PrimitiveType.Sphere,new Vector3(0,1.19f,.66f),new Vector3(.14f,.1f,.14f),Color.white);
-            else if(i==1)Part(root,"Fistik green bow",PrimitiveType.Sphere,new Vector3(0,1.19f,.67f),new Vector3(.24f,.11f,.12f),new Color(.2f,.8f,.18f));
-            else if(i==2)Part(root,"Ceviz glasses",PrimitiveType.Cube,new Vector3(0,1.0f,.88f),new Vector3(.42f,.09f,.08f),new Color(.05f,.05f,.06f));
-            else if(i==3)Part(root,"Boncuk star",PrimitiveType.Sphere,new Vector3(.25f,.86f,.38f),new Vector3(.16f,.16f,.1f),Color.yellow);
-            else if(i==4)Part(root,"Karamel flower",PrimitiveType.Sphere,new Vector3(0,1.22f,.64f),new Vector3(.17f,.17f,.12f),new Color(1f,.35f,.55f));
-            else if(i<NeighbourCount){
-                Color accessory=shirts[i];
-                Part(root,"Neighbour style pin",PrimitiveType.Sphere,new Vector3(.24f,.91f,.45f),new Vector3(.13f,.13f,.08f),Color.Lerp(accessory,Color.white,.35f));
-            }
-            else {
-                Part(root,"Rival diva crown",PrimitiveType.Cylinder,new Vector3(0,1.25f,.62f),new Vector3(.25f,.055f,.25f),new Color(1f,.68f,.08f));
-                for(int jewel=-1;jewel<=1;jewel++)Part(root,"Rival crown jewel",PrimitiveType.Sphere,new Vector3(jewel*.13f,1.36f,.62f),new Vector3(.075f,.14f,.075f),new Color(1f,.22f,.5f));
-                Part(root,"Rival chest jewel",PrimitiveType.Sphere,new Vector3(0,.96f,.53f),new Vector3(.1f,.1f,.07f),new Color(1f,.22f,.5f));
-            }
-            DivaRiggedCharacter rigged=DivaRiggedCharacter.Attach(root,shell,shirts[i],isRival?new Color(1f,.68f,.08f):new Color(.9f,.3f,.62f),i+1);
-            Quaternion[] legRest=new Quaternion[legs.Length];for(int leg=0;leg<legs.Length;leg++)legRest[leg]=legs[leg].localRotation;
-            Vector3[] patrol={
-                spots[i]+new Vector3(2.45f,0,-.25f),
-                spots[i]+new Vector3(2.15f,0,2.25f),
-                spots[i]+new Vector3(-.3f,0,3.15f),
-                spots[i]+new Vector3(-2.45f,0,1.85f),
-                spots[i]+new Vector3(-2.1f,0,-.75f),
-                spots[i]
-            };
-            int rivalLevel=isRival?i-(NeighbourCount-1):0;
-            long lastAskedTicks=0L;long.TryParse(PlayerPrefs.GetString("diva_npc_ask_ticks_"+i,"0"),out lastAskedTicks);
-            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,legs=legs,legRest=legRest,leftAntenna=leftAnt,rightAntenna=rightAnt,patrolPoints=patrol,patrolIndex=0,moveSpeed=1.05f+(i%4)*.13f,rival=isRival,rivalLevel=rivalLevel,defeated=isRival&&rivalLevel<=defeatedRivals,rigged=rigged,uprightRotation=root.rotation,lastAskedUtcTicks=lastAskedTicks};
+            bool rival=i>=NeighbourCount;Transform root=new GameObject((rival?"Diva rival ":"Neighbour ")+names[i]).transform;root.position=spots[i];
+            Color top=tops[i],skin=skins[i],hair=hairs[i];
+            Transform torso=new GameObject("NPC torso pivot").transform;torso.SetParent(root,false);torso.localPosition=new Vector3(0,1.02f,0);
+            Part(torso,"Tailored jacket",PrimitiveType.Capsule,new Vector3(0,.08f,0),new Vector3(.32f,.43f,.22f),top);
+            Part(torso,"Jacket lapel",PrimitiveType.Cube,new Vector3(0,.34f,.105f),new Vector3(.22f,.13f,.035f),white);
+            Part(torso,"Jacket buttons",PrimitiveType.Sphere,new Vector3(0,.1f,.116f),new Vector3(.025f,.16f,.018f),gold);
+            Part(torso,"Neck",PrimitiveType.Cylinder,new Vector3(0,.43f,0),new Vector3(.085f,.11f,.085f),skin);
+            Part(torso,"Human face",PrimitiveType.Sphere,new Vector3(0,.68f,.012f),new Vector3(.285f,.34f,.27f),skin);
+            Part(torso,"Hair cap",PrimitiveType.Sphere,new Vector3(0,.81f,-.018f),new Vector3(.3f,.2f,.285f),hair);
+            Part(torso,"Hair back",PrimitiveType.Sphere,new Vector3(0,.61f,-.105f),new Vector3(.29f,.28f,.17f),hair);
+            for(int side=-1;side<=1;side+=2){Part(torso,"Side hair",PrimitiveType.Sphere,new Vector3(side*.135f,.68f,.025f),new Vector3(.08f,.2f,.13f),hair);Part(torso,"Ear",PrimitiveType.Sphere,new Vector3(side*.145f,.66f,.01f),new Vector3(.055f,.085f,.06f),skin);Part(torso,"Eye",PrimitiveType.Sphere,new Vector3(side*.067f,.69f,.13f),new Vector3(.027f,.037f,.018f),new Color(.025f,.02f,.018f));Part(torso,"Eyebrow",PrimitiveType.Cube,new Vector3(side*.068f,.745f,.13f),new Vector3(.065f,.014f,.018f),hair);}
+            Part(torso,"Nose",PrimitiveType.Sphere,new Vector3(0,.625f,.15f),new Vector3(.035f,.055f,.04f),skin);
+            Transform hips=new GameObject("NPC hips pivot").transform;hips.SetParent(root,false);hips.localPosition=new Vector3(0,.78f,0);
+            Part(hips,"Trousers",PrimitiveType.Capsule,new Vector3(0,-.12f,0),new Vector3(.3f,.28f,.2f),trouser);
+            Transform la=new GameObject("NPC left arm pivot").transform;la.SetParent(torso,false);la.localPosition=new Vector3(-.22f,.31f,0);
+            Transform ra=new GameObject("NPC right arm pivot").transform;ra.SetParent(torso,false);ra.localPosition=new Vector3(.22f,.31f,0);
+            foreach(Transform arm in new Transform[]{la,ra}){Part(arm,"Sleeve",PrimitiveType.Capsule,new Vector3(0,-.19f,0),new Vector3(.095f,.23f,.1f),top);Part(arm,"Forearm",PrimitiveType.Capsule,new Vector3(0,-.43f,.012f),new Vector3(.075f,.2f,.08f),top);Part(arm,"Hand",PrimitiveType.Sphere,new Vector3(0,-.59f,.02f),new Vector3(.075f,.09f,.07f),skin);Part(arm,"Cuff",PrimitiveType.Cylinder,new Vector3(0,-.39f,.01f),new Vector3(.078f,.035f,.078f),gold);}
+            Transform ll=new GameObject("NPC left leg pivot").transform;ll.SetParent(hips,false);ll.localPosition=new Vector3(-.13f,-.02f,0);
+            Transform rl=new GameObject("NPC right leg pivot").transform;rl.SetParent(hips,false);rl.localPosition=new Vector3(.13f,-.02f,0);
+            foreach(Transform leg in new Transform[]{ll,rl}){Part(leg,"Trouser leg",PrimitiveType.Capsule,new Vector3(0,-.22f,0),new Vector3(.12f,.27f,.13f),trouser);Part(leg,"Lower leg",PrimitiveType.Capsule,new Vector3(0,-.49f,.01f),new Vector3(.09f,.23f,.1f),trouser);Part(leg,"Sneaker",PrimitiveType.Capsule,new Vector3(0,-.69f,.07f),new Vector3(.13f,.09f,.2f),shoe);Part(leg,"Sneaker sole",PrimitiveType.Cube,new Vector3(0,-.76f,.08f),new Vector3(.25f,.035f,.34f),white);}
+            Part(root,"Backpack",PrimitiveType.Cube,new Vector3(0,1.15f,-.17f),new Vector3(.34f,.4f,.13f),trouser);
+            if(rival){Part(torso,"Diva sash",PrimitiveType.Cube,new Vector3(0,.12f,.125f),new Vector3(.38f,.09f,.025f),gold);Part(torso,"Diva necklace",PrimitiveType.Sphere,new Vector3(0,.37f,.13f),new Vector3(.08f,.08f,.04f),gold);Part(torso,"Hair jewel",PrimitiveType.Sphere,new Vector3(0,.91f,.02f),new Vector3(.075f,.08f,.05f),new Color(1f,.22f,.48f));}
+            else if(i%3==0)Part(torso,"Neighbour scarf",PrimitiveType.Cube,new Vector3(0,.34f,.13f),new Vector3(.27f,.07f,.035f),white);
+            else if(i%3==1)Part(torso,"Neighbour badge",PrimitiveType.Sphere,new Vector3(.18f,.17f,.1f),new Vector3(.075f,.075f,.035f),gold);
+            else Part(torso,"Neighbour pocket",PrimitiveType.Cube,new Vector3(-.12f,.04f,.12f),new Vector3(.09f,.1f,.025f),white);
+            DivaHumanoidAnimator anim=root.gameObject.AddComponent<DivaHumanoidAnimator>();anim.Configure(torso,hips,la,ra,ll,rl);
+            Vector3[] patrol={spots[i]+new Vector3(2.45f,0,-.25f),spots[i]+new Vector3(2.15f,0,2.25f),spots[i]+new Vector3(-.3f,0,3.15f),spots[i]+new Vector3(-2.45f,0,1.85f),spots[i]+new Vector3(-2.1f,0,-.75f),spots[i]};
+            int level=rival?i-(NeighbourCount-1):0;long ticks=0L;long.TryParse(PlayerPrefs.GetString("diva_npc_ask_ticks_"+i,"0"),out ticks);
+            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,patrolPoints=patrol,patrolIndex=0,moveSpeed=1.05f+(i%4)*.13f,rival=rival,rivalLevel=level,defeated=rival&&level<=defeatedRivals,animator=anim,uprightRotation=root.rotation,lastAskedUtcTicks=ticks};
         }
     }
     void BuildHud()
@@ -1070,15 +1006,7 @@ public class DivaGameplaySystems : MonoBehaviour
                         walking=true;
                     }
                 }
-                if(p.legs!=null)for(int leg=0;leg<p.legs.Length;leg++)if(p.legs[leg]){
-                    float phase=(leg==0||leg==2||leg==4)?0f:Mathf.PI;
-                    Quaternion rest=p.legRest!=null&&leg<p.legRest.Length?p.legRest[leg]:Quaternion.identity;
-                    float legSwing=walking?Mathf.Sin(Time.time*9f+p.phase+phase)*22f:Mathf.Sin(wave*1.8f+phase)*2f;
-                    p.legs[leg].localRotation=rest*Quaternion.Euler(0,0,legSwing);
-                }
-                if(p.leftAntenna)p.leftAntenna.localRotation=Quaternion.Euler(-32+Mathf.Sin(wave)*4f,0,-20+Mathf.Sin(wave*.8f)*4f);
-                if(p.rightAntenna)p.rightAntenna.localRotation=Quaternion.Euler(-32+Mathf.Sin(wave+1f)*4f,0,20+Mathf.Sin(wave*.8f+1f)*4f);
-                if(p.rigged!=null)p.rigged.SetLocomotion(walking,false,false);
+                if(p.animator!=null)p.animator.SetMotion(walking,false,false);
             }
         }
         if(!initialized)TryInitialize();
