@@ -12,7 +12,7 @@ This is the mobile Unity edition. The original Godot project at the repository r
 - Wallet, fame, inventory, story/rival progression, 300 TL loan with 330 TL repayment, and local PlayerPrefs persistence.
 - A separate Diva home with a furnished bedroom and bed. Full sleep advances eight in-game hours and restores energy; short rest advances two hours and restores up to 35 energy. Walking drains energy; low energy reduces movement speed.
 - Persistent game day/time, minimap and player marker, district labels, day/night lighting and a selectable destination marker.
-- Original stylized mobile motorbike: approach and press **ETKİLEŞİM** to mount; use the joystick to ride; press ETKİLEŞİM to dismount. Camera framing and a km/h HUD adapt while riding.
+- Original stylized mobile motorbike: approach and press **ETKİLEŞİM** to mount; hold the on-screen **GAZ** pedal to move, steer with the joystick, hold **FREN** to stop, and press ETKİLEŞİM to dismount. Camera framing and a km/h HUD adapt while riding.
 - Main menu, settings, neighbourhood map, notebook, debt screen and a ten-contestant diva stage.
 
 ## Project setup
@@ -33,4 +33,5 @@ This is the mobile Unity edition. The original Godot project at the repository r
 - Current characters, buildings, vehicle and props are procedural stylized models. They are not finished professional imported/rigged models or hand-authored animation clips. Visual quality, collisions, touch ergonomics and device performance still require Unity/device testing.
 - The motorbike currently uses the existing joystick for steering/movement; separate gas and brake pedals, vehicle collision/fall handling and full traffic AI are not implemented.
 - The repository-root **Build Android APK** workflow builds the separate Godot project, not UnityProject. Do not treat its green status as a Unity APK.
+- A separate manual workflow `.github/workflows/unity-android.yml` now targets `UnityProject/` with Unity 6. Run **Build Unity Android APK** after adding the repository Actions secrets `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD`. Its APK is uploaded as a workflow artifact if the licensed build succeeds.
 - This project uses original assets and designs inspired by broad neighbourhood-simulation ideas; it does not copy another game's protected characters, map, logo, models or UI.
