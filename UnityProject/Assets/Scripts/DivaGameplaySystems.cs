@@ -217,7 +217,7 @@ public class DivaGameplaySystems : MonoBehaviour
         }
         texture.Apply(false,true);
         GameObject map=new GameObject("Round neighbourhood minimap",typeof(Image));map.transform.SetParent(parent,false);
-        RectTransform mapRect=map.GetComponent<RectTransform>();mapRect.anchorMin=mapRect.anchorMax=new Vector2(0,1);mapRect.pivot=new Vector2(.5f,.5f);mapRect.anchoredPosition=new Vector2(96,-230);mapRect.sizeDelta=new Vector2(132,132);
+        RectTransform mapRect=map.GetComponent<RectTransform>();mapRect.anchorMin=mapRect.anchorMax=new Vector2(0,1);mapRect.pivot=new Vector2(.5f,.5f);mapRect.anchoredPosition=new Vector2(96,-240);mapRect.sizeDelta=new Vector2(132,132);
         Image mapImage=map.GetComponent<Image>();mapImage.sprite=Sprite.Create(texture,new Rect(0,0,size,size),new Vector2(.5f,.5f),100);mapImage.color=Color.white;mapImage.raycastTarget=false;
         Text arrow=Label(map.transform,"▲",new Vector2(.5f,.5f),Vector2.zero,new Vector2(30,30),23,TextAnchor.MiddleCenter);arrow.color=new Color(1f,.94f,.62f);minimapPlayerMarker=arrow.rectTransform;
     }
@@ -269,7 +269,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();if(worldBootstrap!=null)worldBootstrap.SetFootstepsEnabled(footstepsEnabled);OpenSettings();
     }
     void OpenNeighborhood(){
-        OpenPanel("MAHALLE","Küçük meydan, dükkânlar, park, çeşme ve mahalle sakinleri seni bekliyor. Her dükkânda sahibiyle konuşabilir, iş sorabilir ve yakınlığını artırabilirsin.\n\nAçık dükkân sayısı: 10");
+        OpenPanel("MAHALLE","Küçük meydan, dükkânlar, park, çeşme ve mahalle sakinleri seni bekliyor. Her dükkânda sahibiyle konuşabilir ve iş sorabilirsin.\n\nAçık dükkân sayısı: 10\nDİVA EVİ kuzey caddesinde. Yatağa yaklaşarak uyu veya kısa dinlen. Parktaki pembe motosiklete yaklaş ve ETKİLEŞİM düğmesine basarak bin.");
         Button(panel.transform,"MAHALLE HARİTASI",new Vector2(.5f,0),new Vector2(0,98),new Vector2(300,54),OpenMap);
     }
     void OpenNotebook(){
