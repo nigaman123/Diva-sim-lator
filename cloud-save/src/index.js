@@ -24,7 +24,9 @@ export default {
       try {
         const parsed = JSON.parse(value);
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return reply({ error: "corrupt_saved_record" }, 500, headers);
-        return reply({ ...emptySave(), ...parsed, found: true }, 200, headers);
+        const record = { ...emptySave(), ...parsed, found: true };
+        if (!validRecord(record)) return reply({ error: "corrupt_saved_record" }, 500, headers);
+        return reply(record, 200, headers);
       } catch {
         return reply({ error: "corrupt_saved_record" }, 500, headers);
       }
@@ -52,14 +54,15 @@ export default {
       const waterCount = integerInRange(data.waterCount ?? 0, 0, 999999);
       const snackCount = integerInRange(data.snackCount ?? 0, 0, 999999);
       const bagCount = integerInRange(data.bagCount ?? 0, 0, 999999);
+      const shopAffinity = normalizeAffinity(data.shopAffinity ?? []);
       const revision = integerInRange(data.revision ?? 0, 0, 2147483647);
 
       const values = [money, inventory, fame, storyChapter, defeatedRivals, waterCount, snackCount, bagCount, revision];
-      if (values.some(value => value === null)) return reply({ error: "invalid_values" }, 400, headers);
+      if (values.some(value => value === null) || shopAffinity === null) return reply({ error: "invalid_values" }, 400, headers);
 
       const record = {
         found: true, money, inventory, fame, storyChapter, defeatedRivals,
-        waterCount, snackCount, bagCount, revision,
+        waterCount, snackCount, bagCount, shopAffinity, revision,
         updatedAt: new Date().toISOString()
       };
       await env.DIVA_SAVE.put(id, JSON.stringify(record));
@@ -76,10 +79,31 @@ function integerInRange(value, min, max) {
   return number;
 }
 
+function normalizeAffinity(value) {
+  if (!Array.isArray(value) || value.length !== 10) return null;
+  if (value.some(item => typeof item !== "number" || !Number.isSafeInteger(item) || item < 0 || item > 100)) return null;
+  return value.slice();
+}
+
+function validRecord(record) {
+  const ranges = [
+    ["money", 0, 999999999], ["inventory", 0, 999999],
+    ["fame", 0, 99999999], ["storyChapter", 0, 6],
+    ["defeatedRivals", 0, 3], ["waterCount", 0, 999999],
+    ["snackCount", 0, 999999], ["bagCount", 0, 999999],
+    ["revision", 0, 2147483647]
+  ];
+  for (const [key, min, max] of ranges) {
+    if (!Number.isSafeInteger(record[key]) || record[key] < min || record[key] > max) return false;
+  }
+  return normalizeAffinity(record.shopAffinity) !== null;
+}
+
 function emptySave() {
   return {
     found: false, money: 120, inventory: 0, fame: 0, storyChapter: 0,
-    defeatedRivals: 0, waterCount: 0, snackCount: 0, bagCount: 0, revision: 0
+    defeatedRivals: 0, waterCount: 0, snackCount: 0, bagCount: 0,
+    shopAffinity: Array(10).fill(0), revision: 0
   };
 }
 
