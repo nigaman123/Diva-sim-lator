@@ -45,6 +45,7 @@ public class DivaGameplaySystems : MonoBehaviour
         DivaCloudSave.SyncFromCloud(data => {
             if (data == null) return;
             money = Mathf.Max(0,data.money); inventory = Mathf.Max(0,data.inventory); fame=Mathf.Max(fame,data.fame); storyChapter=Mathf.Max(storyChapter,data.storyChapter); defeatedRivals=Mathf.Max(defeatedRivals,Mathf.Clamp(data.defeatedRivals,0,3));
+            if(people!=null)foreach(var person in people)if(person!=null&&person.rival)person.defeated=person.rivalLevel<=defeatedRivals;
             RefreshHud();
         });
     }
@@ -308,7 +309,7 @@ public class DivaGameplaySystems : MonoBehaviour
     void Buy(int cost,string item)
     {
         if(money<cost){Show("Yeterli paran yok!");return;}
-        money-=cost;inventory++;walletText.text="₺ "+money;DivaCloudSave.Save(money,inventory);Show(item+" satın alındı. Çantandaki eşya: "+inventory);
+        money-=cost;inventory++;SaveProgress();Show(item+" satın alındı. Çantandaki eşya: "+inventory);
     }
     void Update()
     {
