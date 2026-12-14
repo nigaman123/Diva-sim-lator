@@ -360,8 +360,8 @@ public class DivaWorldBootstrap : MonoBehaviour
     }
     void BuildPlayer(){
         GameObject root=new GameObject("Diva human player");root.transform.position=new Vector3(0,.12f,-9);player=root.transform;
-        controller=root.AddComponent<CharacterController>();controller.height=1.78f;controller.radius=.31f;
-        controller.center=new Vector3(0,.9f,0);controller.stepOffset=.25f;controller.skinWidth=.04f;controller.minMoveDistance=0;
+        controller=root.AddComponent<CharacterController>();controller.height=2.1f;controller.radius=.32f;
+        controller.center=new Vector3(0,1.05f,0);controller.stepOffset=.25f;controller.skinWidth=.04f;controller.minMoveDistance=0;
         Material skin=M(new Color(.72f,.48f,.32f),.24f);
         Material hair=M(new Color(.12f,.075f,.055f),.12f);
         Material shirt=M(new Color(.10f,.12f,.16f),.3f);
@@ -392,13 +392,13 @@ public class DivaWorldBootstrap : MonoBehaviour
             HumanPart(arm,"Hand",PrimitiveType.Sphere,new Vector3(0,-.66f,.025f),new Vector3(.095f,.11f,.09f),skin);
             HumanPart(arm,"Sleeve cuff",PrimitiveType.Cylinder,new Vector3(0,-.42f,.015f),new Vector3(.09f,.045f,.09f),metal);
         }
-        Transform leftLeg=HumanPivot(hips,"Left leg pivot",new Vector3(-.14f,-.22f,0));
-        Transform rightLeg=HumanPivot(hips,"Right leg pivot",new Vector3(.14f,-.22f,0));
+        Transform leftLeg=HumanPivot(hips,"Left leg pivot",new Vector3(-.14f,-.04f,0));
+        Transform rightLeg=HumanPivot(hips,"Right leg pivot",new Vector3(.14f,-.04f,0));
         foreach(Transform leg in new Transform[]{leftLeg,rightLeg}){
-            HumanPart(leg,"Trouser leg",PrimitiveType.Capsule,new Vector3(0,-.27f,0),new Vector3(.135f,.31f,.15f),trousers);
-            HumanPart(leg,"Lower trouser leg",PrimitiveType.Capsule,new Vector3(0,-.59f,.015f),new Vector3(.105f,.24f,.12f),trousers);
-            HumanPart(leg,"Sneaker",PrimitiveType.Capsule,new Vector3(0,-.78f,.09f),new Vector3(.14f,.105f,.23f),shoe);
-            HumanPart(leg,"Sneaker sole",PrimitiveType.Cube,new Vector3(0,-.86f,.1f),new Vector3(.27f,.045f,.39f),sole);
+            HumanPart(leg,"Trouser leg",PrimitiveType.Capsule,new Vector3(0,-.19f,0),new Vector3(.135f,.31f,.15f),trousers);
+            HumanPart(leg,"Lower trouser leg",PrimitiveType.Capsule,new Vector3(0,-.49f,.015f),new Vector3(.105f,.24f,.12f),trousers);
+            HumanPart(leg,"Sneaker",PrimitiveType.Capsule,new Vector3(0,-.70f,.09f),new Vector3(.14f,.105f,.23f),shoe);
+            HumanPart(leg,"Sneaker sole",PrimitiveType.Cube,new Vector3(0,-.79f,.1f),new Vector3(.27f,.045f,.39f),sole);
         }
         HumanPart(root.transform,"Small backpack",PrimitiveType.Cube,new Vector3(0,1.17f,-.2f),new Vector3(.38f,.48f,.16f),trousers);
         humanoidAnimator=root.AddComponent<DivaHumanoidAnimator>();
