@@ -88,3 +88,12 @@ Static source inspection is not a Unity compile. A green Godot workflow is not a
 - Worker tests were expanded for debt default, round-trip and range validation. GitHub Actions run after the debt schema/test update (commit cf81846d0597deb77c8e3969ecc3e0361cc32102) succeeded. This validates Worker code against a simulated KV store only.
 - Cloudflare deploy workflow now creates or reuses the KV namespace automatically and detects the account's workers.dev subdomain. It needs only the repository Actions secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, plus an enabled workers.dev subdomain. Live sync still requires someone with access to the Cloudflare account to add these secrets and manually run the workflow; no Cloudflare credentials were supplied here.
 - Static checks are not a Unity compile. No Unity Editor compile, Unity Cloud Build, Android device playtest, or live Cloudflare deployment has been completed.
+
+## 2026-12-14 final neighborhood polish pass
+- Corrected the physical storefront index mapping: left-side and right-side buildings now use different indices 0–4 and 5–9, so all ten signs, accent colours, owner names and in-game shop interactions correspond to ten unique stores. The accessory shop sign is aligned with the gameplay name.
+- Expanded the outdoor pedestrian population to eight regular residents plus the three staged diva rivals. Delivery-job target selection now covers all eight ordinary residents.
+- Reduced relationship growth again: first shop conversation gives no points; later conversations grant at most +1 every 10 minutes per shop, and completing a shop job grants +1. Values remain clamped to 0–100.
+- Added a circular neighborhood minimap with player direction, district labels (ÇARŞI / MEYDAN / MAHALLE), and an in-game day/time indicator. Added a day/night lighting and ambient/fog transition.
+- Added camera obstruction handling using a sphere cast so the follow camera shortens its distance rather than freely clipping through nearby geometry.
+- Shop product screen title now reflects the actual shop entered. Frame target is consistently 60 FPS across the two runtime systems.
+- Source-level checks were run before committing these edits. They are static checks only: Unity Editor compilation, an Android build, live device gameplay, camera behavior, and touch-layout validation remain unperformed in this environment.
