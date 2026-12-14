@@ -1,16 +1,18 @@
 #if UNITY_EDITOR
 using System;
 using UnityEditor;
-using UnityEngine;
 
-/// <summary>Imports the Blender-generated FBX as a Generic rig with named Legacy clips.</summary>
+/// <summary>Imports the Blender-generated FBX with a real skeleton and named Legacy animation clips.</summary>
 public sealed class DivaRiggedModelImporter : AssetPostprocessor
 {
+    bool IsDivaRiggedAsset()
+    {
+        return assetPath.EndsWith("/Resources/Characters/DivaRoach.fbx", StringComparison.OrdinalIgnoreCase);
+    }
+
     void OnPreprocessModel()
     {
-        if (!assetPath.EndsWith("/Resources/Characters/DivaRoach.fbx", StringComparison.OrdinalIgnoreCase))
-            return;
-
+        if (!IsDivaRiggedAsset()) return;
         ModelImporter importer = (ModelImporter)assetImporter;
         importer.importAnimation = true;
         importer.animationType = ModelImporterAnimationType.Legacy;
@@ -19,7 +21,13 @@ public sealed class DivaRiggedModelImporter : AssetPostprocessor
         importer.importLights = false;
         importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
         importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
+    }
 
+    // Unity 6 calls this before animation import; defaultClipAnimations supplies the FBX take ranges.
+    void OnPreprocessAnimation()
+    {
+        if (!IsDivaRiggedAsset()) return;
+        ModelImporter importer = (ModelImporter)assetImporter;
         ModelImporterClipAnimation[] clips = importer.defaultClipAnimations;
         for (int i = 0; i < clips.Length; i++)
         {
