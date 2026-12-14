@@ -144,6 +144,9 @@ def main():
     results.append(require("clothing shop includes exactly 5 tops, 5 pants, 5 shoes, 5 hats and 3 glasses", all(x in game for x in ('new[]{"Siyah parlak mont"', 'new[]{"Siyah bol pantolon"', 'new[]{"Siyah spor ayakkabı"', 'new[]{"Siyah kep"', 'new[]{"Siyah çerçeve gözlük"')) and all(x in game for x in ("KIYAFET DENE / SATIN AL", "BuyOrWearWardrobeItem()", "SaveWardrobeLook()", "keko_wardrobe_owned_"))))
     results.append(require("player wardrobe selections visibly update all pants, both shoes, hat and glasses", all(x in world for x in ("ApplyPlayerLook(int top,int pants,int shoes,int hat,int glasses)", "playerPantsRenderers", "playerShoesRenderers", "playerHatRenderer", "playerGlasses[i].SetActive"))))
     results.append(require("hunger and thirst drain over time, persist, and affect movement", all(x in game for x in ('PlayerPrefs.GetInt("keko_hunger",100)', 'PlayerPrefs.GetInt("keko_thirst",100)', 'PlayerPrefs.SetInt("keko_hunger",hunger)', 'PlayerPrefs.SetInt("keko_thirst",thirst)', "survivalDrainTimer>=45f", "hunger<=10||thirst<=10"))))
+    results.append(require("mechanic shop offers a checkpoint motorcycle race with sequential gates and time reward", all(x in game for x in ('"Tamirci"', '"Usta Rıza"', '"MOTOR YARIŞI"', "AcceptMotorRace()", "BeginMotorRace()", "UpdateMotorRace()", "FinishMotorRace()", "motorRacePoints", "motorRaceCheckpoint++", "seconds<75f?600:seconds<115f?400:250"))))
+    results.append(require("wheelie and tucked riding animate the player body as well as the motorcycle", "SetVehicleTrick(vehicleTuck,vehicleWheelie)" in world and all(x in humanoid for x in ("SetVehicleTrick(bool isTucked,bool isWheelie)", "tucked ? 48f", "wheelie ? -15f"))))
+
     results.append(require("food, bottled water and fountain hydration can restore needs", all(x in game for x in ("void DrinkWater()", "void EatSnack()", "void DrinkFromFountain()", "waterCount--", "snackCount--", "thirst+40", "hunger+35", "thirst+20"))))
 
 
