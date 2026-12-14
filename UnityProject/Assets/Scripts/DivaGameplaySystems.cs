@@ -21,7 +21,17 @@ public class DivaGameplaySystems : MonoBehaviour
     readonly string[] bikeNames={"Scooter","Enduro","Naked","Chopper","Sport"};
     readonly int[] bikePrices={10000,20000,32000,45000,60000};
     readonly string[] paintNames={"Kırmızı","Mavi","Sarı","Yeşil","Siyah","Beyaz"};
-    bool[] ownedBikes=new bool[5]; int selectedBikeType=-1,previewBikeType; int bikePaintIndex,bikeUpgradeLevel;
+    bool[] ownedBikes=new bool[5]; int selectedBikeType=-1,previewBikeType; int bikePaintIndex,bikeUpgradeLevel; 
+    int wardrobeCategory,wardrobeIndex,lookTop,lookPants,lookShoes,lookHat,lookGlasses;
+    bool[][] wardrobeOwned={new bool[5],new bool[5],new bool[5],new bool[5],new bool[3]};
+    readonly string[][] wardrobeNames={
+        new[]{"Siyah parlak mont","Kırmızı şişme mont","Mavi spor mont","Kahverengi deri mont","Gri kapüşonlu"},
+        new[]{"Siyah bol pantolon","Koyu kot pantolon","Kargo pantolon","Gri eşofman","Kahverengi pantolon"},
+        new[]{"Siyah spor ayakkabı","Beyaz sneaker","Kırmızı sneaker","Mavi sneaker","Kahverengi bot"},
+        new[]{"Siyah kep","Kırmızı kep","Lacivert kep","Gri bere","Kahverengi şapka"},
+        new[]{"Siyah çerçeve gözlük","Mavi spor gözlük","Altın çerçeve gözlük"}
+    };
+    readonly int[][] wardrobePrices={new[]{0,420,460,520,390},new[]{0,280,360,250,310},new[]{0,300,340,420,380},new[]{0,180,180,220,250},new[]{0,160,190}};
     bool insideShop, insideHome, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
     int energy=100; float energyDrainTimer; float nextHudRefresh; Vector3 homeReturnPosition; float nextNpcBumpCheck;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
@@ -66,7 +76,11 @@ public class DivaGameplaySystems : MonoBehaviour
         }
         previewBikeType=selectedBikeType>=0?selectedBikeType:0;
         bikePaintIndex=Mathf.Clamp(PlayerPrefs.GetInt("diva_bike_paint",0),0,5);
-        bikeUpgradeLevel=Mathf.Clamp(PlayerPrefs.GetInt("diva_bike_upgrade",0),0,3);
+        bikeUpgradeLevel=Mathf.Clamp(PlayerPrefs.GetInt("diva_bike_upgrade",0),0,3); 
+        int[] lookValues=new int[5];string[] lookKeys={"top","pants","shoes","hat","glasses"};
+        for(int c=0;c<5;c++){int count=wardrobeOwned[c].Length;for(int i=0;i<count;i++)wardrobeOwned[c][i]=PlayerPrefs.GetInt("keko_wardrobe_owned_"+c+"_"+i,i==0?1:0)==1;lookValues[c]=Mathf.Clamp(PlayerPrefs.GetInt("keko_look_"+lookKeys[c],0),0,count-1);}
+        lookTop=lookValues[0];lookPants=lookValues[1];lookShoes=lookValues[2];lookHat=lookValues[3];lookGlasses=lookValues[4];
+        if(worldBootstrap!=null)worldBootstrap.ApplyPlayerLook(lookTop,lookPants,lookShoes,lookHat,lookGlasses);
         if(worldBootstrap!=null)worldBootstrap.ConfigureGarageMotorbike(previewBikeType,bikePaintIndex,bikeUpgradeLevel,selectedBikeType>=0,true);
         footstepsEnabled=PlayerPrefs.GetInt("diva_footsteps_enabled",1)==1;
         if(worldBootstrap!=null)worldBootstrap.SetFootstepsEnabled(footstepsEnabled);
@@ -532,6 +546,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(insideShop){ExitShop();return;}
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
         if(worldBootstrap!=null&&worldBootstrap.IsRiding){worldBootstrap.DismountMotorbike(player);Show("Motordan indin. Yeniden binmek için motosiklete yaklaş.");return;}
+        if(worldBootstrap!=null&&worldBootstrap.IsNearPublicBench(player.position)){OpenBenchSleepMenu();return;}
         if(activeJob<0&&worldBootstrap!=null&&worldBootstrap.IsNearMotorbike(player.position)){
             if(worldBootstrap.MountMotorbike(player)){Show("MOTOSİKLETE BİNDİN! Joystick ile sür, ETKİLEŞİM ile in.");return;}
         }
@@ -584,7 +599,20 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(panel.transform,"8 SAAT UYU",new Vector2(.5f,0),new Vector2(-155,98),new Vector2(260,54),()=>StartSleep(8f,100));
         Button(panel.transform,"2 SAAT DİNLEN",new Vector2(.5f,0),new Vector2(155,98),new Vector2(260,54),()=>StartSleep(2f,Mathf.Min(100,energy+35)));
     }
-    void StartSleep(float hours,int targetEnergy){
+    void StartSleep(float hours,int targetEnergy){ 
+    void OpenBenchSleepMenu(){
+        OpenPanel("ÇEŞME YANI BANK","Bankta kısa süre dinlenebilir veya geceyi geçirebilirsin.\nEnerjin: "+energy+"/100");
+        Button(panel.transform,"2 SAAT DİNLEN",new Vector2(.5f,0),new Vector2(-145,98),new Vector2(250,54),()=>StartBenchSleep(2f,Mathf.Min(100,energy+35)));
+        Button(panel.transform,"8 SAAT UYU",new Vector2(.5f,0),new Vector2(145,98),new Vector2(250,54),()=>StartBenchSleep(8f,100));
+    }
+    IEnumerator BenchSleepRoutine(float hours,int targetEnergy){
+        SetControlsLocked(true);OpenPanel("BANKTA DİNLENİYORSUN","Çeşmenin sesi eşliğinde dinleniyorsun...");yield return new WaitForSecondsRealtime(1.1f);
+        if(worldBootstrap!=null)worldBootstrap.AdvanceWorldTimeHours(hours);
+        energy=Mathf.Clamp(targetEnergy,0,100);energyDrainTimer=0f;PlayerPrefs.SetInt("diva_energy",energy);PlayerPrefs.Save();RefreshHud();
+        OpenPanel("DİNLENME TAMAM","Saat "+worldBootstrap.CurrentHour.ToString("00")+":"+worldBootstrap.CurrentMinute.ToString("00")+". Enerjin: "+energy+"/100.");
+    }
+    void StartBenchSleep(float hours,int targetEnergy){if(worldBootstrap==null||!worldBootstrap.IsNearPublicBench(player.position)){Show("Uyumak için çeşmenin yanındaki banka yaklaş.");return;}StartCoroutine(BenchSleepRoutine(hours,targetEnergy));}
+
         if(!insideHome||worldBootstrap==null){Show("Uyumak için kendi evindeki yatağa git.");return;}
         StartCoroutine(SleepRoutine(hours,targetEnergy));
     }
@@ -910,13 +938,41 @@ public class DivaGameplaySystems : MonoBehaviour
             jobCleanupItems[i]=trash;
         }
     }
-    void OpenShop(){
+    void OpenShop(){ 
+    void OpenWardrobe(){
+        foreach(Transform child in panel.transform)Destroy(child.gameObject);
+        string[] categories={"MONT / ÜST","PANTOLON","AYAKKABI","ŞAPKA","GÖZLÜK"};
+        wardrobeCategory=Mathf.Clamp(wardrobeCategory,0,4);int count=wardrobeNames[wardrobeCategory].Length;wardrobeIndex=Mathf.Clamp(wardrobeIndex,0,count-1);
+        bool owned=wardrobeOwned[wardrobeCategory][wardrobeIndex];
+        Label(panel.transform,"KIYAFETÇİ — "+categories[wardrobeCategory],new Vector2(.5f,1),new Vector2(0,-48),new Vector2(700,58),30,TextAnchor.MiddleCenter);
+        Label(panel.transform,wardrobeNames[wardrobeCategory][wardrobeIndex]+"\n"+(owned?"SAHİPSİN":"Fiyat: "+wardrobePrices[wardrobeCategory][wardrobeIndex]+" TL")+"\nCüzdan: "+money+" TL",new Vector2(.5f,.68f),Vector2.zero,new Vector2(680,120),24,TextAnchor.MiddleCenter);
+        Button(panel.transform,"ÖNCEKİ KATEGORİ",new Vector2(.5f,.48f),new Vector2(-190,0),new Vector2(230,52),()=>ChangeWardrobeCategory(-1));
+        Button(panel.transform,"SONRAKİ KATEGORİ",new Vector2(.5f,.48f),new Vector2(190,0),new Vector2(230,52),()=>ChangeWardrobeCategory(1));
+        Button(panel.transform,"ÖNCEKİ ÜRÜN",new Vector2(.5f,.36f),new Vector2(-170,0),new Vector2(210,52),()=>ChangeWardrobeItem(-1));
+        Button(panel.transform,"SONRAKİ ÜRÜN",new Vector2(.5f,.36f),new Vector2(170,0),new Vector2(210,52),()=>ChangeWardrobeItem(1));
+        Button(panel.transform,owned?"GİY":"SATIN AL",new Vector2(.5f,.21f),Vector2.zero,new Vector2(280,56),BuyOrWearWardrobeItem);
+        Button(panel.transform,"DÜKKÂNA DÖN",new Vector2(.5f,0),new Vector2(0,28),new Vector2(220,50),OpenShop);
+        panel.SetActive(true);SetControlsLocked(true);
+    }
+    void ChangeWardrobeCategory(int d){wardrobeCategory=(wardrobeCategory+d+5)%5;wardrobeIndex=0;OpenWardrobe();}
+    void ChangeWardrobeItem(int d){int n=wardrobeNames[wardrobeCategory].Length;wardrobeIndex=(wardrobeIndex+d+n)%n;OpenWardrobe();}
+    void BuyOrWearWardrobeItem(){
+        if(!wardrobeOwned[wardrobeCategory][wardrobeIndex]){int price=wardrobePrices[wardrobeCategory][wardrobeIndex];if(money<price){Show("Bu ürün için "+price+" TL gerekiyor.");return;}money-=price;wardrobeOwned[wardrobeCategory][wardrobeIndex]=true;PlayerPrefs.SetInt("keko_wardrobe_owned_"+wardrobeCategory+"_"+wardrobeIndex,1);}
+        if(wardrobeCategory==0)lookTop=wardrobeIndex;else if(wardrobeCategory==1)lookPants=wardrobeIndex;else if(wardrobeCategory==2)lookShoes=wardrobeIndex;else if(wardrobeCategory==3)lookHat=wardrobeIndex;else lookGlasses=wardrobeIndex;
+        SaveWardrobeLook();SaveProgress();OpenWardrobe();Show("Yeni tarzın giyildi!");
+    }
+    void SaveWardrobeLook(){
+        PlayerPrefs.SetInt("keko_look_top",lookTop);PlayerPrefs.SetInt("keko_look_pants",lookPants);PlayerPrefs.SetInt("keko_look_shoes",lookShoes);PlayerPrefs.SetInt("keko_look_hat",lookHat);PlayerPrefs.SetInt("keko_look_glasses",lookGlasses);PlayerPrefs.Save();
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();if(worldBootstrap!=null)worldBootstrap.ApplyPlayerLook(lookTop,lookPants,lookShoes,lookHat,lookGlasses);
+    }
+
         foreach(Transform c in panel.transform)Destroy(c.gameObject);
         int index=Mathf.Clamp(currentShopIndex,0,9);
         Label(panel.transform,shopNames[index].ToUpper(),new Vector2(.5f,1),new Vector2(0,-48),new Vector2(700,60),31,TextAnchor.MiddleCenter);
         Label(panel.transform,shopOwners[index]+" — Dükkân sahibi\nYakınlık: "+shopAffinity[index]+"/100",new Vector2(.5f,.78f),Vector2.zero,new Vector2(640,64),21,TextAnchor.MiddleCenter);
         Button(panel.transform,"SOHBET ET",new Vector2(.5f,.58f),Vector2.zero,new Vector2(280,58),TalkToShopkeeper);
-        Button(panel.transform,"İŞ VAR MI?",new Vector2(.5f,.42f),Vector2.zero,new Vector2(280,58),AskShopForWork);
+        Button(panel.transform,"İŞ VAR MI?",new Vector2(.5f,.42f),Vector2.zero,new Vector2(280,58),AskShopForWork); 
+        if(index==5)Button(panel.transform,"KIYAFET DENE / SATIN AL",new Vector2(.5f,.26f),Vector2.zero,new Vector2(360,54),OpenWardrobe);
         if(index==0||index==4)Button(panel.transform,"ÜRÜNLERE BAK",new Vector2(.5f,.26f),Vector2.zero,new Vector2(280,54),OpenShopProducts);
         else Label(panel.transform,"Bu dükkânın sahibinden sohbet veya teslimat işi iste.",new Vector2(.5f,.25f),Vector2.zero,new Vector2(590,40),17,TextAnchor.MiddleCenter);
         Button(panel.transform,"ÇIK",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,52),ExitShop);
