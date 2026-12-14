@@ -251,16 +251,101 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void ShowMainMenu(){
         foreach(Transform child in panel.transform)Destroy(child.gameObject);
-        Label(panel.transform,"DİVA SİMÜLATÖRÜ",new Vector2(.5f,1),new Vector2(0,-92),new Vector2(720,78),42,TextAnchor.MiddleCenter);
-        Label(panel.transform,"MAHALLENİN EN DİVASI OL!",new Vector2(.5f,1),new Vector2(0,-148),new Vector2(640,42),21,TextAnchor.MiddleCenter);
-        Button(panel.transform,"MAHALLEYE GİR / DEVAM ET",new Vector2(.5f,.67f),Vector2.zero,new Vector2(380,68),ClosePanel);
-        Button(panel.transform,"AYARLAR",new Vector2(.5f,.51f),Vector2.zero,new Vector2(310,58),OpenSettings);
-        Button(panel.transform,"MAHALLE",new Vector2(.5f,.37f),Vector2.zero,new Vector2(310,58),OpenNeighborhood);
-        Button(panel.transform,"DİVA YARIŞI",new Vector2(.5f,.23f),Vector2.zero,new Vector2(310,58),OpenDivaRace);
-        Button(panel.transform,"DEFTERİM / BORCUM",new Vector2(.5f,.09f),new Vector2(0,20),new Vector2(310,54),OpenNotebook);
+        Image panelImage=panel.GetComponent<Image>();if(panelImage)panelImage.color=new Color(.025f,.04f,.055f,.42f);
+        Label(panel.transform,"DİVA SİMÜLATÖRÜ",new Vector2(.24f,.84f),Vector2.zero,new Vector2(520,86),42,TextAnchor.MiddleCenter);
+        Label(panel.transform,"MAHALLENİN HİKÂYESİNE KATIL",new Vector2(.24f,.76f),Vector2.zero,new Vector2(520,40),19,TextAnchor.MiddleCenter);
+        Button(panel.transform,"BAŞLAT",new Vector2(.24f,.62f),Vector2.zero,new Vector2(360,58),StartGameFromMenu);
+        Button(panel.transform,"MOTOR AL",new Vector2(.24f,.48f),Vector2.zero,new Vector2(360,58),OpenMotorShop);
+        Button(panel.transform,"MODİFİYE",new Vector2(.24f,.34f),Vector2.zero,new Vector2(360,58),OpenMotorbikeMods);
+        Button(panel.transform,"AYARLAR",new Vector2(.24f,.20f),Vector2.zero,new Vector2(360,58),OpenSettings);
+        string garage=selectedBikeType>=0?"Garajındaki motor: "+bikeNames[selectedBikeType]:"Henüz motorun yok. İlk motorunu galeriden al.";
+        Label(panel.transform,garage+"\nCüzdan: "+money+" TL\n\nMahallede 10 ayrı dükkân, farklı işler, yaşayan sakinler ve DİVA YARIŞI seni bekliyor. Yoldan geçen mahalleliye yaklaşarak para isteyebilirsin.",new Vector2(.73f,.48f),Vector2.zero,new Vector2(430,220),20,TextAnchor.MiddleCenter);
+        panel.SetActive(true);SetControlsLocked(true);
+        CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetMenuOverview(true);
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        if(worldBootstrap!=null)worldBootstrap.ConfigureGarageMotorbike(previewBikeType,bikePaintIndex,bikeUpgradeLevel,selectedBikeType>=0,true);
+    }
+    void OpenMenu(){
+        if(insideShop||insideHome){Show("Önce bulunduğun yerden çıkmalısın.");return;}
+        ShowMainMenu();
+    }
+    void StartGameFromMenu(){
+        CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetMenuOverview(false);
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        bool hasBike=selectedBikeType>=0&&selectedBikeType<ownedBikes.Length&&ownedBikes[selectedBikeType];
+        if(worldBootstrap!=null)worldBootstrap.ConfigureGarageMotorbike(hasBike?selectedBikeType:0,bikePaintIndex,bikeUpgradeLevel,hasBike,false);
+        ClosePanel();
+        Show("Mahalleye hoş geldin! İş al, para biriktir ve motorunu geliştir.");
+    }
+    void SaveGarage(){
+        for(int i=0;i<ownedBikes.Length;i++)PlayerPrefs.SetInt("diva_bike_owned_"+i,ownedBikes[i]?1:0);
+        PlayerPrefs.SetInt("diva_bike_selected",selectedBikeType);
+        PlayerPrefs.SetInt("diva_bike_paint",bikePaintIndex);
+        PlayerPrefs.SetInt("diva_bike_upgrade",bikeUpgradeLevel);
+        PlayerPrefs.Save();
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        bool selectedOwned=selectedBikeType>=0&&selectedBikeType<ownedBikes.Length&&ownedBikes[selectedBikeType];
+        if(worldBootstrap!=null)worldBootstrap.ConfigureGarageMotorbike(previewBikeType,bikePaintIndex,bikeUpgradeLevel,selectedOwned,true);
+    }
+    void OpenMotorShop(){
+        previewBikeType=Mathf.Clamp(previewBikeType,0,4);
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        bool owned=ownedBikes[previewBikeType];
+        if(worldBootstrap!=null)worldBootstrap.ConfigureGarageMotorbike(previewBikeType,bikePaintIndex,bikeUpgradeLevel,owned,true);
+        foreach(Transform child in panel.transform)Destroy(child.gameObject);
+        Label(panel.transform,"MOTOR GALERİSİ",new Vector2(.5f,1),new Vector2(0,-55),new Vector2(700,60),34,TextAnchor.MiddleCenter);
+        Label(panel.transform,bikeNames[previewBikeType]+"\nFiyat: "+bikePrices[previewBikeType]+" TL\n"+(owned?"SATIN ALINDI":"Garajına katmak için satın al."),new Vector2(.5f,.67f),Vector2.zero,new Vector2(620,130),25,TextAnchor.MiddleCenter);
+        Button(panel.transform,"ÖNCEKİ",new Vector2(.5f,.49f),new Vector2(-220,0),new Vector2(180,52),()=>ChangePreviewBike(-1));
+        Button(panel.transform,"SONRAKİ",new Vector2(.5f,.49f),new Vector2(220,0),new Vector2(180,52),()=>ChangePreviewBike(1));
+        Button(panel.transform,owned?"BU MOTORU SEÇ":"SATIN AL - "+bikePrices[previewBikeType]+" TL",new Vector2(.5f,.31f),Vector2.zero,new Vector2(330,58),BuyOrSelectPreviewBike);
+        Button(panel.transform,"MODİFİYE",new Vector2(.5f,.17f),Vector2.zero,new Vector2(250,52),OpenMotorbikeMods);
+        Button(panel.transform,"ANA MENÜ",new Vector2(.5f,0),new Vector2(0,28),new Vector2(220,50),ShowMainMenu);
         panel.SetActive(true);SetControlsLocked(true);
     }
-    void OpenMenu(){ShowMainMenu();}
+    void ChangePreviewBike(int direction){
+        previewBikeType=(previewBikeType+direction+5)%5;
+        bikePaintIndex=Mathf.Clamp(PlayerPrefs.GetInt("diva_bike_paint",0),0,5);
+        OpenMotorShop();
+    }
+    void BuyOrSelectPreviewBike(){
+        if(!ownedBikes[previewBikeType]){
+            int price=bikePrices[previewBikeType];
+            if(money<price){OpenPanel("PARAN YETMİYOR","Bu motor "+price+" TL. Önce esnaftan iş alabilir veya yoldan geçen mahalleliye para sorabilirsin.");Button(panel.transform,"MOTOR GALERİSİNE DÖN",new Vector2(.5f,0),new Vector2(0,90),new Vector2(300,54),OpenMotorShop);return;}
+            money-=price;ownedBikes[previewBikeType]=true;
+            selectedBikeType=previewBikeType;SaveGarage();SaveProgress();
+            OpenMotorShop();Show("Yeni motorun garajına eklendi!");
+            return;
+        }
+        selectedBikeType=previewBikeType;SaveGarage();SaveProgress();OpenMotorShop();Show("Motorun seçildi.");
+    }
+    void OpenMotorbikeMods(){
+        if(selectedBikeType<0||selectedBikeType>=ownedBikes.Length||!ownedBikes[selectedBikeType]){
+            OpenMotorShop();Show("Önce galeriden bir motor satın al.");return;
+        }
+        previewBikeType=selectedBikeType;
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        if(worldBootstrap!=null)worldBootstrap.ConfigureGarageMotorbike(selectedBikeType,bikePaintIndex,bikeUpgradeLevel,true,true);
+        foreach(Transform child in panel.transform)Destroy(child.gameObject);
+        int nextCost=350+bikeUpgradeLevel*250;
+        Label(panel.transform,"MOTOR MODİFİYESİ",new Vector2(.5f,1),new Vector2(0,-55),new Vector2(700,60),34,TextAnchor.MiddleCenter);
+        Label(panel.transform,bikeNames[selectedBikeType]+"\nBoya: "+paintNames[bikePaintIndex]+"\nPerformans seviyesi: "+bikeUpgradeLevel+"/3\nCüzdan: "+money+" TL",new Vector2(.5f,.69f),Vector2.zero,new Vector2(620,140),23,TextAnchor.MiddleCenter);
+        Button(panel.transform,"BOYA DEĞİŞTİR - 75 TL",new Vector2(.5f,.48f),Vector2.zero,new Vector2(330,56),ChangeBikePaint);
+        Button(panel.transform,bikeUpgradeLevel>=3?"PERFORMANS TAMAM":"MOTORU GELİŞTİR - "+nextCost+" TL",new Vector2(.5f,.34f),Vector2.zero,new Vector2(370,56),UpgradeBike);
+        Button(panel.transform,"MOTOR GALERİSİ",new Vector2(.5f,.19f),Vector2.zero,new Vector2(280,52),OpenMotorShop);
+        Button(panel.transform,"ANA MENÜ",new Vector2(.5f,0),new Vector2(0,28),new Vector2(220,50),ShowMainMenu);
+        panel.SetActive(true);SetControlsLocked(true);
+    }
+    void ChangeBikePaint(){
+        const int cost=75;
+        if(money<cost){Show("Boya için 75 TL gerekiyor.");return;}
+        money-=cost;bikePaintIndex=(bikePaintIndex+1)%paintNames.Length;SaveGarage();SaveProgress();OpenMotorbikeMods();
+    }
+    void UpgradeBike(){
+        if(bikeUpgradeLevel>=3){Show("Motorun en yüksek seviyede.");return;}
+        int cost=350+bikeUpgradeLevel*250;
+        if(money<cost){Show("Geliştirme için "+cost+" TL gerekiyor.");return;}
+        money-=cost;bikeUpgradeLevel++;SaveGarage();SaveProgress();OpenMotorbikeMods();
+    }
     void OpenSettings(){
         foreach(Transform child in panel.transform)Destroy(child.gameObject);
         int quality=Mathf.Clamp(PlayerPrefs.GetInt("diva_quality",1),0,Mathf.Max(0,QualitySettings.names.Length-1));
