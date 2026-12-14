@@ -1,0 +1,25 @@
+name: Unity source audit
+
+on:
+  push:
+    paths:
+      - "UnityProject/**"
+      - ".github/workflows/unity-source-audit.yml"
+  pull_request:
+    paths:
+      - "UnityProject/**"
+      - ".github/workflows/unity-source-audit.yml"
+  workflow_dispatch:
+
+jobs:
+  source-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Unity source audit
+        run: python UnityProject/Tools/audit_unity_source.py
