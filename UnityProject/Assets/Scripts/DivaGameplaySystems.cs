@@ -46,7 +46,7 @@ public class DivaGameplaySystems : MonoBehaviour
         BuildPeople(); BuildHud(); initialized = true;
         DivaCloudSave.SyncFromCloud(data => {
             if (data == null) return;
-            money = Mathf.Max(0,data.money); inventory = Mathf.Max(0,data.inventory); waterCount=Mathf.Max(waterCount,data.waterCount); snackCount=Mathf.Max(snackCount,data.snackCount); bagCount=Mathf.Max(bagCount,data.bagCount); fame=Mathf.Max(fame,data.fame); storyChapter=Mathf.Max(storyChapter,Mathf.Clamp(data.storyChapter,0,6)); defeatedRivals=Mathf.Max(defeatedRivals,Mathf.Clamp(data.defeatedRivals,0,3));
+            money = Mathf.Max(0,data.money); inventory = Mathf.Max(0,data.inventory); waterCount=Mathf.Max(0,data.waterCount); snackCount=Mathf.Max(0,data.snackCount); bagCount=Mathf.Max(0,data.bagCount); fame=Mathf.Max(0,data.fame); storyChapter=Mathf.Clamp(data.storyChapter,0,6); defeatedRivals=Mathf.Clamp(data.defeatedRivals,0,3);
             if(people!=null)foreach(var person in people)if(person!=null&&person.rival)person.defeated=person.rivalLevel<=defeatedRivals;
             RefreshHud();
         });
@@ -397,11 +397,11 @@ public class DivaGameplaySystems : MonoBehaviour
                         walking=true;
                     }
                 }
-                float step=walking?Mathf.Sin(Time.time*9f+p.phase)*24f:Mathf.Sin(wave*1.8f)*2f;
                 if(p.legs!=null)for(int leg=0;leg<p.legs.Length;leg++)if(p.legs[leg]){
                     float phase=(leg==0||leg==2||leg==4)?0f:Mathf.PI;
                     Quaternion rest=p.legRest!=null&&leg<p.legRest.Length?p.legRest[leg]:Quaternion.identity;
-                    p.legs[leg].localRotation=rest*Quaternion.Euler(0,0,Mathf.Sin(Time.time*9f+p.phase+phase)*step);
+                    float legSwing=walking?Mathf.Sin(Time.time*9f+p.phase+phase)*22f:Mathf.Sin(wave*1.8f+phase)*2f;
+                    p.legs[leg].localRotation=rest*Quaternion.Euler(0,0,legSwing);
                 }
                 if(p.leftAntenna)p.leftAntenna.localRotation=Quaternion.Euler(-32+Mathf.Sin(wave)*4f,0,-20+Mathf.Sin(wave*.8f)*4f);
                 if(p.rightAntenna)p.rightAntenna.localRotation=Quaternion.Euler(-32+Mathf.Sin(wave+1f)*4f,0,20+Mathf.Sin(wave*.8f+1f)*4f);
