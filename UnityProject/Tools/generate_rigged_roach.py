@@ -185,6 +185,10 @@ add_rod("Top left shoulder strap", (-0.19, -0.20, 0.91), (-0.15, -0.12, 1.08), 0
 add_rod("Top right shoulder strap", (0.19, -0.20, 0.91), (0.15, -0.12, 1.08), 0.035, M_CLOTH, "Body", 10)
 add_cube("Diva pink headband", (0, -0.47, 1.205), (0.52, 0.095, 0.12), M_ACCENT, "Head", 0.045)
 add_sphere("Diva bandana knot", (0.29, -0.41, 1.18), (0.10, 0.12, 0.12), M_ACCENT, "Head")
+add_sphere("Diva forehead jewel", (0, -0.715, 1.205), (0.055, 0.028, 0.055), M_GOLD, "Head", 16, 10)
+add_sphere("Diva left cheek jewel", (-0.30, -0.55, 0.90), (0.045, 0.035, 0.045), M_ACCENT, "Head", 12, 8)
+add_sphere("Diva right cheek jewel", (0.30, -0.55, 0.90), (0.045, 0.035, 0.045), M_ACCENT, "Head", 12, 8)
+add_rod("Tank top lower hem", (-0.22, -0.31, 0.60), (0.22, -0.31, 0.60), 0.012, M_GOLD, "Body", 8)
 add_sphere("Gold chest pendant", (0, -0.31, 0.61), (0.07, 0.045, 0.085), M_GOLD, "Body", 16, 10)
 
 # Six articulated legs: separate upper/lower bones and joints, with small pointed feet.
@@ -241,6 +245,9 @@ def idle_pose(frame):
     arm.pose.bones["Head"].rotation_euler[0] = math.sin(phase + 0.6) * 0.035
     arm.pose.bones["Antenna.L"].rotation_euler[1] = math.sin(phase) * 0.09
     arm.pose.bones["Antenna.R"].rotation_euler[1] = -math.sin(phase + 0.7) * 0.09
+    arm.pose.bones["Wing.L"].rotation_euler[1] = math.sin(phase + 0.4) * 0.018
+    arm.pose.bones["Wing.R"].rotation_euler[1] = -math.sin(phase + 0.9) * 0.018
+    arm.pose.bones["Abdomen"].rotation_euler[0] = math.sin(phase + 0.25) * 0.012
     for _, _, side_name, pair_name, upper_name, lower_name, *_ in leg_meta:
         arm.pose.bones[upper_name].rotation_euler[0] = math.sin(phase + (0 if side_name == "L" else 1.2)) * 0.018
         arm.pose.bones[lower_name].rotation_euler[0] = 0.015
@@ -343,3 +350,4 @@ print("bytes=" + str(os.path.getsize(OUTPUT)))
 print("bones=" + str(len(bone_defs)))
 print("mesh_parts=" + str(sum(1 for ob in bpy.data.objects if ob.type == "MESH")))
 print("actions=Idle,Walk,Run,Ride,Fall,GetUp")
+print("visual_revision=2")
