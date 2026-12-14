@@ -7,6 +7,7 @@ public class DivaWorldBootstrap : MonoBehaviour
 {
     Transform player; CharacterController controller; Camera cam; TouchStick stick;
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
+    AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -229,7 +230,22 @@ public class DivaWorldBootstrap : MonoBehaviour
             }
             roachLegs[legIndex++]=pivot.transform;
         }
+        // Procedural, non-verbal footstep texture. The character has no voice audio.
+        footstepClip=CreateFootstepClip();
+        footstepSource=root.AddComponent<AudioSource>();
+        footstepSource.playOnAwake=false;footstepSource.loop=false;footstepSource.spatialBlend=.25f;footstepSource.volume=.22f;
     }
+    AudioClip CreateFootstepClip(){
+        const int rate=22050, samples=3072;float[] data=new float[samples];System.Random random=new System.Random(17);
+        for(int i=0;i<samples;i++){
+            float t=(float)i/samples;float envelope=Mathf.Pow(1f-t,3.5f);
+            float noise=(float)(random.NextDouble()*2.0-1.0);
+            float thump=Mathf.Sin(2f*Mathf.PI*(82f-28f*t)*i/rate);
+            data[i]=(noise*.58f+thump*.42f)*envelope*.34f;
+        }
+        AudioClip clip=AudioClip.Create("Diva soft footstep",samples,1,rate,false);clip.SetData(data,0);return clip;
+    }
+    public void SetFootstepsEnabled(bool enabled){footstepEnabled=enabled;if(!enabled&&footstepSource!=null)footstepSource.Stop();}
     public void SetMovementEnabled(bool enabled){
         movementEnabled=enabled;
         if(!enabled && stick!=null)stick.ResetInput();
@@ -237,7 +253,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     void BuildCamera(){
         GameObject go=new GameObject("Main Camera");go.tag="MainCamera";cam=go.AddComponent<Camera>();
         cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.1f;cam.farClipPlane=220;cam.fieldOfView=62;
-        go.AddComponent<AudioListener>();CameraFollow f=go.AddComponent<CameraFollow>();f.target=player;f.Snap();
+        go.AddComponent<AudioListener>();cameraFollow=go.AddComponent<CameraFollow>();cameraFollow.target=player;cameraFollow.Snap();
     }
     void BuildUI(){
         if(FindObjectOfType<EventSystem>()==null)new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
@@ -267,7 +283,9 @@ public class DivaWorldBootstrap : MonoBehaviour
         Vector2 v=stick.Value;Vector3 f=cam.transform.forward;f.y=0;f.Normalize();
         Vector3 r=cam.transform.right;r.y=0;r.Normalize();Vector3 move=r*v.x+f*v.y;if(move.sqrMagnitude>1)move.Normalize();
         bool walking=move.sqrMagnitude>.025f;
-        if(walking){player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(move),Time.deltaTime*11);walkClock+=Time.deltaTime*10f;}
+        if(walking){player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(move),Time.deltaTime*11);walkClock+=Time.deltaTime*10f;
+            if(footstepEnabled&&footstepSource!=null&&footstepClip!=null&&Time.time>=nextFootstep){footstepSource.pitch=.94f+Mathf.PingPong(Time.time*.13f,.12f);footstepSource.PlayOneShot(footstepClip);nextFootstep=Time.time+.38f;}
+        }
         else walkClock=Mathf.Lerp(walkClock,0,Time.deltaTime*5f);
         for(int i=0;i<roachLegs.Length;i++){
             if(roachLegs[i]){float phase=walkClock+(i%2==0?0:Mathf.PI);float swing=walking?Mathf.Sin(phase)*22f:Mathf.Sin(Time.time*1.8f+i)*2f;roachLegs[i].localRotation=Quaternion.Euler(0,0,(i<3?-1:1)*swing);}
@@ -280,13 +298,57 @@ public class DivaWorldBootstrap : MonoBehaviour
     void OnGUI(){if(string.IsNullOrEmpty(startupError))return;GUI.color=new Color(.08f,.08f,.1f,.96f);GUI.Box(new Rect(12,12,Screen.width-24,Screen.height-24),"");GUI.color=Color.white;GUI.Label(new Rect(28,28,Screen.width-56,Screen.height-56),startupError);}
 }
 public class CameraFollow:MonoBehaviour{
-    public Transform target;Vector3 exteriorOffset=new Vector3(0,5,-7.8f);Vector3 indoorOffset=new Vector3(0,2.5f,-3.1f);Vector3 offset;void Awake(){offset=exteriorOffset;}
-    public void SetIndoor(bool indoor){
-        offset=indoor?indoorOffset:exteriorOffset;
-        if(target!=null){transform.position=target.position+offset;transform.LookAt(target.position+Vector3.up*.72f);}
+    public Transform target;
+    float yaw=0f,pitch=32f,distance=9.3f;
+    float savedYaw,savedPitch,savedDistance,cinematicUntil;
+    bool indoor,cinematic,mouseOrbit;
+    int orbitFinger=int.MinValue;Vector2 lastPointer;
+    void Update(){
+        if(cinematic&&Time.time>=cinematicUntil){cinematic=false;yaw=savedYaw;pitch=savedPitch;distance=savedDistance;}
+        if(indoor||cinematic)return;
+        if(Input.touchCount>0){
+            for(int i=0;i<Input.touchCount;i++){
+                Touch touch=Input.GetTouch(i);
+                if(touch.phase==TouchPhase.Began&&orbitFinger==int.MinValue&&touch.position.x>Screen.width*.43f&&
+                    (EventSystem.current==null||!EventSystem.current.IsPointerOverGameObject(touch.fingerId))){
+                    orbitFinger=touch.fingerId;lastPointer=touch.position;
+                }else if(touch.fingerId==orbitFinger){
+                    if(touch.phase==TouchPhase.Moved){ApplyOrbit(touch.position-lastPointer);lastPointer=touch.position;}
+                    if(touch.phase==TouchPhase.Ended||touch.phase==TouchPhase.Canceled)orbitFinger=int.MinValue;
+                }
+            }
+        }else{
+            if(Input.GetMouseButtonDown(0)&&Input.mousePosition.x>Screen.width*.43f&&
+                (EventSystem.current==null||!EventSystem.current.IsPointerOverGameObject())){mouseOrbit=true;lastPointer=Input.mousePosition;}
+            if(Input.GetMouseButton(0)&&mouseOrbit){Vector2 now=Input.mousePosition;ApplyOrbit(now-lastPointer);lastPointer=now;}
+            if(Input.GetMouseButtonUp(0))mouseOrbit=false;
+        }
     }
-    public void Snap(){if(target==null)return;transform.position=target.position+offset;transform.LookAt(target.position+Vector3.up*.72f);}
-    void LateUpdate(){if(target==null)return;transform.position=Vector3.Lerp(transform.position,target.position+offset,Time.deltaTime*6);transform.LookAt(target.position+Vector3.up*.72f);}
+    void ApplyOrbit(Vector2 delta){yaw=Mathf.Repeat(yaw+delta.x*.22f,360f);pitch=Mathf.Clamp(pitch-delta.y*.16f,16f,58f);}
+    public void SetIndoor(bool value){
+        indoor=value;cinematic=false;
+        if(indoor){distance=3.3f;pitch=37f;yaw=0f;}else{distance=9.3f;pitch=32f;}
+        Snap();
+    }
+    public void PlayCinematic(float seconds){
+        if(indoor||target==null)return;
+        savedYaw=yaw;savedPitch=pitch;savedDistance=distance;
+        cinematic=true;cinematicUntil=Time.time+Mathf.Max(1f,seconds);
+    }
+    public void Snap(){if(target==null)return;Vector3 look=target.position+Vector3.up*.72f;transform.position=GetDesiredPosition();transform.LookAt(look);}
+    Vector3 GetDesiredPosition(){
+        float y=yaw*Mathf.Deg2Rad,p=pitch*Mathf.Deg2Rad;
+        Vector3 direction=new Vector3(Mathf.Sin(y)*Mathf.Cos(p),Mathf.Sin(p),-Mathf.Cos(y)*Mathf.Cos(p));
+        float d=cinematic?Mathf.Lerp(distance,6.7f,.22f):distance;
+        return target.position+direction*d;
+    }
+    void LateUpdate(){
+        if(target==null)return;
+        if(cinematic){yaw+=Time.deltaTime*17f;pitch=Mathf.Lerp(pitch,25f,Time.deltaTime*1.8f);}
+        Vector3 look=target.position+Vector3.up*.72f;
+        transform.position=Vector3.Lerp(transform.position,GetDesiredPosition(),Time.deltaTime*(cinematic?3.8f:8f));
+        transform.LookAt(look);
+    }
 }
 public class TouchStick:MonoBehaviour,IPointerDownHandler,IDragHandler,IPointerUpHandler{
     public RectTransform handle;public Vector2 Value{get;private set;}RectTransform rect;int pointer=int.MinValue;const float Radius=51;
