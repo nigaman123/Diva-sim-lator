@@ -13,7 +13,7 @@ public sealed class DivaRiggedModelImporter : AssetPostprocessor
 
         ModelImporter importer = (ModelImporter)assetImporter;
         importer.importAnimation = true;
-        importer.animationType = ModelImporterAnimationType.Generic;
+        importer.animationType = ModelImporterAnimationType.Legacy;
         importer.optimizeGameObjects = false;
         importer.importCameras = false;
         importer.importLights = false;
@@ -24,9 +24,10 @@ public sealed class DivaRiggedModelImporter : AssetPostprocessor
         for (int i = 0; i < clips.Length; i++)
         {
             string clipName = clips[i].name;
-            clips[i].legacy = true;
-            clips[i].loopTime = clipName == "Idle" || clipName == "Walk" || clipName == "Run" || clipName == "Ride";
-            clips[i].loopPose = clips[i].loopTime;
+            bool loops = clipName == "Idle" || clipName == "Walk" || clipName == "Run" || clipName == "Ride";
+            clips[i].loop = loops;
+            clips[i].loopTime = loops;
+            clips[i].loopPose = loops;
         }
         if (clips.Length > 0)
             importer.clipAnimations = clips;
