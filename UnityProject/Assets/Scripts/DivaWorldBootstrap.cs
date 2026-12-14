@@ -175,14 +175,14 @@ public class DivaWorldBootstrap : MonoBehaviour
                 BuildResidentialBlock(new Vector3(x,0,side*54f),side,facades[(i+(side==1?1:0))%facades.Length],buildingNumber++);
             }
         }
-        for(int x=-48;x<=48;x+=16){
-            Tree(new Vector3(x,0,sideWalkZ(1)));
-            Tree(new Vector3(x,0,sideWalkZ(-1)));
-            Lamp(new Vector3(x+5f,0,sideWalkZ(1)-2f));
-            Lamp(new Vector3(x+5f,0,sideWalkZ(-1)+2f));
+        for(int x=-32;x<=32;x+=21){
+            // Place trees and lamps in the gaps between apartment blocks, not inside building colliders.
+            Tree(new Vector3(x,0,50.5f));
+            Tree(new Vector3(x,0,-50.5f));
+            Lamp(new Vector3(x,0,49.4f));
+            Lamp(new Vector3(x,0,-49.4f));
         }
     }
-    float sideWalkZ(int side){return side*49.8f;}
     void BuildResidentialBlock(Vector3 center,int side,Material facade,int number){
         float frontZ=center.z-side*4.3f;
         B("Outer apartment block "+number,center+Vector3.up*5.25f,new Vector3(9.2f,10.5f,8.6f),facade);
