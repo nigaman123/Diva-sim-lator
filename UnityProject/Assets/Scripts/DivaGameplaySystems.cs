@@ -35,9 +35,9 @@ public class DivaGameplaySystems : MonoBehaviour
     bool insideShop, insideHome, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
     int energy=100,hunger=100,thirst=100; float energyDrainTimer,survivalDrainTimer; float nextHudRefresh; Vector3 homeReturnPosition; float nextNpcBumpCheck;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
-    int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; long[] lastShopTalkTicks=new long[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
-    readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Kitapçı"};
-    readonly string[] shopOwners={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Dayı Rıza","Usta Cemil","Hakan Abi","Misket","Papatya"};
+    int currentShopIndex=-1, activeJobShopIndex=-1; bool motorRacePending,motorRaceActive; int motorRaceCheckpoint; float motorRaceStartedAt; GameObject motorRaceMarker; readonly Vector3[] motorRacePoints={new Vector3(0,.1f,-33),new Vector3(32,.1f,-33),new Vector3(32,.1f,33),new Vector3(-32,.1f,33),new Vector3(-32,.1f,-33),new Vector3(0,.1f,-33)}; int[] shopAffinity=new int[10]; long[] lastShopTalkTicks=new long[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
+    readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Tamirci"};
+    readonly string[] shopOwners={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Dayı Rıza","Usta Cemil","Hakan Abi","Misket","Usta Rıza"};
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot() { if (FindObjectOfType<DivaGameplaySystems>() == null) new GameObject("Diva Gameplay Systems").AddComponent<DivaGameplaySystems>(); }
     float messageUntil;
@@ -978,6 +978,42 @@ public class DivaGameplaySystems : MonoBehaviour
         PlayerPrefs.SetInt("keko_look_top",lookTop);PlayerPrefs.SetInt("keko_look_pants",lookPants);PlayerPrefs.SetInt("keko_look_shoes",lookShoes);PlayerPrefs.SetInt("keko_look_hat",lookHat);PlayerPrefs.SetInt("keko_look_glasses",lookGlasses);PlayerPrefs.Save();
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();if(worldBootstrap!=null)worldBootstrap.ApplyPlayerLook(lookTop,lookPants,lookShoes,lookHat,lookGlasses);
     }
+    void AcceptMotorRace(){
+        if(selectedBikeType<0||selectedBikeType>=ownedBikes.Length||!ownedBikes[selectedBikeType]){OpenPanel("ÖNCE MOTOR AL","Yarışa katılmak için motor galerinden bir motosiklet satın almalısın.");Button(panel.transform,"MOTOR GALERİSİ",new Vector2(.5f,0),new Vector2(0,92),new Vector2(260,52),OpenMotorShop);return;}
+        ExitShop();ClosePanel();motorRacePending=true;motorRaceActive=false;
+        Show("Yarış kaydı alındı! Motoruna bin; ilk kontrol noktası görünecek.");
+    }
+    void BeginMotorRace(){
+        motorRacePending=false;motorRaceActive=true;motorRaceCheckpoint=0;motorRaceStartedAt=Time.time;
+        Show("MOTOR YARIŞI BAŞLADI! Sarı kontrol halkalarını sırayla geç.");
+        UpdateMotorRaceMarker();
+    }
+    void UpdateMotorRaceMarker(){
+        if(motorRaceMarker!=null)Destroy(motorRaceMarker);
+        if(!motorRaceActive||motorRaceCheckpoint>=motorRacePoints.Length)return;
+        Vector3 p=motorRacePoints[motorRaceCheckpoint];
+        motorRaceMarker=Part(null,"Motor race checkpoint "+(motorRaceCheckpoint+1),PrimitiveType.Cylinder,p,new Vector3(3.4f,.08f,3.4f),new Color(1f,.72f,.05f));
+        GameObject beacon=Part(motorRaceMarker.transform,"Checkpoint beacon",PrimitiveType.Sphere,new Vector3(0,1.6f,0),Vector3.one*.48f,new Color(1f,.3f,.05f));
+        beacon.transform.localPosition=new Vector3(0,1.6f,0);
+    }
+    void UpdateMotorRace(){
+        if(motorRacePending&&worldBootstrap!=null&&worldBootstrap.IsRiding){BeginMotorRace();return;}
+        if(!motorRaceActive||worldBootstrap==null)return;
+        if(!worldBootstrap.IsRiding){motorRaceActive=false;if(motorRaceMarker!=null)Destroy(motorRaceMarker);Show("Motor yarışından ayrıldın. Yeniden başlatmak için tamirciye git.");return;}
+        Vector3 target=motorRacePoints[motorRaceCheckpoint];Vector3 here=player.position;here.y=0;target.y=0;
+        if(Vector3.Distance(here,target)<4.2f){
+            motorRaceCheckpoint++;
+            if(motorRaceCheckpoint>=motorRacePoints.Length){FinishMotorRace();return;}
+            Show("Kontrol noktası "+motorRaceCheckpoint+"/"+motorRacePoints.Length+" tamamlandı.");
+            UpdateMotorRaceMarker();
+        }
+    }
+    void FinishMotorRace(){
+        motorRaceActive=false;if(motorRaceMarker!=null){Destroy(motorRaceMarker);motorRaceMarker=null;}
+        float seconds=Time.time-motorRaceStartedAt;int reward=seconds<75f?600:seconds<115f?400:250;
+        money+=reward;fame+=seconds<75f?20:10;SaveProgress();
+        OpenPanel("MOTOR YARIŞI TAMAMLANDI","Süre: "+seconds.ToString("0.0")+" saniye. Ödül: "+reward+" TL. Motorunu geliştirmek için tamirciye dönebilirsin.");
+    }
     void OpenShop(){
         foreach(Transform c in panel.transform)Destroy(c.gameObject);
         int index=Mathf.Clamp(currentShopIndex,0,9);
@@ -985,9 +1021,9 @@ public class DivaGameplaySystems : MonoBehaviour
         Label(panel.transform,shopOwners[index]+" — Dükkân sahibi\nYakınlık: "+shopAffinity[index]+"/100",new Vector2(.5f,.78f),Vector2.zero,new Vector2(640,64),21,TextAnchor.MiddleCenter);
         Button(panel.transform,"SOHBET ET",new Vector2(.5f,.58f),Vector2.zero,new Vector2(280,58),TalkToShopkeeper);
         Button(panel.transform,"İŞ VAR MI?",new Vector2(.5f,.42f),Vector2.zero,new Vector2(280,58),AskShopForWork); 
-        if(index==5)Button(panel.transform,"KIYAFET DENE / SATIN AL",new Vector2(.5f,.26f),Vector2.zero,new Vector2(360,54),OpenWardrobe);
+        if(index==5)Button(panel.transform,"KIYAFET DENE / SATIN AL",new Vector2(.5f,.26f),Vector2.zero,new Vector2(360,54),OpenWardrobe);\n        if(index==9)Button(panel.transform,"MOTOR YARIŞI",new Vector2(.5f,.26f),Vector2.zero,new Vector2(280,54),AcceptMotorRace);
         if(index==0||index==4)Button(panel.transform,"ÜRÜNLERE BAK",new Vector2(.5f,.26f),Vector2.zero,new Vector2(280,54),OpenShopProducts);
-        else if(index!=5)Label(panel.transform,"Bu dükkânın sahibinden sohbet veya teslimat işi iste.",new Vector2(.5f,.25f),Vector2.zero,new Vector2(590,40),17,TextAnchor.MiddleCenter);
+        else if(index!=5&&index!=9)Label(panel.transform,"Bu dükkânın sahibinden sohbet veya teslimat işi iste.",new Vector2(.5f,.25f),Vector2.zero,new Vector2(590,40),17,TextAnchor.MiddleCenter);
         Button(panel.transform,"ÇIK",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,52),ExitShop);
         panel.SetActive(true);SetControlsLocked(true);
     }
@@ -1073,7 +1109,7 @@ public class DivaGameplaySystems : MonoBehaviour
             if(Vector3.Distance(flatPlayer,flatTarget)<2.15f){ClearDestination(false);Show("HEDEFE VARDIN! Hedef işareti otomatik kaldırıldı.");}
         }
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
-        TryPlayerNpcCollision();
+        TryPlayerNpcCollision();\n        UpdateMotorRace();
         survivalDrainTimer+=Time.deltaTime;
         if(survivalDrainTimer>=45f){
             int ticks=Mathf.FloorToInt(survivalDrainTimer/45f);survivalDrainTimer-=ticks*45f;
