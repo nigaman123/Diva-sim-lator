@@ -97,13 +97,30 @@ public class DivaWorldBootstrap : MonoBehaviour
         Destroy(display.GetComponent<Collider>());
         var door=B("Shop door leaf",new Vector3(fx+inward*.12f,1.48f,p.z-2.55f),new Vector3(.12f,2.8f,1.42f),wood);
         Destroy(door.GetComponent<Collider>());
-        B("Shop awning",new Vector3(fx+inward*.65f,3.55f,p.z),new Vector3(1.25f,.28f,8.2f),index%2==0?wall2:pink);
+        Material accent=M(StoreAccent(index));
+        B("Shop awning",new Vector3(fx+inward*.65f,3.55f,p.z),new Vector3(1.25f,.28f,8.2f),accent);
+        B("Shop identity panel",new Vector3(fx+inward*.24f,4.02f,p.z+1.5f),new Vector3(.22f,.72f,4.15f),accent);
+        GameObject nameObject=new GameObject("Shop name — "+StoreName(index));
+        nameObject.transform.position=new Vector3(fx+inward*.38f,4.02f,p.z+1.5f);
+        nameObject.transform.rotation=Quaternion.Euler(0,side==-1?90f:-90f,0);
+        TextMesh shopText=nameObject.AddComponent<TextMesh>();
+        shopText.text=StoreName(index);shopText.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
+        shopText.fontSize=34;shopText.characterSize=.24f;shopText.anchor=TextAnchor.MiddleCenter;shopText.alignment=TextAlignment.Center;shopText.color=Color.white;
+        nameObject.GetComponent<MeshRenderer>().sortingOrder=3;
         for(int floor=0;floor<2;floor++)for(int w=-1;w<=1;w++){
             var win=B("Apartment window",new Vector3(fx,5.2f+floor*3.1f,p.z+w*2.8f),new Vector3(.15f,1.45f,1.7f),glass);
             Destroy(win.GetComponent<Collider>());
             B("Window sill",new Vector3(fx+inward*.12f,4.43f+floor*3.1f,p.z+w*2.8f),new Vector3(.28f,.12f,1.9f),stone);
         }
-        B("Shop sign",new Vector3(fx+inward*.22f,3.95f,p.z+1.5f),new Vector3(.18f,.55f,3.7f),gold);
+        B("Shop sign",new Vector3(fx+inward*.18f,4.02f,p.z+1.5f),new Vector3(.14f,.68f,4.3f),accent);
+    }
+    string StoreName(int index){
+        string[] names={"BAKKAL","BERBER","ÇAY OCAĞI","KAHVEHANE","MARKET","BUTİK","KUAFÖR","AKSESUAR","FIRIN","KİTAPÇI"};
+        return names[Mathf.Clamp(index,0,9)];
+    }
+    Color StoreAccent(int index){
+        Color[] colors={new Color(.78f,.24f,.12f),new Color(.18f,.48f,.65f),new Color(.8f,.56f,.18f),new Color(.35f,.48f,.37f),new Color(.7f,.22f,.32f),new Color(.46f,.26f,.65f),new Color(.18f,.57f,.5f),new Color(.85f,.46f,.18f),new Color(.75f,.3f,.12f),new Color(.28f,.38f,.62f)};
+        return colors[Mathf.Clamp(index,0,9)];
     }
     Material MakeShopPoster()
     {
