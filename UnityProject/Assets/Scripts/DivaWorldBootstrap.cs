@@ -161,10 +161,10 @@ public class DivaWorldBootstrap : MonoBehaviour
     }
     void BuildOuterDistrict(){
         // Extend the playable neighbourhood beyond the central square with two residential streets.
-        B("Outer north residential road",new Vector3(0,.012f,46f),new Vector3(120,.15f,6f),road);
+        B("Outer north residential road",new Vector3(0,.012f,48f),new Vector3(120,.15f,2f),road);
         B("Outer south residential road",new Vector3(0,.012f,-46f),new Vector3(120,.15f,6f),road);
         for(int x=-54;x<=54;x+=12){
-            RoadMark(new Vector3(x,.105f,46f),new Vector3(4,.025f,.14f));
+            RoadMark(new Vector3(x,.105f,48f),new Vector3(4,.025f,.14f));
             RoadMark(new Vector3(x,.105f,-46f),new Vector3(4,.025f,.14f));
         }
         Material[] facades={wall1,wall2,wall3};
