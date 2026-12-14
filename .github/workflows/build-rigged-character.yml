@@ -1,0 +1,44 @@
+name: Generate rigged Diva character
+on:
+  push:
+    branches: [main]
+    paths:
+      - "UnityProject/Tools/generate_rigged_roach.py"
+      - ".github/workflows/build-rigged-character.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+
+      - name: Generate armature, mesh and animation takes
+        run: |
+          mkdir -p UnityProject/Assets/Resources/Characters
+          blender --background --factory-startup \
+            --python UnityProject/Tools/generate_rigged_roach.py -- \
+            --output UnityProject/Assets/Resources/Characters/DivaRoach.fbx
+          test -s UnityProject/Assets/Resources/Characters/DivaRoach.fbx
+
+      - name: Commit generated Unity FBX asset
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add UnityProject/Assets/Resources/Characters/DivaRoach.fbx
+          if git diff --cached --quiet; then
+            echo "Generated FBX is unchanged."
+          else
+            git commit -m "Generate rigged Diva cockroach FBX and animation clips"
+            git push
+          fi
