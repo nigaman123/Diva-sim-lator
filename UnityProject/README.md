@@ -1,4 +1,4 @@
-# Diva Simulator — Unity 6 Android project
+# Keko Simülatör — Unity 6 Android project
 
 This is the mobile Unity edition. The original Godot project at the repository root is separate and remains preserved.
 
@@ -12,13 +12,13 @@ This is the mobile Unity edition. The original Godot project at the repository r
 - Slow shop relationships: first conversation gives no points; later conversations add at most one point every ten minutes per shop; each completed shop job adds one point.
 - A passerby interaction requests a small tip from a nearby resident. Each resident can be asked again after a saved one-minute cooldown; the resident may give 25, 50 or 75 TL or politely decline.
 - Wallet, fame, inventory, story/rival progression, a 300 TL loan with 330 TL repayment, and local PlayerPrefs persistence.
-- A separate Diva home with a furnished bedroom and bed. Full sleep advances eight in-game hours and restores energy; short rest advances two hours and restores up to 35 energy. Walking drains energy; low energy reduces movement speed.
+- A separate Fakir home with a furnished bedroom and bed. Full sleep advances eight in-game hours and restores energy; short rest advances two hours and restores up to 35 energy. Walking drains energy; low energy reduces movement speed.
 - Persistent game day/time, circular minimap and player marker, district labels, day/night lighting and a selectable destination marker.
 - Main menu with **BAŞLAT**, **MOTOR AL**, **MODİFİYE** and **AYARLAR**. The menu uses an angled city overview camera rather than a straight-down map view.
 - Five garage motorcycle styles (Scooter, Enduro, Naked, Chopper and Sport), with purchase prices of 10,000, 20,000, 32,000, 45,000 and 60,000 TL, saved ownership/selection, paint changes and three performance upgrade levels.
 - Owned motorcycle controls: approach and press **ETKİLEŞİM** to mount; hold **GAZ** to move, steer with the joystick, hold **FREN** to stop, and press ETKİLEŞİM to dismount. Camera framing and a km/h HUD adapt while riding.
 - Light contact with a tagged streetlight triggers a brief, playful spring-wobble effect. This is an arcade prop reaction, not realistic crash or injury simulation.
-- Diva Race, settings, neighbourhood map, notebook and debt screens.
+- motor race, settings, neighbourhood map, notebook and debt screens.
 
 ## Character art and animation pipeline
 - The main player now uses an original procedural humanoid model and a new `DivaHumanoidAnimator.cs` motion script. NPCs still use procedural insect models.
