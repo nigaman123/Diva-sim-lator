@@ -10,7 +10,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
-    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike,motorFrontWheel,motorRearWheel; bool vehicleThrottle,vehicleBrake,vehicleWheelie,vehicleTuck; GameObject throttleButton,brakeButton,wheelieButton,tuckButton; Renderer playerTopRenderer,playerHatRenderer; Renderer[] playerPantsRenderers=new Renderer[5],playerShoesRenderers=new Renderer[2]; int playerPantsCount,playerShoesCount; GameObject[] playerGlasses=new GameObject[3]; int motorbikeType,motorbikePaint,motorbikeUpgrade; bool motorbikeOwned;
+    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike,motorFrontWheel,motorRearWheel; bool vehicleThrottle,vehicleBrake,vehicleWheelie,vehicleTuck; GameObject throttleButton,brakeButton,wheelieButton,tuckButton; Renderer playerTopRenderer; GameObject[] playerHats=new GameObject[5]; Renderer[] playerPantsRenderers=new Renderer[5],playerShoesRenderers=new Renderer[2]; int playerPantsCount,playerShoesCount; GameObject[] playerGlasses=new GameObject[3]; int motorbikeType,motorbikePaint,motorbikeUpgrade; bool motorbikeOwned;
     public bool IsMoving { get; private set; } public bool IsRiding { get; private set; } public float CurrentSpeedKmh { get; private set; } public float CurrentMoveSpeed { get; private set; } public bool HasMotorbikeOwned { get { return motorbikeOwned; } } public int CurrentMotorbikeType { get { return motorbikeType; } } public int CurrentMotorbikePaint { get { return motorbikePaint; } } public int CurrentMotorbikeUpgrade { get { return motorbikeUpgrade; } }
     public Vector3 HomeCenter { get; private set; }
     public Vector3 HomeDoorPosition { get; private set; }
@@ -359,6 +359,13 @@ public class DivaWorldBootstrap : MonoBehaviour
     Transform HumanPivot(Transform parent,string name,Vector3 localPosition){
         GameObject pivot=new GameObject(name);pivot.transform.SetParent(parent,false);pivot.transform.localPosition=localPosition;return pivot.transform;
     }
+    GameObject HumanHat(Transform parent,string name,Material material,int style){
+        GameObject root=new GameObject(name);root.transform.SetParent(parent,false);root.transform.localPosition=new Vector3(0,.84f,-.025f);
+        if(style<=2){HumanPart(root.transform,"Hat crown",PrimitiveType.Sphere,new Vector3(0,.07f,0),new Vector3(.36f,.17f,.34f),material);HumanPart(root.transform,"Hat visor",PrimitiveType.Cylinder,new Vector3(0,.015f,.16f),new Vector3(.25f,.025f,.19f),material);}
+        else if(style==3){HumanPart(root.transform,"Beanie dome",PrimitiveType.Sphere,new Vector3(0,.08f,0),new Vector3(.34f,.2f,.33f),material);HumanPart(root.transform,"Beanie cuff",PrimitiveType.Cylinder,new Vector3(0,.015f,0),new Vector3(.34f,.055f,.33f),material);}
+        else{HumanPart(root.transform,"Bucket hat crown",PrimitiveType.Cylinder,new Vector3(0,.09f,0),new Vector3(.29f,.1f,.29f),material);HumanPart(root.transform,"Bucket hat brim",PrimitiveType.Cylinder,new Vector3(0,.035f,0),new Vector3(.43f,.035f,.42f),material);}
+        return root;
+    }
     GameObject HumanGlasses(Transform parent,string name,Material frame){
         GameObject root=new GameObject(name);root.transform.SetParent(parent,false);root.transform.localPosition=new Vector3(0,.7f,.158f);
         for(int side=-1;side<=1;side+=2)HumanPart(root.transform,"Glasses lens frame",PrimitiveType.Cube,new Vector3(side*.095f,0,0),new Vector3(.13f,.095f,.035f),frame);
@@ -383,8 +390,12 @@ public class DivaWorldBootstrap : MonoBehaviour
         HumanPart(torso,"Neck",PrimitiveType.Cylinder,new Vector3(0,.48f,0),new Vector3(.105f,.12f,.105f),skin);
         HumanPart(torso,"Human head",PrimitiveType.Sphere,new Vector3(0,.69f,.015f),new Vector3(.32f,.39f,.3f),skin);
         HumanPart(torso,"Close cropped buzz cut",PrimitiveType.Sphere,new Vector3(0,.83f,-.025f),new Vector3(.335f,.14f,.315f),hair);
-        playerHatRenderer=HumanPart(torso,"Black baseball cap",PrimitiveType.Sphere,new Vector3(0,.91f,-.025f),new Vector3(.36f,.17f,.34f),M(new Color(.008f,.008f,.01f))).GetComponent<Renderer>();
-        HumanPart(torso,"Cap visor",PrimitiveType.Cylinder,new Vector3(0,.84f,.14f),new Vector3(.24f,.025f,.18f),M(new Color(.008f,.008f,.01f)));
+        playerHats[0]=HumanHat(torso,"Black baseball kep",M(new Color(.008f,.008f,.01f)),0);
+        playerHats[1]=HumanHat(torso,"Red baseball kep",M(new Color(.58f,.05f,.05f)),1);
+        playerHats[2]=HumanHat(torso,"Navy baseball kep",M(new Color(.05f,.12f,.28f)),2);
+        playerHats[3]=HumanHat(torso,"Grey beanie",M(new Color(.24f,.24f,.25f)),3);
+        playerHats[4]=HumanHat(torso,"Brown bucket hat",M(new Color(.42f,.31f,.08f)),4);
+        for(int i=0;i<playerHats.Length;i++)playerHats[i].SetActive(i==0);
         HumanPart(torso,"Hair back",PrimitiveType.Sphere,new Vector3(0,.63f,-.12f),new Vector3(.31f,.3f,.19f),hair);
         HumanPart(torso,"Left ear",PrimitiveType.Sphere,new Vector3(-.163f,.68f,0),new Vector3(.07f,.1f,.07f),skin);
         HumanPart(torso,"Right ear",PrimitiveType.Sphere,new Vector3(.163f,.68f,0),new Vector3(.07f,.1f,.07f),skin);
@@ -446,11 +457,10 @@ public class DivaWorldBootstrap : MonoBehaviour
         Color[] tops={new Color(.07f,.08f,.1f),new Color(.42f,.08f,.07f),new Color(.08f,.18f,.42f),new Color(.36f,.29f,.08f),new Color(.17f,.17f,.19f)};
         Color[] pantsColors={new Color(.07f,.08f,.1f),new Color(.18f,.12f,.09f),new Color(.12f,.16f,.22f),new Color(.24f,.23f,.2f),new Color(.06f,.06f,.07f)};
         Color[] shoeColors={new Color(.05f,.05f,.06f),Color.white,new Color(.58f,.08f,.07f),new Color(.08f,.22f,.48f),new Color(.35f,.3f,.22f)};
-        Color[] hatColors={new Color(.01f,.01f,.012f),new Color(.58f,.05f,.05f),new Color(.05f,.12f,.28f),new Color(.24f,.24f,.25f),new Color(.42f,.31f,.08f)};
         if(playerTopRenderer!=null)playerTopRenderer.material.color=tops[Mathf.Clamp(top,0,4)];
         if(playerPantsRenderer!=null)playerPantsRenderer.material.color=pantsColors[Mathf.Clamp(pants,0,4)];
         if(playerShoesRenderer!=null)playerShoesRenderer.material.color=shoeColors[Mathf.Clamp(shoes,0,4)];
-        if(playerHatRenderer!=null)playerHatRenderer.material.color=hatColors[Mathf.Clamp(hat,0,4)];
+        for(int i=0;i<playerHats.Length;i++)if(playerHats[i]!=null)playerHats[i].SetActive(i==Mathf.Clamp(hat,0,4));
         for(int i=0;i<playerGlasses.Length;i++)if(playerGlasses[i]!=null)playerGlasses[i].SetActive(glasses==i+1);
     }
     void BuildCamera(){
