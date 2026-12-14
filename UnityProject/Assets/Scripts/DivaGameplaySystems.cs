@@ -18,7 +18,7 @@ public class DivaGameplaySystems : MonoBehaviour
     int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
     bool insideShop, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
-    int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; float[] lastShopTalkAt=new float[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; GameObject raceStageRoot; Vector3 raceReturnPosition;
+    int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; float[] lastShopTalkAt=new float[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
     readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Kitapçı"};
     readonly string[] shopOwners={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Diva Pırıltı","Kontes Kestane","Kraliçe Kızıl","Misket","Papatya"};
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -274,14 +274,15 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(panel.transform,"SEYİRCİYİ SELAMLA",new Vector2(.5f,.28f),Vector2.zero,new Vector2(320,54),()=>PerformRaceMove(2));
     }
     void PerformRaceMove(int move){
-        if(move<0||move>2||raceRound>=3)return;
+        if(move<0||move>2||raceRound>=3||raceActionPlaying)return;
+        raceActionPlaying=true;
         int bonus=rng.Next(10,18)+Mathf.Clamp(fame/45,0,5)+(move==raceRound?5:0);
         racePlayerScore=Mathf.Clamp(racePlayerScore+bonus,0,100);
         raceRound++;
         StartCoroutine(PlayRaceAction(move));
     }
     IEnumerator PlayRaceAction(int move){
-        if(player==null){if(raceRound<3)OpenRaceRound();else FinishDivaRace();yield break;}
+        if(player==null){raceActionPlaying=false;if(raceRound<3)OpenRaceRound();else FinishDivaRace();yield break;}
         Quaternion originalRotation=player.rotation;Vector3 originalScale=player.localScale;
         float elapsed=0f,duration=.85f;
         while(elapsed<duration){
@@ -292,7 +293,7 @@ public class DivaGameplaySystems : MonoBehaviour
             else player.rotation=originalRotation*Quaternion.Euler(0,0,Mathf.Sin(t*Mathf.PI*2f)*13f);
             yield return null;
         }
-        player.rotation=originalRotation;player.localScale=originalScale;
+        player.rotation=originalRotation;player.localScale=originalScale;raceActionPlaying=false;
         if(raceRound<3)OpenRaceRound();else FinishDivaRace();
     }
     void FinishDivaRace(){
