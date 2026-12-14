@@ -13,7 +13,7 @@ public class DivaGameplaySystems : MonoBehaviour
     Transform player;
     DivaWorldBootstrap worldBootstrap;
     Canvas canvas;
-    Text walletText, fameText, messageText, inventoryLabel, clockText, areaText, energyText;
+    Text walletText, fameText, messageText, inventoryLabel, clockText, areaText, energyText, speedText;
     RectTransform minimapPlayerMarker;
     GameObject panel;
     int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, debt = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
@@ -188,6 +188,7 @@ public class DivaGameplaySystems : MonoBehaviour
         messageText=Label(go.transform,"",new Vector2(.5f,1),new Vector2(0,-112),new Vector2(850,56),23,TextAnchor.MiddleCenter);
         Button(go.transform,"HİKÂYE",new Vector2(0,1),new Vector2(28,-28),new Vector2(170,58),OpenStory);
         Button(go.transform,"MENÜ",new Vector2(1,1),new Vector2(-145,-132),new Vector2(180,54),OpenMenu);
+        speedText=Label(go.transform,"",new Vector2(1,0),new Vector2(-205,295),new Vector2(260,38),20,TextAnchor.MiddleRight);
         Button(go.transform,"BEN DİVAYIM, PARA VER!",new Vector2(1,0),new Vector2(-205,225),new Vector2(330,62),AskForMoney);
         Button(go.transform,"ETKİLEŞİM",new Vector2(1,0),new Vector2(-130,135),new Vector2(210,76),Interact);
         Button(go.transform,"HARİTA",new Vector2(1,0),new Vector2(-130,48),new Vector2(210,58),OpenMap);
@@ -465,6 +466,8 @@ public class DivaGameplaySystems : MonoBehaviour
         if(fameText)fameText.text="Şöhret: "+fame;
         if(inventoryLabel)inventoryLabel.text=InventorySummary();
         if(energyText)energyText.text="ENERJİ: "+energy+(energy<=15?" • YORGUN":"");
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        if(speedText)speedText.text=worldBootstrap!=null&&worldBootstrap.IsRiding?"HIZ: "+Mathf.RoundToInt(worldBootstrap.CurrentSpeedKmh)+" KM/SA":"";
         UpdateHudLocation();
     }
     void SaveProgress(){DivaCloudSave.Save(money,inventory,fame,storyChapter,defeatedRivals,waterCount,snackCount,bagCount,shopAffinity,debt);RefreshHud();if(inventoryLabel)inventoryLabel.text=InventorySummary();}
@@ -478,6 +481,10 @@ public class DivaGameplaySystems : MonoBehaviour
         }
         if(insideShop){ExitShop();return;}
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        if(worldBootstrap!=null&&worldBootstrap.IsRiding){worldBootstrap.DismountMotorbike(player);Show("Motordan indin. Yeniden binmek için motosiklete yaklaş.");return;}
+        if(activeJob<0&&worldBootstrap!=null&&worldBootstrap.IsNearMotorbike(player.position)){
+            if(worldBootstrap.MountMotorbike(player)){Show("MOTOSİKLETE BİNDİN! Joystick ile sür, ETKİLEŞİM ile in.");return;}
+        }
         if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeDoorPosition)<3.6f){EnterHome();return;}
         if(activeJob>=0){
             if(activeJobKind==1){TryCleanJob();return;}
