@@ -12,6 +12,7 @@ WORKER_PATH = ROOT / "cloud-save" / "src" / "index.js"
 RIG_PATH = SCRIPTS / "DivaRiggedCharacter.cs"
 COLLISION_PATH = SCRIPTS / "DivaCollisionRelay.cs"
 POLE_PATH = SCRIPTS / "DivaWobblePole.cs"
+HUMANOID_PATH = SCRIPTS / "DivaHumanoidAnimator.cs"
 IMPORTER_PATH = ROOT / "UnityProject" / "Assets" / "Editor" / "DivaRiggedModelImporter.cs"
 BLENDER_PATH = ROOT / "UnityProject" / "Tools" / "generate_rigged_roach.py"
 
@@ -87,6 +88,7 @@ def main():
     rig = RIG_PATH.read_text(encoding="utf-8")
     collision = COLLISION_PATH.read_text(encoding="utf-8")
     pole = POLE_PATH.read_text(encoding="utf-8")
+    humanoid = HUMANOID_PATH.read_text(encoding="utf-8")
     importer = IMPORTER_PATH.read_text(encoding="utf-8")
     blender_generator = BLENDER_PATH.read_text(encoding="utf-8")
     map_script = (SCRIPTS / "DivaMapTap.cs").read_text(encoding="utf-8")
@@ -102,6 +104,7 @@ def main():
         (RIG_PATH, rig),
         (COLLISION_PATH, collision),
         (POLE_PATH, pole),
+        (HUMANOID_PATH, humanoid),
         (IMPORTER_PATH, importer),
     ):
         results.append(require(f"{path.name}: balanced C# delimiters", balanced_csharp(source)))
@@ -134,7 +137,9 @@ def main():
     results.append(require("sleep restores energy and supports short rest", "StartSleep(8f,100)" in game and "StartSleep(2f,Mathf.Min(100,energy+35))" in game))
     results.append(require("rideable motorbike mounts, dismounts and reports speed", all(x in world for x in ("BuildMotorbike(", "public bool MountMotorbike(", "public void DismountMotorbike(", "CurrentSpeedKmh=0f;", "CurrentSpeedKmh=vehicleThrottle&&!vehicleBrake?baseSpeed*3.6f:0f;", "motorbikeInteractAfter")) and all(x in game for x in ("MountMotorbike(player)", "DismountMotorbike(player)", "CurrentSpeedKmh", "HIZ: "))))
     results.append(require("motorbike has separate hold-to-use gas and brake pedals", all(x in world for x in ('CreatePedal(co.transform,"GAZ"', 'CreatePedal(co.transform,"FREN"', "IPointerDownHandler,IPointerUpHandler,IPointerExitHandler", "SetVehiclePedalsVisible(true)", "SetVehiclePedalsVisible(false)", "vehicleThrottle&&!vehicleBrake", "if(vehicleBrake)baseSpeed=0f"))))
-    results.append(require("NPC and shopkeeper character details/idle motion exist", all(x in game for x in ("Rear abdomen segment", "Shopkeeper work cap", "Shopkeeper reading glasses", "shopkeeperVisual.transform.rotation")) and "Eye brow" in world))
+    results.append(require("NPC and shopkeeper character details/idle motion exist", all(x in game for x in ("Rear abdomen segment", "Shopkeeper work cap", "Shopkeeper reading glasses", "shopkeeperVisual.transform.rotation")) and "Human head" in world))
+    results.append(require("third-person human avatar has articulated limbs and animation states", all(x in world for x in ("void BuildPlayer()", "Dark jacket torso", "Human head", "Sneaker", "DivaHumanoidAnimator", "SetMotion(walking&&!IsRiding"))) and all(x in humanoid for x in ("Configure(", "Quaternion.Euler(stride", "running ? 39f : 27f", "riding ? -24f : 0f"))))
+    results.append(require("plaza paving and trees have denser visual detail", all(x in world for x in ("z+=2", "x+=2", "Mature tree trunk", "Rounded leaf cluster", "Tree upper foliage"))))
     results.append(require("race standings use the actual displayed contestant names", "contestantName=people!=null&&i<people.Length?people[i].name" in game and "string[] rivals={" not in game))
     results.append(require("the home is marked on the map", 'new Vector2(.5f,.94f)' in game))
     results.append(require("Android scene, landscape, app name and splash settings are configured", "Assets/Scenes/Main.unity" in editor_build and "PlayerSettings.productName = \"Diva Simulator\"" in android_settings and "UIOrientation.LandscapeLeft" in android_settings and "PlayerSettings.SplashScreen.showUnityLogo = false" in android_settings))
