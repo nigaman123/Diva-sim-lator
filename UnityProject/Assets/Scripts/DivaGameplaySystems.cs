@@ -615,9 +615,6 @@ public class DivaGameplaySystems : MonoBehaviour
         if(!insideHome||worldBootstrap==null){Show("Uyumak için kendi evindeki yatağa git.");return;}
         StartCoroutine(SleepRoutine(hours,targetEnergy));
     }
-        if(!insideHome||worldBootstrap==null){Show("Uyumak için kendi evindeki yatağa git.");return;}
-        StartCoroutine(SleepRoutine(hours,targetEnergy));
-    }
     IEnumerator SleepRoutine(float hours,int targetEnergy){
         SetControlsLocked(true);
         OpenPanel("İYİ GECELER","Biraz dinleniyorsun...");
@@ -959,7 +956,7 @@ public class DivaGameplaySystems : MonoBehaviour
     void ChangeWardrobeItem(int d){int n=wardrobeNames[wardrobeCategory].Length;wardrobeIndex=(wardrobeIndex+d+n)%n;OpenWardrobe();}
     void BuyOrWearWardrobeItem(){
         if(!wardrobeOwned[wardrobeCategory][wardrobeIndex]){int price=wardrobePrices[wardrobeCategory][wardrobeIndex];if(money<price){Show("Bu ürün için "+price+" TL gerekiyor.");return;}money-=price;wardrobeOwned[wardrobeCategory][wardrobeIndex]=true;PlayerPrefs.SetInt("keko_wardrobe_owned_"+wardrobeCategory+"_"+wardrobeIndex,1);}
-        if(wardrobeCategory==0)lookTop=wardrobeIndex;else if(wardrobeCategory==1)lookPants=wardrobeIndex;else if(wardrobeCategory==2)lookShoes=wardrobeIndex;else if(wardrobeCategory==3)lookHat=wardrobeIndex;else lookGlasses=wardrobeIndex;
+        if(wardrobeCategory==0)lookTop=wardrobeIndex;else if(wardrobeCategory==1)lookPants=wardrobeIndex;else if(wardrobeCategory==2)lookShoes=wardrobeIndex;else if(wardrobeCategory==3)lookHat=wardrobeIndex;else lookGlasses=wardrobeIndex+1;
         SaveWardrobeLook();SaveProgress();OpenWardrobe();Show("Yeni tarzın giyildi!");
     }
     void SaveWardrobeLook(){
