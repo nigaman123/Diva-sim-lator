@@ -63,7 +63,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         B("West curb",new Vector3(-24.7f,.12f,0),new Vector3(.35f,.22f,66),stone);
         Material[] walls={wall1,wall2,wall3,wall1};
         // Shop buildings sit outside the road lanes (roads end at |x|=38; shops begin at |x|=39.5).
-        for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++)Shop(new Vector3(side*44,0,-26+i*13),side,walls[(i+(side==1?1:0))%4],i);
+        for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++)Shop(new Vector3(side*44,0,-26+i*13),side,walls[(i+(side==1?1:0))%4],i+(side==1?5:0));
         for(int z=-25;z<=25;z+=10){
             Tree(new Vector3(-17,0,z));Tree(new Vector3(17,0,z+3));
             Bench(new Vector3(-11,0,z+3),0);Bench(new Vector3(11,0,z-2),180);
@@ -114,7 +114,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         }
     }
     string StoreName(int index){
-        string[] names={"BAKKAL","BERBER","ÇAY OCAĞI","KAHVEHANE","MARKET","BUTİK","KUAFÖR","AKSESUAR","FIRIN","KİTAPÇI"};
+        string[] names={"BAKKAL","BERBER","ÇAY OCAĞI","KAHVEHANE","MARKET","BUTİK","KUAFÖR","AKSESUARCI","FIRIN","KİTAPÇI"};
         return names[Mathf.Clamp(index,0,9)];
     }
     Color StoreAccent(int index){
