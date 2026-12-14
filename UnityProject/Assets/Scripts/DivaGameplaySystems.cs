@@ -265,7 +265,8 @@ public class DivaGameplaySystems : MonoBehaviour
         }
         // Mark the ten new apartment blocks on the outer residential streets.
         for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++){
-            int cx=64+Mathf.RoundToInt((-42+i*21)*1.02f),cy=64+Mathf.RoundToInt(side*54*1.02f);
+            float[] blockPositions={-42f,-21f,21f,42f,53f};
+            int cx=64+Mathf.RoundToInt(blockPositions[i]*1.02f),cy=64+Mathf.RoundToInt(side*54*1.02f);
             for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)
                 if(Mathf.Abs(x)<=1||Mathf.Abs(y)<=1)texture.SetPixel(Mathf.Clamp(cx+x,0,127),Mathf.Clamp(cy+y,0,127),new Color(.78f,.79f,.82f));
         }
