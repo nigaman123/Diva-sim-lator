@@ -146,6 +146,8 @@ def main():
     results.append(require("hunger and thirst drain over time, persist, and affect movement", all(x in game for x in ('PlayerPrefs.GetInt("keko_hunger",100)', 'PlayerPrefs.GetInt("keko_thirst",100)', 'PlayerPrefs.SetInt("keko_hunger",hunger)', 'PlayerPrefs.SetInt("keko_thirst",thirst)', "survivalDrainTimer>=45f", "hunger<=10||thirst<=10"))))
     results.append(require("mechanic shop offers a checkpoint motorcycle race with sequential gates and time reward", all(x in game for x in ('"Tamirci"', '"Usta Rıza"', '"MOTOR YARIŞI"', "AcceptMotorRace()", "BeginMotorRace()", "UpdateMotorRace()", "FinishMotorRace()", "motorRacePoints", "motorRaceCheckpoint++", "seconds<75f?600:seconds<115f?400:250"))))
     results.append(require("wealthy uncle gives repeatable every-two-day spare-part collection mission", all(x in game for x in ("BuildRichUncle()", "OpenUncleMission()", "StartUncleMission()", "TryCollectUncleItem()", "keko_uncle_last_day", "uncleCollected*50", "Lost motorcycle spare part", "day-uncleLastMissionDay"))))
+    results.append(require("poor house must be purchased and furniture purchases persist", all(x in game for x in ("OpenHomePurchaseMenu()", "BuyHome()", "keko_home_owned", "FAKİR EV SATIŞI", "OpenFurnitureMenu()", "BuyHomeFurniture(", "BuildHomeFurniture(", "keko_home_furniture_"))))
+
 
     results.append(require("wheelie and tucked riding animate the player body as well as the motorcycle", "SetVehicleTrick(vehicleTuck,vehicleWheelie)" in world and all(x in humanoid for x in ("SetVehicleTrick(bool isTucked,bool isWheelie)", "tucked ? 48f", "wheelie ? -15f"))))
 
