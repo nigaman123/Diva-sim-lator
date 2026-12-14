@@ -14,7 +14,7 @@ This is the mobile Unity edition. The original Godot project at the repository r
 - A separate Diva home with a furnished bedroom and bed. Full sleep advances eight in-game hours and restores energy; short rest advances two hours and restores up to 35 energy. Walking drains energy; low energy reduces movement speed.
 - Persistent game day/time, circular minimap and player marker, district labels, day/night lighting and a selectable destination marker.
 - Main menu with **BAŞLAT**, **MOTOR AL**, **MODİFİYE** and **AYARLAR**. The menu uses an angled city overview camera rather than a straight-down map view.
-- Five garage motorcycle styles (Scooter, Enduro, Naked, Chopper and Sport), with purchase prices, saved ownership/selection, paint changes and three performance upgrade levels.
+- Five garage motorcycle styles (Scooter, Enduro, Naked, Chopper and Sport), with purchase prices of 10,000, 20,000, 32,000, 45,000 and 60,000 TL, saved ownership/selection, paint changes and three performance upgrade levels.
 - Owned motorcycle controls: approach and press **ETKİLEŞİM** to mount; hold **GAZ** to move, steer with the joystick, hold **FREN** to stop, and press ETKİLEŞİM to dismount. Camera framing and a km/h HUD adapt while riding.
 - Light contact with a tagged streetlight triggers a brief, playful spring-wobble effect. This is an arcade prop reaction, not realistic crash or injury simulation.
 - Diva Race, settings, neighbourhood map, notebook and debt screens.
