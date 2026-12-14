@@ -10,7 +10,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
-    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike,motorFrontWheel,motorRearWheel; bool vehicleThrottle,vehicleBrake,vehicleWheelie,vehicleTuck; GameObject throttleButton,brakeButton,wheelieButton,tuckButton; Renderer playerTopRenderer; Transform customPlayerVisual; Animator customPlayerAnimator; GameObject[] playerHats=new GameObject[5]; Renderer[] playerPantsRenderers=new Renderer[5],playerShoesRenderers=new Renderer[2]; int playerPantsCount,playerShoesCount; GameObject[] playerGlasses=new GameObject[3]; int motorbikeType,motorbikePaint,motorbikeUpgrade; bool motorbikeOwned;
+    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike,motorFrontWheel,motorRearWheel; bool vehicleThrottle,vehicleBrake,vehicleWheelie,vehicleTuck; GameObject throttleButton,brakeButton,wheelieButton,tuckButton; Renderer playerTopRenderer; GameObject[] playerHats=new GameObject[5]; Renderer[] playerPantsRenderers=new Renderer[5],playerShoesRenderers=new Renderer[2]; int playerPantsCount,playerShoesCount; GameObject[] playerGlasses=new GameObject[3]; int motorbikeType,motorbikePaint,motorbikeUpgrade; bool motorbikeOwned;
     public bool IsMoving { get; private set; } public bool IsRiding { get; private set; } public float CurrentSpeedKmh { get; private set; } public float CurrentMoveSpeed { get; private set; } public bool HasMotorbikeOwned { get { return motorbikeOwned; } } public int CurrentMotorbikeType { get { return motorbikeType; } } public int CurrentMotorbikePaint { get { return motorbikePaint; } } public int CurrentMotorbikeUpgrade { get { return motorbikeUpgrade; } }
     public Vector3 HomeCenter { get; private set; }
     public Vector3 HomeDoorPosition { get; private set; }
@@ -615,12 +615,11 @@ public class DivaWorldBootstrap : MonoBehaviour
         }
 
         if(humanoidAnimator!=null)humanoidAnimator.enabled=false;
-        customPlayerVisual=instance.transform;
-        customPlayerAnimator=instance.GetComponentInChildren<Animator>(true);
-        if(customPlayerAnimator!=null)
+        Animator customAnimator=instance.GetComponentInChildren<Animator>(true);
+        if(customAnimator!=null)
         {
-            customPlayerAnimator.applyRootMotion=false;
-            if(customPlayerAnimator.runtimeAnimatorController==null)customPlayerAnimator.enabled=false;
+            customAnimator.applyRootMotion=false;
+            if(customAnimator.runtimeAnimatorController==null)customAnimator.enabled=false;
         }
         Debug.Log("Custom Keko player model loaded from Resources/Characters/KekoPlayer.");
     }
