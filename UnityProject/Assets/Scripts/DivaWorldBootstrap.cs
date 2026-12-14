@@ -35,6 +35,18 @@ public class DivaWorldBootstrap : MonoBehaviour
             green=M(new Color(.12f,.29f,.13f)); bark=M(new Color(.25f,.15f,.09f)); pink=M(new Color(.83f,.13f,.4f));
             metal=M(new Color(.13f,.15f,.17f),.55f); gold=M(new Color(.84f,.64f,.29f));
             roachShell=M(new Color(.36f,.12f,.055f),.78f); roachUnder=M(new Color(.18f,.07f,.035f),.35f); roachLeg=M(new Color(.12f,.055f,.03f),.35f); roachGold=M(new Color(1f,.62f,.08f),.65f); roachWhite=M(new Color(.97f,.97f,.93f)); radioScreen=M(new Color(.15f,.58f,.38f)); shopPoster=MakeShopPoster();
+            DivaTextureFactory.Apply(grass,DivaSurface.Grass);
+            DivaTextureFactory.Apply(road,DivaSurface.Asphalt);
+            DivaTextureFactory.Apply(tile,DivaSurface.Concrete);
+            DivaTextureFactory.Apply(tile2,DivaSurface.Concrete);
+            DivaTextureFactory.Apply(stone,DivaSurface.Concrete);
+            DivaTextureFactory.Apply(wall1,DivaSurface.Plaster);
+            DivaTextureFactory.Apply(wall2,DivaSurface.Plaster);
+            DivaTextureFactory.Apply(wall3,DivaSurface.Plaster);
+            DivaTextureFactory.Apply(roof,DivaSurface.Brick);
+            DivaTextureFactory.Apply(wood,DivaSurface.Wood);
+            DivaTextureFactory.Apply(metal,DivaSurface.BrushedMetal);
+            DivaTextureFactory.Apply(gold,DivaSurface.BrushedMetal);
             BuildCity(); BuildPlayer(); BuildCamera(); BuildUI();
         }catch(Exception e){startupError=e.GetType().Name+": "+e.Message;Debug.LogError(startupError+"\n"+e.StackTrace);}
     }
@@ -475,6 +487,10 @@ public class DivaWorldBootstrap : MonoBehaviour
         Material shirt=M(new Color(.10f,.12f,.16f),.3f);
         Material trousers=M(new Color(.075f,.085f,.11f),.12f);
         Material shoe=M(new Color(.055f,.05f,.045f),.22f);
+        DivaTextureFactory.Apply(shirt,DivaSurface.Fabric);
+        DivaTextureFactory.Apply(trousers,DivaSurface.Fabric);
+        DivaTextureFactory.Apply(shoe,DivaSurface.Leather);
+        DivaTextureFactory.Apply(sole,DivaSurface.BrushedMetal);
         Material sole=M(new Color(.72f,.24f,.13f),.18f);
         Material eye=M(new Color(.035f,.025f,.02f),.1f);
         Transform torso=HumanPivot(root.transform,"Human torso pivot",new Vector3(0,1.05f,0));
