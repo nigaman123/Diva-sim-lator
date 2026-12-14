@@ -132,7 +132,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         }
         B("Diva home sign",HomeCenter+new Vector3(0,4.55f,-6.78f),new Vector3(3.8f,.62f,.12f),pink);
         GameObject sign=new GameObject("FAKİR EV sign");sign.transform.position=HomeCenter+new Vector3(0,4.55f,-6.68f);
-        TextMesh signText=sign.AddComponent<TextMesh>();signText.text="DİVA EVİ";signText.font=Resources.GetBuiltinResource<Font>("Arial.ttf");signText.fontSize=40;signText.characterSize=.22f;signText.anchor=TextAnchor.MiddleCenter;signText.alignment=TextAlignment.Center;signText.color=Color.white;
+        TextMesh signText=sign.AddComponent<TextMesh>();signText.text="FAKİR EV";signText.font=Resources.GetBuiltinResource<Font>("Arial.ttf");signText.fontSize=40;signText.characterSize=.22f;signText.anchor=TextAnchor.MiddleCenter;signText.alignment=TextAlignment.Center;signText.color=Color.white;
         B("Bedroom bed frame",HomeBedPosition+new Vector3(0,.28f,0),new Vector3(3.2f,.42f,2.4f),trim);
         B("Bedroom mattress",HomeBedPosition+new Vector3(0,.62f,0),new Vector3(3.05f,.36f,2.25f),roachWhite);
         B("Bedroom blanket",HomeBedPosition+new Vector3(0,.83f,-.45f),new Vector3(3.08f,.12f,1.35f),pink);
