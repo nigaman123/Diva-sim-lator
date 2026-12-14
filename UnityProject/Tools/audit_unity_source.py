@@ -117,7 +117,6 @@ def main():
     tops = initializer(game, "Color[] tops=")
     hairs = initializer(game, "Color[] hairs=")
     skins = initializer(game, "Color[] skins=")
-    shirts = initializer(game, "Color[] shirts=")
 
     results.append(require("10 unique physical storefront labels", count_strings(store_names) == 10))
     results.append(require("10 gameplay shop names and 10 shop owners", count_strings(shop_names) == 10 and count_strings(shop_owners) == 10))
