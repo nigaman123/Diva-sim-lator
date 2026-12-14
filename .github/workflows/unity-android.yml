@@ -42,7 +42,6 @@ jobs:
           buildName: KekoSimulator
           buildsPath: build
           buildMethod: ''
-          androidAppBundle: false
           allowDirtyBuild: true
 
       - name: Upload APK
