@@ -535,7 +535,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             if(footstepEnabled&&footstepSource!=null&&footstepClip!=null&&Time.time>=nextFootstep){footstepSource.pitch=.94f+Mathf.PingPong(Time.time*.13f,.12f);footstepSource.PlayOneShot(footstepClip);nextFootstep=Time.time+.38f;}
         }
         else walkClock=Mathf.Lerp(walkClock,0,Time.deltaTime*5f);
-        if(humanoidAnimator!=null)humanoidAnimator.SetMotion(walking&&!IsRiding,CurrentMoveSpeed>=3.7f,IsRiding);
+        if(humanoidAnimator!=null){humanoidAnimator.SetMotion(walking&&!IsRiding,CurrentMoveSpeed>=3.7f,IsRiding);humanoidAnimator.SetVehicleTrick(vehicleTuck,vehicleWheelie);}
         if(controller.isGrounded)ySpeed=-1.5f;else ySpeed-=22*Time.deltaTime;
         controller.Move((move*(baseSpeed*movementMultiplier)+Vector3.up*ySpeed)*Time.deltaTime);
     }
