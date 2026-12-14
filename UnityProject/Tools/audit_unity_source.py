@@ -11,6 +11,7 @@ SAVE_PATH = SCRIPTS / "DivaCloudSave.cs"
 WORKER_PATH = ROOT / "cloud-save" / "src" / "index.js"
 RIG_PATH = SCRIPTS / "DivaRiggedCharacter.cs"
 COLLISION_PATH = SCRIPTS / "DivaCollisionRelay.cs"
+POLE_PATH = SCRIPTS / "DivaFallingPole.cs"
 IMPORTER_PATH = ROOT / "UnityProject" / "Assets" / "Editor" / "DivaRiggedModelImporter.cs"
 BLENDER_PATH = ROOT / "UnityProject" / "Tools" / "generate_rigged_roach.py"
 
@@ -85,6 +86,7 @@ def main():
     worker = WORKER_PATH.read_text(encoding="utf-8")
     rig = RIG_PATH.read_text(encoding="utf-8")
     collision = COLLISION_PATH.read_text(encoding="utf-8")
+    pole = POLE_PATH.read_text(encoding="utf-8")
     importer = IMPORTER_PATH.read_text(encoding="utf-8")
     blender_generator = BLENDER_PATH.read_text(encoding="utf-8")
     map_script = (SCRIPTS / "DivaMapTap.cs").read_text(encoding="utf-8")
@@ -99,6 +101,7 @@ def main():
         (SCRIPTS / "DivaMapTap.cs", map_script),
         (RIG_PATH, rig),
         (COLLISION_PATH, collision),
+        (POLE_PATH, pole),
         (IMPORTER_PATH, importer),
     ):
         results.append(require(f"{path.name}: balanced C# delimiters", balanced_csharp(source)))
@@ -141,6 +144,13 @@ def main():
     results.append(require("procedural Blender model contains a real armature and six animation actions", all(x in blender_generator for x in ('"LegUpper.L.F"', 'animate("Idle"', 'animate("Walk"', 'animate("Run"', 'animate("Ride"', 'animate("Fall"', 'animate("GetUp"', "bake_anim_use_all_actions=True"))))
     results.append(require("fast running into an NPC starts a non-graphic knockdown animation", all(x in game for x in ("TryPlayerNpcCollision()", "worldBootstrap.CurrentMoveSpeed<3.7f", "p.rigged.KnockDown(1.05f)", 'Show("Koşarken "'))))
     results.append(require("fast motorbike obstacle contact triggers fall and automatic recovery", all(x in world for x in ("DivaCollisionRelay collisionRelay", "HandleControllerCollision(ControllerColliderHit hit)", "CurrentSpeedKmh<24f", "riggedPlayer.KnockDown(1.15f)", "crashRecoverAt=Time.time+2.15f")) and "OnControllerColliderHit" in collision))
+
+    results.append(require("angled city overview menu camera exists", all(x in world for x in ("SetMenuOverview(bool enabled)", "new Vector3(0f,54f,-72f)", "menuOverview")) and all(x in game for x in ('"BAŞLAT"', '"MOTOR AL"', '"MODİFİYE"', '"AYARLAR"', "StartGameFromMenu"))))
+    results.append(require("five-bike garage with saved ownership and purchases exists", all(x in game for x in ('readonly string[] bikeNames={"Scooter","Enduro","Naked","Chopper","Sport"}', "readonly int[] bikePrices={300,650,950,1350,1750}", "BuyOrSelectPreviewBike()", 'PlayerPrefs.SetInt("diva_bike_owned_"', "ConfigureGarageMotorbike")) and all(x in world for x in ("public void ConfigureGarageMotorbike(", "motorbikeOwned&&!IsRiding"))))
+    results.append(require("motor modification saves paint and three performance levels", all(x in game for x in ("ChangeBikePaint()", "UpgradeBike()", "bikeUpgradeLevel>=3", 'PlayerPrefs.SetInt("diva_bike_paint"', 'PlayerPrefs.SetInt("diva_bike_upgrade"')) and all(x in world for x in ("motorbikePaint", "motorbikeUpgrade", "Painted fuel tank", "Performance exhaust tip"))))
+    results.append(require("passerby money request cooldown persists per NPC", all(x in game for x in ('"YOLDAN GEÇENE PARA SOR"', 'PlayerPrefs.SetString("diva_npc_ask_ticks_"', 'TimeSpan.FromMinutes(1).Ticks', "void AskForMoney()", "money+=tip"))))
+    results.append(require("rigged NPCs have distinct headwear and accessory variants", all(x in rig for x in ("ApplyStyle(int variant, Color accent)", "Diva style accessory", "variant % 7")) and all(x in game for x in ("DivaRiggedCharacter.Attach(root,shell,shirts[i]", "i+1", "DivaRiggedCharacter.Attach(root,shell,shirt,ShopAccent(index),index+1)"))))
+    results.append(require("streetlight is built as one animated topple-and-reset assembly", all(x in world for x in ('root.AddComponent<DivaFallingPole>()', 'void Lamp(Vector3 p)')) and all(x in pole for x in ("ToppleAndReset", "Quaternion.Slerp", "isAnimating"))))
     try:
         ast.parse(blender_generator)
         generator_syntax_ok = True
