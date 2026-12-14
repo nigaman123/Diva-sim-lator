@@ -65,7 +65,8 @@ public class DivaGameplaySystems : MonoBehaviour
         worldBootstrap = FindObjectOfType<DivaWorldBootstrap>();
         var saved = DivaCloudSave.LoadLocal();
         money = Mathf.Max(0,saved.money); inventory = Mathf.Max(0,saved.inventory); waterCount=Mathf.Max(0,saved.waterCount); snackCount=Mathf.Max(0,saved.snackCount); bagCount=Mathf.Max(0,saved.bagCount); fame=Mathf.Max(0,saved.fame); storyChapter=Mathf.Clamp(saved.storyChapter,0,6); defeatedRivals=Mathf.Clamp(saved.defeatedRivals,0,3); debt=Mathf.Clamp(saved.debt,0,1000000);
-        homeOwned=PlayerPrefs.GetInt("keko_home_owned",0)==1;for(int i=0;i<homeFurnitureOwned.Length;i++)homeFurnitureOwned[i]=PlayerPrefs.GetInt("keko_home_furniture_"+i,0)==1;\n        energy=Mathf.Clamp(PlayerPrefs.GetInt("diva_energy",100),0,100);hunger=Mathf.Clamp(PlayerPrefs.GetInt("keko_hunger",100),0,100);thirst=Mathf.Clamp(PlayerPrefs.GetInt("keko_thirst",100),0,100);
+        homeOwned=PlayerPrefs.GetInt("keko_home_owned",0)==1;for(int i=0;i<homeFurnitureOwned.Length;i++)homeFurnitureOwned[i]=PlayerPrefs.GetInt("keko_home_furniture_"+i,0)==1;
+        energy=Mathf.Clamp(PlayerPrefs.GetInt("diva_energy",100),0,100);hunger=Mathf.Clamp(PlayerPrefs.GetInt("keko_hunger",100),0,100);thirst=Mathf.Clamp(PlayerPrefs.GetInt("keko_thirst",100),0,100);
         if(saved.shopAffinity!=null&&saved.shopAffinity.Length==10)shopAffinity=(int[])saved.shopAffinity.Clone();
         for(int i=0;i<10;i++)long.TryParse(PlayerPrefs.GetString("diva_shop_talk_ticks_"+i,"0"),out lastShopTalkTicks[i]);
         for(int i=0;i<ownedBikes.Length;i++)ownedBikes[i]=PlayerPrefs.GetInt("diva_bike_owned_"+i,0)==1;
@@ -84,7 +85,9 @@ public class DivaGameplaySystems : MonoBehaviour
         if(worldBootstrap!=null)worldBootstrap.ConfigureGarageMotorbike(previewBikeType,bikePaintIndex,bikeUpgradeLevel,selectedBikeType>=0,true);
         footstepsEnabled=PlayerPrefs.GetInt("diva_footsteps_enabled",1)==1;
         if(worldBootstrap!=null)worldBootstrap.SetFootstepsEnabled(footstepsEnabled);
-        BuildPeople(); BuildRichUncle();\n        uncleMissionActive=PlayerPrefs.GetInt("keko_uncle_active",0)==1;uncleCollected=Mathf.Clamp(PlayerPrefs.GetInt("keko_uncle_collected",0),0,6);uncleLastMissionDay=PlayerPrefs.GetInt("keko_uncle_last_day",0);if(uncleMissionActive)SpawnUncleCollectibles();\n        BuildHud(); initialized = true; ShowMainMenu();
+        BuildPeople(); BuildRichUncle();
+        uncleMissionActive=PlayerPrefs.GetInt("keko_uncle_active",0)==1;uncleCollected=Mathf.Clamp(PlayerPrefs.GetInt("keko_uncle_collected",0),0,6);uncleLastMissionDay=PlayerPrefs.GetInt("keko_uncle_last_day",0);if(uncleMissionActive)SpawnUncleCollectibles();
+        BuildHud(); initialized = true; ShowMainMenu();
         DivaCloudSave.SyncFromCloud(data => {
             if (data == null) return;
             money = Mathf.Max(0,data.money); inventory = Mathf.Max(0,data.inventory); waterCount=Mathf.Max(0,data.waterCount); snackCount=Mathf.Max(0,data.snackCount); bagCount=Mathf.Max(0,data.bagCount); fame=Mathf.Max(0,data.fame); storyChapter=Mathf.Clamp(data.storyChapter,0,6); defeatedRivals=Mathf.Clamp(data.defeatedRivals,0,3); debt=Mathf.Clamp(data.debt,0,1000000);
@@ -644,14 +647,20 @@ public class DivaGameplaySystems : MonoBehaviour
         if(shop>=0){EnterShop();return;}
         Show("Bir mahalleliye veya dükkân kapısına yaklaş.");
     }
-    void OpenHomePurchaseMenu(){\n        const int price=2500;OpenPanel("FAKİR EV SATIŞI","Bu küçük evi satın alıp kendi evin yapabilirsin. Fiyat: "+price+" TL. Satın aldıktan sonra yatağı kullanabilir ve evi döşeyebilirsin.");\n        Button(panel.transform,"FAKİR EVİ SATIN AL - 2500 TL",new Vector2(.5f,0),new Vector2(0,92),new Vector2(390,56),BuyHome);\n    }\n    void BuyHome(){const int price=2500;if(homeOwned){EnterHome();return;}if(money<price){Show("Ev için 2500 TL gerekiyor. Önce iş yapıp para biriktir.");return;}money-=price;homeOwned=true;PlayerPrefs.SetInt("keko_home_owned",1);PlayerPrefs.Save();SaveProgress();ClosePanel();EnterHome();}\n    void EnterHome(){
+    void OpenHomePurchaseMenu(){
+        const int price=2500;OpenPanel("FAKİR EV SATIŞI","Bu küçük evi satın alıp kendi evin yapabilirsin. Fiyat: "+price+" TL. Satın aldıktan sonra yatağı kullanabilir ve evi döşeyebilirsin.");
+        Button(panel.transform,"FAKİR EVİ SATIN AL - 2500 TL",new Vector2(.5f,0),new Vector2(0,92),new Vector2(390,56),BuyHome);
+    }
+    void BuyHome(){const int price=2500;if(homeOwned){EnterHome();return;}if(money<price){Show("Ev için 2500 TL gerekiyor. Önce iş yapıp para biriktir.");return;}money-=price;homeOwned=true;PlayerPrefs.SetInt("keko_home_owned",1);PlayerPrefs.Save();SaveProgress();ClosePanel();EnterHome();}
+    void EnterHome(){
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
         if(worldBootstrap==null){Show("Ev sistemi yüklenemedi. Oyunu yeniden açmayı dene.");return;}
         homeReturnPosition=worldBootstrap.HomeDoorPosition+new Vector3(0,0,-2.1f);
         insideHome=true;player.position=worldBootstrap.HomeCenter+new Vector3(0,.12f,0);player.rotation=Quaternion.Euler(0,180,0);
         CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetIndoor(true);
         worldBootstrap.SetMovementEnabled(true);
-        for(int i=0;i<homeFurnitureOwned.Length;i++)if(homeFurnitureOwned[i])BuildHomeFurniture(i);\n        Show("EVİNE HOŞ GELDİN! Yatağa yaklaş ve ETKİLEŞİM düğmesine bas.");
+        for(int i=0;i<homeFurnitureOwned.Length;i++)if(homeFurnitureOwned[i])BuildHomeFurniture(i);
+        Show("EVİNE HOŞ GELDİN! Yatağa yaklaş ve ETKİLEŞİM düğmesine bas.");
     }
     void ExitHome(){
         insideHome=false;
@@ -662,7 +671,8 @@ public class DivaGameplaySystems : MonoBehaviour
     void OpenSleepMenu(){
         OpenPanel("EVDE DİNLEN","Enerjin: "+energy+"/100\n\nTam uyku 8 saat geçirir ve enerjini tamamen doldurur. Kısa dinlenme 2 saat geçirir ve 35 enerji kazandırır.");
         Button(panel.transform,"8 SAAT UYU",new Vector2(.5f,0),new Vector2(-155,98),new Vector2(260,54),()=>StartSleep(8f,100));
-        Button(panel.transform,"2 SAAT DİNLEN",new Vector2(.5f,0),new Vector2(155,98),new Vector2(260,54),()=>StartSleep(2f,Mathf.Min(100,energy+35)));\n        Button(panel.transform,"EVİ DÖŞE",new Vector2(.5f,0),new Vector2(180,28),new Vector2(200,50),OpenFurnitureMenu);
+        Button(panel.transform,"2 SAAT DİNLEN",new Vector2(.5f,0),new Vector2(155,98),new Vector2(260,54),()=>StartSleep(2f,Mathf.Min(100,energy+35)));
+        Button(panel.transform,"EVİ DÖŞE",new Vector2(.5f,0),new Vector2(180,28),new Vector2(200,50),OpenFurnitureMenu);
     }
     void OpenBenchSleepMenu(){
         OpenPanel("ÇEŞME YANI BANK","Bankta kısa süre dinlenebilir veya geceyi geçirebilirsin.\nEnerjin: "+energy+"/100");
@@ -676,7 +686,25 @@ public class DivaGameplaySystems : MonoBehaviour
         OpenPanel("DİNLENME TAMAM","Saat "+worldBootstrap.CurrentHour.ToString("00")+":"+worldBootstrap.CurrentMinute.ToString("00")+". Enerjin: "+energy+"/100.");
     }
     void StartBenchSleep(float hours,int targetEnergy){if(worldBootstrap==null||!worldBootstrap.IsNearPublicBench(player.position)){Show("Uyumak için çeşmenin yanındaki banka yaklaş.");return;}StartCoroutine(BenchSleepRoutine(hours,targetEnergy));}
-    void OpenFurnitureMenu(){\n        string[] names={"Köşe koltuk","Televizyon","Renkli halı"};int[] prices={450,700,250};\n        OpenPanel("FAKİR EVİ DÖŞE","Evin için mobilya satın al. Aldığın eşyalar evinde kalır.");\n        for(int i=0;i<3;i++){int item=i;Button(panel.transform,names[i]+" - "+prices[i]+" TL",new Vector2(.5f,1),new Vector2(0,-115-i*68),new Vector2(340,54),()=>BuyHomeFurniture(item,prices[item]));}\n        Button(panel.transform,"GERİ",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,50),OpenSleepMenu);\n    }\n    void BuyHomeFurniture(int index,int price){\n        if(index<0||index>=3)return;if(homeFurnitureOwned[index]){Show("Bu eşya zaten evinde var.");return;}if(money<price){Show("Bu eşya için "+price+" TL gerekiyor.");return;}\n        money-=price;homeFurnitureOwned[index]=true;PlayerPrefs.SetInt("keko_home_furniture_"+index,1);PlayerPrefs.Save();BuildHomeFurniture(index);SaveProgress();OpenFurnitureMenu();\n    }\n    void BuildHomeFurniture(int index){\n        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();if(worldBootstrap==null)return;\n        if(homeFurnitureObjects[index]!=null)Destroy(homeFurnitureObjects[index]);GameObject root=new GameObject("Purchased home furniture "+index);homeFurnitureObjects[index]=root;Vector3 c=worldBootstrap.HomeCenter;\n        if(index==0){Part(root.transform,"Living room sofa base",PrimitiveType.Cube,new Vector3(-3f,.55f,-2.7f),new Vector3(3.2f,.55f,1.2f),new Color(.2f,.25f,.32f));Part(root.transform,"Sofa backrest",PrimitiveType.Cube,new Vector3(-3f,1.05f,-3.15f),new Vector3(3.2f,.85f,.28f),new Color(.16f,.2f,.28f));}\n        else if(index==1){Part(root.transform,"TV cabinet",PrimitiveType.Cube,new Vector3(3.8f,.55f,3.7f),new Vector3(2.4f,.65f,.55f),new Color(.2f,.12f,.08f));Part(root.transform,"Television screen",PrimitiveType.Cube,new Vector3(3.8f,1.65f,3.85f),new Vector3(2.1f,1.45f,.14f),new Color(.015f,.025f,.035f));}\n        else Part(root.transform,"Patterned living room rug",PrimitiveType.Cube,new Vector3(0,.14f,-2.5f),new Vector3(5.2f,.06f,3.2f),new Color(.55f,.12f,.18f));\n        root.transform.position=c;\n    }\n    void StartSleep(float hours,int targetEnergy){
+    void OpenFurnitureMenu(){
+        string[] names={"Köşe koltuk","Televizyon","Renkli halı"};int[] prices={450,700,250};
+        OpenPanel("FAKİR EVİ DÖŞE","Evin için mobilya satın al. Aldığın eşyalar evinde kalır.");
+        for(int i=0;i<3;i++){int item=i;Button(panel.transform,names[i]+" - "+prices[i]+" TL",new Vector2(.5f,1),new Vector2(0,-115-i*68),new Vector2(340,54),()=>BuyHomeFurniture(item,prices[item]));}
+        Button(panel.transform,"GERİ",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,50),OpenSleepMenu);
+    }
+    void BuyHomeFurniture(int index,int price){
+        if(index<0||index>=3)return;if(homeFurnitureOwned[index]){Show("Bu eşya zaten evinde var.");return;}if(money<price){Show("Bu eşya için "+price+" TL gerekiyor.");return;}
+        money-=price;homeFurnitureOwned[index]=true;PlayerPrefs.SetInt("keko_home_furniture_"+index,1);PlayerPrefs.Save();BuildHomeFurniture(index);SaveProgress();OpenFurnitureMenu();
+    }
+    void BuildHomeFurniture(int index){
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();if(worldBootstrap==null)return;
+        if(homeFurnitureObjects[index]!=null)Destroy(homeFurnitureObjects[index]);GameObject root=new GameObject("Purchased home furniture "+index);homeFurnitureObjects[index]=root;Vector3 c=worldBootstrap.HomeCenter;
+        if(index==0){Part(root.transform,"Living room sofa base",PrimitiveType.Cube,new Vector3(-3f,.55f,-2.7f),new Vector3(3.2f,.55f,1.2f),new Color(.2f,.25f,.32f));Part(root.transform,"Sofa backrest",PrimitiveType.Cube,new Vector3(-3f,1.05f,-3.15f),new Vector3(3.2f,.85f,.28f),new Color(.16f,.2f,.28f));}
+        else if(index==1){Part(root.transform,"TV cabinet",PrimitiveType.Cube,new Vector3(3.8f,.55f,3.7f),new Vector3(2.4f,.65f,.55f),new Color(.2f,.12f,.08f));Part(root.transform,"Television screen",PrimitiveType.Cube,new Vector3(3.8f,1.65f,3.85f),new Vector3(2.1f,1.45f,.14f),new Color(.015f,.025f,.035f));}
+        else Part(root.transform,"Patterned living room rug",PrimitiveType.Cube,new Vector3(0,.14f,-2.5f),new Vector3(5.2f,.06f,3.2f),new Color(.55f,.12f,.18f));
+        root.transform.position=c;
+    }
+    void StartSleep(float hours,int targetEnergy){
         if(!insideHome||worldBootstrap==null){Show("Uyumak için kendi evindeki yatağa git.");return;}
         StartCoroutine(SleepRoutine(hours,targetEnergy));
     }
@@ -1071,7 +1099,8 @@ public class DivaGameplaySystems : MonoBehaviour
         Label(panel.transform,shopOwners[index]+" — Dükkân sahibi\nYakınlık: "+shopAffinity[index]+"/100",new Vector2(.5f,.78f),Vector2.zero,new Vector2(640,64),21,TextAnchor.MiddleCenter);
         Button(panel.transform,"SOHBET ET",new Vector2(.5f,.58f),Vector2.zero,new Vector2(280,58),TalkToShopkeeper);
         Button(panel.transform,"İŞ VAR MI?",new Vector2(.5f,.42f),Vector2.zero,new Vector2(280,58),AskShopForWork); 
-        if(index==5)Button(panel.transform,"KIYAFET DENE / SATIN AL",new Vector2(.5f,.26f),Vector2.zero,new Vector2(360,54),OpenWardrobe);\n        if(index==9)Button(panel.transform,"MOTOR YARIŞI",new Vector2(.5f,.26f),Vector2.zero,new Vector2(280,54),AcceptMotorRace);
+        if(index==5)Button(panel.transform,"KIYAFET DENE / SATIN AL",new Vector2(.5f,.26f),Vector2.zero,new Vector2(360,54),OpenWardrobe);
+        if(index==9)Button(panel.transform,"MOTOR YARIŞI",new Vector2(.5f,.26f),Vector2.zero,new Vector2(280,54),AcceptMotorRace);
         if(index==0||index==4)Button(panel.transform,"ÜRÜNLERE BAK",new Vector2(.5f,.26f),Vector2.zero,new Vector2(280,54),OpenShopProducts);
         else if(index!=5&&index!=9)Label(panel.transform,"Bu dükkânın sahibinden sohbet veya teslimat işi iste.",new Vector2(.5f,.25f),Vector2.zero,new Vector2(590,40),17,TextAnchor.MiddleCenter);
         Button(panel.transform,"ÇIK",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,52),ExitShop);
@@ -1159,7 +1188,8 @@ public class DivaGameplaySystems : MonoBehaviour
             if(Vector3.Distance(flatPlayer,flatTarget)<2.15f){ClearDestination(false);Show("HEDEFE VARDIN! Hedef işareti otomatik kaldırıldı.");}
         }
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
-        TryPlayerNpcCollision();\n        UpdateMotorRace();
+        TryPlayerNpcCollision();
+        UpdateMotorRace();
         survivalDrainTimer+=Time.deltaTime;
         if(survivalDrainTimer>=45f){
             int ticks=Mathf.FloorToInt(survivalDrainTimer/45f);survivalDrainTimer-=ticks*45f;
