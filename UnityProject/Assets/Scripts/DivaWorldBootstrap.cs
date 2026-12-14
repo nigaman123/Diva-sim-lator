@@ -10,7 +10,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
-    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike; bool vehicleThrottle,vehicleBrake,vehicleWheelie,vehicleTuck; GameObject throttleButton,brakeButton,wheelieButton,tuckButton; Renderer playerTopRenderer,playerPantsRenderer,playerShoesRenderer,playerHatRenderer; GameObject[] playerGlasses=new GameObject[3]; int motorbikeType,motorbikePaint,motorbikeUpgrade; bool motorbikeOwned;
+    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike; bool vehicleThrottle,vehicleBrake,vehicleWheelie,vehicleTuck; GameObject throttleButton,brakeButton,wheelieButton,tuckButton; Renderer playerTopRenderer,playerHatRenderer; Renderer[] playerPantsRenderers=new Renderer[5],playerShoesRenderers=new Renderer[2]; int playerPantsCount,playerShoesCount; GameObject[] playerGlasses=new GameObject[3]; int motorbikeType,motorbikePaint,motorbikeUpgrade; bool motorbikeOwned;
     public bool IsMoving { get; private set; } public bool IsRiding { get; private set; } public float CurrentSpeedKmh { get; private set; } public float CurrentMoveSpeed { get; private set; } public bool HasMotorbikeOwned { get { return motorbikeOwned; } } public int CurrentMotorbikeType { get { return motorbikeType; } } public int CurrentMotorbikePaint { get { return motorbikePaint; } } public int CurrentMotorbikeUpgrade { get { return motorbikeUpgrade; } }
     public Vector3 HomeCenter { get; private set; }
     public Vector3 HomeDoorPosition { get; private set; }
@@ -388,7 +388,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         HumanPart(torso,"Second cheek spot",PrimitiveType.Sphere,new Vector3(-.065f,.585f,.17f),new Vector3(.018f,.018f,.012f),eye);
         HumanPart(torso,"Jacket collar",PrimitiveType.Cube,new Vector3(0,.43f,.12f),new Vector3(.24f,.09f,.035f),metal);
         Transform hips=HumanPivot(root.transform,"Human hips pivot",new Vector3(0,.79f,0));
-        playerPantsRenderer=HumanPart(hips,"Dark trousers",PrimitiveType.Capsule,new Vector3(0,-.13f,0),new Vector3(.31f,.31f,.22f),trousers).GetComponent<Renderer>();
+        playerPantsRenderers[playerPantsCount++]=HumanPart(hips,"Dark trousers",PrimitiveType.Capsule,new Vector3(0,-.13f,0),new Vector3(.31f,.31f,.22f),trousers).GetComponent<Renderer>();
         Transform leftArm=HumanPivot(torso,"Left arm pivot",new Vector3(-.23f,.35f,0));
         Transform rightArm=HumanPivot(torso,"Right arm pivot",new Vector3(.23f,.35f,0));
         foreach(Transform arm in new Transform[]{leftArm,rightArm}){
@@ -400,9 +400,9 @@ public class DivaWorldBootstrap : MonoBehaviour
         Transform leftLeg=HumanPivot(hips,"Left leg pivot",new Vector3(-.14f,-.04f,0));
         Transform rightLeg=HumanPivot(hips,"Right leg pivot",new Vector3(.14f,-.04f,0));
         foreach(Transform leg in new Transform[]{leftLeg,rightLeg}){
-            HumanPart(leg,"Trouser leg",PrimitiveType.Capsule,new Vector3(0,-.19f,0),new Vector3(.135f,.31f,.15f),trousers);
-            HumanPart(leg,"Lower trouser leg",PrimitiveType.Capsule,new Vector3(0,-.49f,.015f),new Vector3(.105f,.24f,.12f),trousers);
-            GameObject sneaker=HumanPart(leg,"Sneaker",PrimitiveType.Capsule,new Vector3(0,-.70f,.09f),new Vector3(.14f,.105f,.23f),shoe);if(playerShoesRenderer==null)playerShoesRenderer=sneaker.GetComponent<Renderer>();
+            playerPantsRenderers[playerPantsCount++]=HumanPart(leg,"Trouser leg",PrimitiveType.Capsule,new Vector3(0,-.19f,0),new Vector3(.135f,.31f,.15f),trousers).GetComponent<Renderer>();
+            playerPantsRenderers[playerPantsCount++]=HumanPart(leg,"Lower trouser leg",PrimitiveType.Capsule,new Vector3(0,-.49f,.015f),new Vector3(.105f,.24f,.12f),trousers).GetComponent<Renderer>();
+            GameObject sneaker=HumanPart(leg,"Sneaker",PrimitiveType.Capsule,new Vector3(0,-.70f,.09f),new Vector3(.14f,.105f,.23f),shoe);playerShoesRenderers[playerShoesCount++]=sneaker.GetComponent<Renderer>();
             HumanPart(leg,"Sneaker sole",PrimitiveType.Cube,new Vector3(0,-.79f,.1f),new Vector3(.27f,.045f,.39f),sole);
         }
         HumanPart(root.transform,"Small backpack",PrimitiveType.Cube,new Vector3(0,1.17f,-.2f),new Vector3(.38f,.48f,.16f),trousers);
@@ -476,12 +476,12 @@ public class DivaWorldBootstrap : MonoBehaviour
     }
     GameObject CreatePedal(Transform parent,string label,Vector2 anchor,Vector2 position,Color color){
         GameObject button=new GameObject(label+" pedal",typeof(Image));button.transform.SetParent(parent,false);
-        RectTransform rect=button.GetComponent<RectTransform>();rect.anchorMin=rect.anchorMax=anchor;rect.pivot=new Vector2(.5f,.5f);rect.anchoredPosition=position;rect.sizeDelta=new Vector2(118,82);
+        RectTransform rect=button.GetComponent<RectTransform>();rect.anchorMin=rect.anchorMax=anchor;rect.pivot=new Vector2(.5f,.5f);rect.anchoredPosition=position;rect.sizeDelta=new Vector2(label.Length>6?148:118,82);
         Image image=button.GetComponent<Image>();image.color=new Color(color.r,color.g,color.b,.88f);
         GameObject textObject=new GameObject(label+" label",typeof(Text));textObject.transform.SetParent(button.transform,false);
         RectTransform textRect=textObject.GetComponent<RectTransform>();textRect.anchorMin=Vector2.zero;textRect.anchorMax=Vector2.one;textRect.offsetMin=Vector2.zero;textRect.offsetMax=Vector2.zero;
-        Text text=textObject.GetComponent<Text>();text.text=label;text.alignment=TextAnchor.MiddleCenter;text.font=Resources.GetBuiltinResource<Font>("Arial.ttf");text.fontSize=24;text.fontStyle=FontStyle.Bold;text.color=Color.white;text.raycastTarget=false;
-        VehiclePedalButton pedal=button.AddComponent<VehiclePedalButton>();pedal.onPressed=value=>{if(label=="GAZ")vehicleThrottle=value;else if(label=="FREN")vehicleBrake=value;else if(label=="ÖN KALDIR")vehicleWheelie=value;else if(label=="YATARAK")vehicleTuck=value;};
+        Text text=textObject.GetComponent<Text>();text.text=label;text.alignment=TextAnchor.MiddleCenter;text.font=Resources.GetBuiltinResource<Font>("Arial.ttf");text.fontSize=label.Length>6?17:24;text.fontStyle=FontStyle.Bold;text.color=Color.white;text.raycastTarget=false;
+        VehiclePedalButton pedal=button.AddComponent<VehiclePedalButton>();pedal.onPressed=value=>{if(label=="GAZ")vehicleThrottle=value;else if(label=="FREN")vehicleBrake=value;else if(label=="ÖN KALDIR"){vehicleWheelie=value;if(value)vehicleTuck=false;}else if(label=="YATARAK"){vehicleTuck=value;if(value)vehicleWheelie=false;}};
         return button;
     }
     public void SetVehiclePedalsVisible(bool visible){
