@@ -230,6 +230,7 @@ public class DivaGameplaySystems : MonoBehaviour
         const int entryFee=250;
         if(money<entryFee){OpenPanel("ÖNCE PARA BİRİKTİR","Yarışmaya katılmak için 250 TL gerekiyor. Her dükkândan iş isteyebilir, tamamladığında 150 TL kazanabilirsin.");return;}
         money-=entryFee;raceRound=0;racePlayerScore=Mathf.Clamp(28+fame/5+rng.Next(0,9),0,65);
+        SaveProgress();
         BuildRaceStage();
         OpenRaceRound();
     }
