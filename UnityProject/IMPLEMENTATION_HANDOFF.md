@@ -118,3 +118,17 @@ Static source inspection is not a Unity compile. A green Godot workflow is not a
 - Added `.github/workflows/unity-android.yml`, a manual GameCI Unity 6 Android APK workflow targeting the actual `UnityProject/` folder. It requires repository Actions secrets `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD`; successful APKs are uploaded as a workflow artifact.
 - This workflow has been authored but has not yet completed a Unity build. Do not use the separate repository-root Godot APK workflow as evidence of a Unity build.
 - Remaining tasks that cannot be certified from source alone: run the licensed Unity build; fix any compiler/import/build errors it reveals; test controls, collisions, camera, indoor shop/home transitions and save/load on a physical Android phone; profile and optimize actual device frame time/memory; deploy Cloudflare using account credentials; and replace procedural placeholder meshes with final original rigged art/animation assets.
+
+
+## 2026-12-14 — main menu, garage, pedestrians and city overview
+
+- Replaced the previous simple title panel with an in-game main menu containing **BAŞLAT**, **MOTOR AL**, **MODİFİYE** and **AYARLAR**. The menu camera uses an angled city overview at an oblique elevation rather than a straight-down map view.
+- Added a five-style motorcycle gallery (Scooter, Enduro, Naked, Chopper and Sport) with prices of 300, 650, 950, 1,350 and 1,750 TL. Ownership and selected motorcycle are saved locally.
+- Added garage paint changes for 75 TL and three performance upgrade levels with increasing prices. Bike type, ownership, paint and upgrade level are stored in local PlayerPrefs; they are not yet synchronized through Cloudflare.
+- Expanded the neighbourhood from eight to twelve regular residents, plus three diva rivals. Each resident receives different colours/accessories and a larger multi-point patrol route; delivery jobs and money requests can target the regular residents.
+- Renamed the passerby tip action to **YOLDAN GEÇENE PARA SOR**. It selects a nearby regular pedestrian; the pedestrian may refuse or give 25, 50 or 75 TL. Each pedestrian has a saved one-minute cooldown.
+- Streetlight contact now uses a brief cartoon spring-wobble. No realistic high-speed crash, rider injury or pole-toppling simulation is implemented.
+- UnityProject/README.md was refreshed to reflect the new menu, garage, 12 residents and limitations.
+- The updated static audit passed **43/43 checks** on commit cc7a4a0673315ead1ec12b77f75e4a142bead760; the subsequent visual-generator update also triggered a passing audit on commit b070d675bda4685482a573e91232bc956e0b2564. Static audit results do not establish a Unity C# compile or phone playtest.
+- The Blender generator now adds additional face/jewel details and subtle wing/abdomen idle motion. Workflow run 49334002620 has been started to regenerate and commit the FBX. Until Assets/Resources/Characters/DivaRoach.fbx is confirmed on main and checked in Unity, the runtime may still use its procedural character fallback.
+- No licensed Unity Android APK build or physical-device gameplay test has been completed. The root Android workflow remains the separate Godot project; the Unity-specific GameCI workflow needs the repository Unity license secrets.
