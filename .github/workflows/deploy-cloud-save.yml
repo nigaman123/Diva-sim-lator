@@ -20,59 +20,88 @@ jobs:
         with:
           node-version: 22
 
-      - name: Validate Cloudflare configuration
+      - name: Create or reuse KV namespace and detect workers.dev address
+        id: cloudflare
         shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_KV_NAMESPACE_ID: ${{ secrets.CLOUDFLARE_KV_NAMESPACE_ID }}
-          DIVA_WORKER_URL: ${{ secrets.DIVA_WORKER_URL }}
         run: |
           set -euo pipefail
-          test -n "$CLOUDFLARE_API_TOKEN"
-          test -n "$CLOUDFLARE_ACCOUNT_ID"
-          test -n "$CLOUDFLARE_KV_NAMESPACE_ID"
           python3 - <<'PY'
-          import os, re, sys
-          url = os.environ["DIVA_WORKER_URL"].strip()
-          if not re.fullmatch(r"https://[A-Za-z0-9.-]+/save", url):
-              sys.exit("DIVA_WORKER_URL must be the HTTPS Worker URL ending in /save")
-          namespace = os.environ["CLOUDFLARE_KV_NAMESPACE_ID"].strip()
-          if not re.fullmatch(r"[a-fA-F0-9]{32}", namespace):
-              sys.exit("CLOUDFLARE_KV_NAMESPACE_ID must be a 32-character hex KV namespace ID")
-          PY
+          import json, os, pathlib, urllib.request, urllib.error
 
-      - name: Configure KV namespace and game endpoint
-        shell: bash
-        env:
-          CLOUDFLARE_KV_NAMESPACE_ID: ${{ secrets.CLOUDFLARE_KV_NAMESPACE_ID }}
-          DIVA_WORKER_URL: ${{ secrets.DIVA_WORKER_URL }}
-        run: |
-          python3 - <<'PY'
-          import os, pathlib, re
+          token = os.environ["CLOUDFLARE_API_TOKEN"].strip()
+          account = os.environ["CLOUDFLARE_ACCOUNT_ID"].strip()
+          if not token or not account:
+              raise SystemExit("Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets first.")
+
+          base = "https://api.cloudflare.com/client/v4"
+          def api(method, path, payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              req = urllib.request.Request(
+                  base + path, data=data, method=method,
+                  headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"}
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      parsed = json.loads(response.read().decode())
+              except urllib.error.HTTPError as error:
+                  detail = error.read().decode(errors="replace")
+                  raise SystemExit("Cloudflare API request failed (" + str(error.code) + "): " + detail[:1200])
+              if not parsed.get("success"):
+                  raise SystemExit("Cloudflare API rejected the request: " + json.dumps(parsed.get("errors", []))[:1200])
+              return parsed.get("result")
+
+          title = "diva-simulator-save"
+          namespaces = api("GET", "/accounts/" + account + "/storage/kv/namespaces?per_page=100") or []
+          match = next((item for item in namespaces if item.get("title") == title and item.get("id")), None)
+          if match:
+              namespace_id = match["id"]
+          else:
+              created = api("POST", "/accounts/" + account + "/storage/kv/namespaces", {"title": title})
+              namespace_id = (created or {}).get("id")
+          if not namespace_id:
+              raise SystemExit("Could not obtain the Cloudflare KV namespace ID.")
+
+          subdomain_data = api("GET", "/accounts/" + account + "/workers/subdomain") or {}
+          subdomain = (subdomain_data.get("subdomain") or "").strip()
+          if not subdomain:
+              raise SystemExit("No workers.dev subdomain is enabled. Enable a workers.dev subdomain in Cloudflare Workers & Pages, then rerun this workflow.")
+
+          worker_name = "diva-simulator-save"
+          worker_url = "https://" + worker_name + "." + subdomain + ".workers.dev/save"
+
           config = pathlib.Path("cloud-save/wrangler.toml")
           source = pathlib.Path("UnityProject/Assets/Scripts/DivaCloudSave.cs")
           config_text = config.read_text()
           source_text = source.read_text()
-          namespace = os.environ["CLOUDFLARE_KV_NAMESPACE_ID"].strip()
-          url = os.environ["DIVA_WORKER_URL"].strip()
-          config_text = config_text.replace("REPLACE_WITH_CLOUDFLARE_KV_NAMESPACE_ID", namespace)
-          if "REPLACE_WITH_CLOUDFLARE_KV_NAMESPACE_ID" in config_text:
-              raise SystemExit("KV namespace placeholder was not replaced")
-          source_text, count = re.subn(r'const string WorkerUrl = "";', 'const string WorkerUrl = "' + url + '";', source_text, count=1)
-          if count != 1:
-              raise SystemExit("Could not find the blank WorkerUrl setting")
+          import re
+          config_text, count = re.subn(
+              r'id = "REPLACE_WITH_CLOUDFLARE_KV_NAMESPACE_ID"',
+              'id = "' + namespace_id + '"', config_text, count=1
+          )
+          if count != 1 and ('id = "' + namespace_id + '"') not in config_text:
+              raise SystemExit("Could not configure the KV namespace in wrangler.toml.")
+          source_text, count = re.subn(
+              r'const string WorkerUrl = "";',
+              'const string WorkerUrl = "' + worker_url + '";',
+              source_text, count=1
+          )
+          if count != 1 and ('const string WorkerUrl = "' + worker_url + '";') not in source_text:
+              raise SystemExit("Could not configure WorkerUrl in DivaCloudSave.cs.")
           config.write_text(config_text)
           source.write_text(source_text)
+          print("Configured Worker endpoint: " + worker_url)
           PY
 
-      - name: Deploy Worker
+      - name: Deploy Cloudflare Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 deploy --config cloud-save/wrangler.toml
 
-      - name: Commit live endpoint configuration
+      - name: Commit live cloud configuration
         shell: bash
         run: |
           set -euo pipefail
