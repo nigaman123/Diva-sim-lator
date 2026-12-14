@@ -83,7 +83,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     }
     void BuildCity(){
         // Continuous collider floor: the player can cross every road and sidewalk without falling through.
-        B("Continuous ground",new Vector3(0,-.28f,0),new Vector3(120,.5f,120),grass);
+        B("Continuous ground",new Vector3(0,-.28f,20),new Vector3(180,.5f,220),grass);
         B("Town square",new Vector3(0,-.005f,0),new Vector3(48,.12f,66),tile);
         for(int z=-32;z<=32;z+=2)B("Paving joint",new Vector3(0,.061f,z),new Vector3(47,.012f,.035f),tile2);
         for(int x=-23;x<=23;x+=2)B("Paving joint",new Vector3(x,.062f,0),new Vector3(.035f,.012f,64),tile2);
@@ -109,7 +109,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             Bench(new Vector3(-11,0,z+3),0);Bench(new Vector3(11,0,z-2),180);
             Lamp(new Vector3(-21,0,z-3));Lamp(new Vector3(21,0,z+2));
         }
-        Fountain(new Vector3(0,0,13)); Bicycle(new Vector3(5,0,-5));
+        Fountain(new Vector3(0,0,13)); BuildFountainPlazaDecor(); Bicycle(new Vector3(5,0,-5));
         int savedBike=PlayerPrefs.GetInt("diva_bike_selected",-1);
         motorbikeType=Mathf.Clamp(savedBike,0,4);
         motorbikePaint=Mathf.Clamp(PlayerPrefs.GetInt("diva_bike_paint",0),0,5);
@@ -118,7 +118,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         BuildMotorbike(new Vector3(9,.12f,-9),motorbikeType,motorbikePaint,motorbikeUpgrade,motorbikeOwned,motorbikeOwned);
         StreetBin(new Vector3(-19,0,-29));StreetBin(new Vector3(19,0,29));StreetBin(new Vector3(19,0,-29));
         BuildHome();
-        BuildOuterDistrict();
+        BuildOuterDistrict(); BuildForest(); BuildWorldBoundaries();
         RenderSettings.ambientLight=new Color(.72f,.73f,.76f);RenderSettings.fog=true;
         RenderSettings.fogColor=new Color(.55f,.68f,.78f);RenderSettings.fogMode=FogMode.Linear;
         RenderSettings.fogStartDistance=70;RenderSettings.fogEndDistance=145;
@@ -200,6 +200,86 @@ public class DivaWorldBootstrap : MonoBehaviour
             Tree(new Vector3(x,0,-50.5f));
             Lamp(new Vector3(x,0,49.4f));
             Lamp(new Vector3(x,0,-49.4f));
+        }
+    }
+    void BuildForest(){
+        // A walkable forest trail continues beyond the residential edge.
+        B("Forest entrance trail",new Vector3(0,.018f,73f),new Vector3(5.8f,.12f,14f),tile2);
+        B("Forest dirt trail",new Vector3(0,.018f,96f),new Vector3(4.6f,.12f,42f),bark);
+        BVisual("Forest trail left edge",new Vector3(-2.55f,.09f,96f),new Vector3(.16f,.08f,42f),stone);
+        BVisual("Forest trail right edge",new Vector3(2.55f,.09f,96f),new Vector3(.16f,.08f,42f),stone);
+        for(int row=0;row<4;row++){
+            float z=79f+row*11.5f;
+            for(int col=0;col<7;col++){
+                float x=-72f+col*24f+(row%2==0?0f:5f);
+                if(Mathf.Abs(x)<10f)continue;
+                ForestTree(new Vector3(x,0,z),.82f+(col%3)*.12f);
+            }
+        }
+        for(int i=0;i<18;i++){
+            float x=-76f+(i%9)*19f;
+            float z=75f+(i/9)*37f;
+            ForestBush(new Vector3(x,0,z),.85f+(i%3)*.18f);
+        }
+        for(int i=0;i<10;i++){
+            float x=-68f+(i%5)*34f;
+            float z=84f+(i/5)*24f;
+            GameObject rock=S("Forest mossy rock",new Vector3(x,.35f,z),new Vector3(1.2f+(i%3)*.35f,.7f,1.05f),stone);
+            rock.transform.rotation=Quaternion.Euler(0,i*31f,0);
+            Collider rockCollider=rock.GetComponent<Collider>();if(rockCollider!=null)Destroy(rockCollider);
+        }
+        // Small clearings and trail markers make the forest feel like a place, not a hard map edge.
+        for(int i=0;i<5;i++){
+            float z=79f+i*8.5f;
+            BVisual("Forest trail marker",new Vector3(4.2f,.65f,z),new Vector3(.12f,1.3f,.12f),wood);
+            BVisual("Forest trail marker cap",new Vector3(4.2f,1.28f,z),new Vector3(.34f,.18f,.34f),gold);
+        }
+    }
+    void ForestTree(Vector3 p,float scale){
+        C("Forest tree trunk",p+Vector3.up*(1.45f*scale),new Vector3(.42f*scale,1.45f*scale,.42f*scale),bark,Quaternion.identity);
+        GameObject crown=S("Forest broad canopy",p+Vector3.up*(3.05f*scale),new Vector3(2.65f*scale,2.5f*scale,2.65f*scale),green);
+        GameObject crown2=S("Forest upper canopy",p+new Vector3(.42f*scale,3.75f*scale,0),new Vector3(1.8f*scale,1.8f*scale,1.8f*scale),green);
+        GameObject low=S("Forest low foliage",p+new Vector3(-.55f*scale,2.45f*scale,.15f),new Vector3(1.65f*scale,1.45f*scale,1.65f*scale),green);
+        foreach(GameObject leaf in new[]{crown,crown2,low}){Collider c=leaf.GetComponent<Collider>();if(c!=null)Destroy(c);}
+    }
+    void ForestBush(Vector3 p,float scale){
+        GameObject a=S("Forest shrub",p+Vector3.up*(.55f*scale),new Vector3(1.25f,1.05f,1.25f)*scale,green);
+        GameObject b=S("Forest shrub cluster",p+new Vector3(.55f*scale,.38f*scale,.1f),new Vector3(.9f, .82f, .9f)*scale,green);
+        Collider ca=a.GetComponent<Collider>();if(ca!=null)Destroy(ca);
+        Collider cb=b.GetComponent<Collider>();if(cb!=null)Destroy(cb);
+    }
+    void BuildWorldBoundaries(){
+        // Invisible collider walls stop the player after the forest without blocking the forest itself.
+        GameObject west=B("Invisible west world boundary",new Vector3(-84f,4f,20f),new Vector3(1f,8f,220f),grass);
+        GameObject east=B("Invisible east world boundary",new Vector3(84f,4f,20f),new Vector3(1f,8f,220f),grass);
+        GameObject south=B("Invisible south world boundary",new Vector3(0,4f,-84f),new Vector3(168f,8f,1f),grass);
+        GameObject north=B("Invisible forest world boundary",new Vector3(0,4f,124f),new Vector3(168f,8f,1f),grass);
+        foreach(GameObject wall in new[]{west,east,south,north}){Renderer r=wall.GetComponent<Renderer>();if(r!=null)r.enabled=false;}
+    }
+    void BuildFountainPlazaDecor(){
+        C("Fountain plaza stone ring",new Vector3(0,.045f,13f),new Vector3(11.2f,.08f,11.2f),stone,Quaternion.identity);
+        for(int i=0;i<8;i++){
+            float a=i*Mathf.PI/4f;
+            Vector3 p=new Vector3(Mathf.Cos(a)*8.3f,.1f,13f+Mathf.Sin(a)*8.3f);
+            BVisual("Fountain plaza paving tile",p,new Vector3(1.25f,.12f,1.25f),tile2);
+            GameObject planter=BVisual("Fountain flower planter",p+new Vector3(0,.28f,0),new Vector3(1.15f,.52f,1.15f),wood);
+            for(int f=0;f<3;f++){
+                Vector3 fp=p+new Vector3(Mathf.Cos(f*2.1f)*.28f,.7f,Mathf.Sin(f*2.1f)*.28f);
+                GameObject flower=S("Fountain plaza flower",fp,new Vector3(.28f,.36f,.28f),f%2==0?pink:gold);
+                Collider fc=flower.GetComponent<Collider>();if(fc!=null)Destroy(fc);
+            }
+        }
+        for(int side=-1;side<=1;side+=2){
+            BVisual("Fountain plaza low wall",new Vector3(side*13f,.32f,13f),new Vector3(.55f,.64f,16f),stone);
+            for(int i=0;i<3;i++){
+                GameObject shrub=S("Fountain plaza shrub",new Vector3(side*13f,.85f,7f+i*6f),new Vector3(1.4f,1.25f,1.4f),green);
+                Collider c=shrub.GetComponent<Collider>();if(c!=null)Destroy(c);
+            }
+        }
+        for(int i=0;i<6;i++){
+            float x=-7.5f+i*3f;
+            BVisual("Fountain plaza short bollard",new Vector3(x,.42f,23.5f),new Vector3(.22f,.84f,.22f),metal);
+            S("Fountain bollard cap",new Vector3(x,.88f,23.5f),new Vector3(.28f,.18f,.28f),gold);
         }
     }
     void BuildResidentialBlock(Vector3 center,int side,Material facade,int number){
@@ -661,7 +741,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     }
     void BuildCamera(){
         GameObject go=new GameObject("Main Camera");go.tag="MainCamera";cam=go.AddComponent<Camera>();
-        cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.1f;cam.farClipPlane=220;cam.fieldOfView=62;DivaGraphicsProfile.ApplyCamera(cam);
+        cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.1f;cam.farClipPlane=220;cam.fieldOfView=58;DivaGraphicsProfile.ApplyCamera(cam);
         go.AddComponent<AudioListener>();cameraFollow=go.AddComponent<CameraFollow>();cameraFollow.target=player;cameraFollow.Snap();
     }
     void BuildUI(){
@@ -766,7 +846,7 @@ public class DivaWorldBootstrap : MonoBehaviour
 }
 public class CameraFollow:MonoBehaviour{
     public Transform target;
-    float yaw=0f,pitch=32f,distance=9.3f;
+    float yaw=0f,pitch=32f,distance=7.4f;
     float savedYaw,savedPitch,savedDistance,cinematicUntil;
     bool indoor,cinematic,mouseOrbit,menuOverview;
     int orbitFinger=int.MinValue;Vector2 lastPointer;
@@ -774,10 +854,10 @@ public class CameraFollow:MonoBehaviour{
         menuOverview=enabled;
         cinematic=false;
         if(enabled){
-            transform.position=new Vector3(0f,54f,-72f);
-            transform.rotation=Quaternion.LookRotation(new Vector3(0f,1f,0f)-transform.position,Vector3.up);
+            transform.position=new Vector3(0f,30f,-39f);
+            transform.rotation=Quaternion.LookRotation(new Vector3(0f,0f,15f)-transform.position,Vector3.up);
         }else{
-            yaw=0f;pitch=32f;distance=9.3f;
+            yaw=0f;pitch=32f;distance=7.4f;
             Snap();
         }
     }
@@ -805,12 +885,12 @@ public class CameraFollow:MonoBehaviour{
     void ApplyOrbit(Vector2 delta){yaw=Mathf.Repeat(yaw+delta.x*.22f,360f);pitch=Mathf.Clamp(pitch-delta.y*.16f,16f,58f);}
     public void SetIndoor(bool value){
         indoor=value;cinematic=false;
-        if(indoor){distance=3.3f;pitch=37f;yaw=0f;}else{distance=9.3f;pitch=32f;}
+        if(indoor){distance=3.3f;pitch=37f;yaw=0f;}else{distance=7.4f;pitch=32f;}
         Snap();
     }
     public void SetRideMode(bool riding){
         if(indoor)return;
-        cinematic=false;distance=riding?11.8f:9.3f;pitch=riding?27f:32f;Snap();
+        cinematic=false;distance=riding?9.8f:7.4f;pitch=riding?27f:32f;Snap();
     }
     public void PlayCinematic(float seconds){
         if(indoor||target==null)return;
@@ -838,8 +918,8 @@ public class CameraFollow:MonoBehaviour{
     void LateUpdate(){
         if(target==null)return;
         if(menuOverview){
-            Vector3 menuPosition=new Vector3(0f,54f,-72f);
-            Quaternion menuRotation=Quaternion.LookRotation(new Vector3(0f,1f,0f)-menuPosition,Vector3.up);
+            Vector3 menuPosition=new Vector3(0f,30f,-39f);
+            Quaternion menuRotation=Quaternion.LookRotation(new Vector3(0f,0f,15f)-menuPosition,Vector3.up);
             transform.position=Vector3.Lerp(transform.position,menuPosition,Time.deltaTime*1.6f);
             transform.rotation=Quaternion.Slerp(transform.rotation,menuRotation,Time.deltaTime*1.6f);
             return;
