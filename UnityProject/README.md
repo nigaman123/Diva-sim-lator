@@ -1,46 +1,17 @@
-# Keko Simülatör — Unity 6 Android project
+# Keko Simülatör — Unity Mobile Project
 
-This is the mobile Unity edition. The original Godot project at the repository root is separate and remains preserved.
+Unity 6 project targeting Android in landscape orientation.
 
-## Current prototype systems
-- Landscape mobile play, camera-relative joystick movement, right-side camera orbit, camera obstruction handling and adjustable graphics/footstep settings.
-- Procedural 3D neighbourhood: asphalt roads, paving, crosswalks, plaza, central fountain, trees, benches, streetlights, street bins and ten shop/apartment façades with individual signs, colours and balconies.
-- Ten individually named shops and owners, differentiated shop interiors, store-specific conversations and jobs.
-- Third-person player avatar is now a stylized human character with a dark jacket, trousers, hair, face details, sneakers and articulated arms/legs. A lightweight procedural animator blends idle breathing, walk, run and motorcycle riding poses.
-- Twelve walking neighbourhood residents plus three diva rivals still use the earlier stylized insect models with varied colours, accessories, antennae, radio props, patrol loops and procedural motion; these NPCs are not yet upgraded to human models.
-- Story deliveries, one- and multi-stop deliveries, and multi-step cleaning/arrangement jobs. Shop and story job rewards are bounded to **140–160 TL**.
-- Slow shop relationships: first conversation gives no points; later conversations add at most one point every ten minutes per shop; each completed shop job adds one point.
-- A passerby interaction requests a small tip from a nearby resident. Each resident can be asked again after a saved one-minute cooldown; the resident may give 25, 50 or 75 TL or politely decline.
-- Wallet, fame, inventory, story/rival progression, a 300 TL loan with 330 TL repayment, and local PlayerPrefs persistence.
-- A separate Fakir home with a furnished bedroom and bed. Full sleep advances eight in-game hours and restores energy; short rest advances two hours and restores up to 35 energy. Walking drains energy; low energy reduces movement speed.
-- Persistent game day/time, circular minimap and player marker, district labels, day/night lighting and a selectable destination marker.
-- Main menu with **BAŞLAT**, **MOTOR AL**, **MODİFİYE** and **AYARLAR**. The menu uses an angled city overview camera rather than a straight-down map view.
-- Five garage motorcycle styles (Scooter, Enduro, Naked, Chopper and Sport), with purchase prices of 10,000, 20,000, 32,000, 45,000 and 60,000 TL, saved ownership/selection, paint changes and three performance upgrade levels.
-- Owned motorcycle controls: approach and press **ETKİLEŞİM** to mount; hold **GAZ** to move, steer with the joystick, hold **FREN** to stop, and press ETKİLEŞİM to dismount. Camera framing and a km/h HUD adapt while riding.
-- Light contact with a tagged streetlight triggers a brief, playful spring-wobble effect. This is an arcade prop reaction, not realistic crash or injury simulation.
-- motor race, settings, neighbourhood map, notebook and debt screens.
+## Implemented in source
+- Original neighbourhood scene with roads, plaza, fountain, benches, trees and ten storefronts.
+- Stylized Turkish keko player and residents: close-cropped hair, caps, cheek marks, dark crew outfits and a separate red rival group.
+- Mobile joystick, camera orbit, interaction controls and motorcycle throttle/brake.
+- Five motorcycle types, garage purchases, paint/performance upgrades, wheelie and tucked riding pose; tucked riding increases speed.
+- Mechanic shop checkpoint race with timed rewards.
+- Clothing shop with five tops, five trousers, five shoe styles, five headwear styles and three glasses.
+- Paid poor-house ownership, persistent furniture purchases, bed sleep and fountain-side bench rest.
+- Hunger, thirst, food/water consumption, fountain hydration and energy.
+- Ten shop jobs, recurring wealthy-uncle spare-part collection missions, wallet, day/night clock and local/cloud save code.
 
-## Character art and animation pipeline
-- The main player now uses an original procedural humanoid model and a new `DivaHumanoidAnimator.cs` motion script. NPCs still use procedural insect models.
-- A Blender generator, Unity FBX importer and runtime animation loader remain available for original armature-driven insect NPCs with named Idle, Walk, Run, Ride, Fall and GetUp clips.
-- The generated FBX asset is not yet confirmed as committed/imported into the Unity project. Until it is present at `Assets/Resources/Characters/DivaRoach.fbx` and verified in Unity, do not assume the rigged model or clips are active.
-
-## Project setup
-- Unity Editor version recorded in ProjectSettings/ProjectVersion.txt: **6000.0.0f1**.
-- Open the UnityProject folder as the Unity project in Unity Editor.
-- Android build scene: Assets/Scenes/Main.unity.
-- Android product name, package identifier, landscape orientation, splash-screen setting and generated application icon are configured by Assets/Editor/DivaAndroidBuildSettings.cs.
-- The runtime neighbourhood, home, characters, shop interiors and vehicle are generated by C# scripts when the scene starts.
-
-## Save and cloud status
-- Wallet, progress, inventory, affinity, debt and garage state are stored locally with PlayerPrefs on this device.
-- World day/time and energy are also saved locally as PlayerPrefs values.
-- Cloudflare Worker code and validation tests are present, but cloud synchronization is **not live** until a Worker/KV deployment is configured and DivaCloudSave.WorkerUrl is set.
-
-## Verification and limitations
-- Latest GitHub Actions source audit: **43/43 static checks passed** (commit `cc7a4a0673315ead1ec12b77f75e4a142bead760`). The audit checks source structure and key feature references; it is not a Unity C# compilation or a gameplay test.
-- No Unity Editor compile, licensed Unity Android build, or physical-device playtest has been completed in this session. Camera framing, UI positions, collisions, garage interactions, purchases, persistence and performance still need testing on an Android phone.
-- The plaza has denser paving joints and fuller multi-cluster tree canopies; storefronts retain balconies, signs and opaque displays. The reference neighbourhood look is approximated with original assets, not copied exactly. The models are procedural low-poly meshes, not imported high-end sculpted assets or skinned motion-capture rigs.
-- The repository-root **Build Android APK** workflow builds the separate Godot project, not UnityProject. Do not treat its green status as a Unity APK.
-- A separate manual workflow `.github/workflows/unity-android.yml` targets `UnityProject/` with Unity 6. Run **Build Unity Android APK** after adding the repository Actions secrets `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD`. Its APK is uploaded as a workflow artifact if the licensed build succeeds.
-- The project uses original designs inspired by broad neighbourhood-simulation ideas; it does not copy another game's protected characters, map, logo, models or UI.
+## Verification status
+The GitHub Unity source audit checks source structure and expected feature hooks. It is not a Unity Editor compile, Android APK build, or physical-device playtest. The Unity Android workflow requires the repository Actions secrets UNITY_LICENSE, UNITY_EMAIL, and UNITY_PASSWORD and must be manually dispatched. Do not treat the separate root Android workflow as a Unity APK; that workflow builds the repository's Godot project.
