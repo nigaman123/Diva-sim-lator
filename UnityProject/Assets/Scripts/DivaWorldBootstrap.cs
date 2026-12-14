@@ -6,7 +6,7 @@ using UnityEngine.EventSystems;
 public class DivaWorldBootstrap : MonoBehaviour
 {
     Transform player; CharacterController controller; Camera cam; TouchStick stick; DivaRiggedCharacter riggedPlayer;
-    float crashRecoverAt,nextVehicleCrashTime;
+    float crashRecoverAt,nextVehicleCrashTime; Quaternion preCrashRotation; bool fallbackCrashTilt;
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
@@ -451,7 +451,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     void OnApplicationQuit(){SaveWorldClock();}
     void Update(){
         UpdateDayNight();
-        if(crashRecoverAt>0f&&Time.time>=crashRecoverAt){crashRecoverAt=0f;movementEnabled=true;ySpeed=-1.5f;}
+        if(crashRecoverAt>0f&&Time.time>=crashRecoverAt){crashRecoverAt=0f;if(fallbackCrashTilt&&player!=null){player.rotation=preCrashRotation;fallbackCrashTilt=false;}movementEnabled=true;ySpeed=-1.5f;}
         if(controller==null||stick==null||cam==null)return;
         if(!movementEnabled){
             IsMoving=false;CurrentSpeedKmh=0f;CurrentMoveSpeed=0f;
@@ -489,6 +489,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         if(player!=null)DismountMotorbike(player);
         movementEnabled=false;IsMoving=false;CurrentMoveSpeed=0f;CurrentSpeedKmh=0f;
         if(riggedPlayer!=null)riggedPlayer.KnockDown(1.15f);
+        else if(player!=null){preCrashRotation=player.rotation;player.rotation=preCrashRotation*Quaternion.Euler(78f,0f,0f);fallbackCrashTilt=true;}
         crashRecoverAt=Time.time+2.15f;
         Debug.Log("Diva Simulator: stylized motorbike obstacle bump and recovery.");
     }
