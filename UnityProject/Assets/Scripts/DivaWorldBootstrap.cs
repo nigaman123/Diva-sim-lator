@@ -359,7 +359,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         GameObject pivot=new GameObject(name);pivot.transform.SetParent(parent,false);pivot.transform.localPosition=localPosition;return pivot.transform;
     }
     void BuildPlayer(){
-        GameObject root=new GameObject("Diva human player");root.transform.position=new Vector3(0,.12f,-9);player=root.transform;
+        GameObject root=new GameObject("Diva character");root.transform.position=new Vector3(0,.12f,-9);player=root.transform;
         controller=root.AddComponent<CharacterController>();controller.height=2.1f;controller.radius=.32f;
         controller.center=new Vector3(0,1.05f,0);controller.stepOffset=.25f;controller.skinWidth=.04f;controller.minMoveDistance=0;
         Material skin=M(new Color(.72f,.48f,.32f),.24f);
