@@ -98,7 +98,7 @@ def main():
     results.append(require("right and left storefronts use distinct indices", "i+(side==1?5:0)" in world))
     results.append(require("delivery jobs can target all 8 regular residents", "rng.Next(0,NeighbourCount)" in game and "jobTarget=(giver.index+offset)%NeighbourCount" in game and "rng.Next(0,5)" not in game))
     results.append(require("all job rewards are bounded to 140–160 TL", "Mathf.Clamp(activeJobReward,140,160)" in game and all(x in game for x in ("rng.Next(140,161)", "rng.Next(150,161)", "rng.Next(146,157)", "rng.Next(140,151)"))))
-    results.append(require("slow shop affinity: no first-chat points, max +1 per 10 minutes, +1 per job", "TimeSpan.FromMinutes(10).Ticks" in game and "if(!firstConversation)" in game and game.count("shopAffinity[shopIndex]+1") >= 2))
+    results.append(require("slow shop affinity: no first-chat points, max +1 per 10 minutes, +1 per job", "TimeSpan.FromMinutes(10).Ticks" in game and "if(!firstConversation)" in game and game.count("shopAffinity[shopIndex]+1") >= 1 and game.count("shopAffinity[index]+1") >= 1))
     results.append(require("loan and repayment values are persisted in local/cloud save", "money+=300;debt=330" in game and "money-=debt;debt=0" in game and "public int debt" in save and "debt" in worker))
     results.append(require("minimap, player direction, district label and game clock exist", all(x in game for x in ("BuildMinimap(go.transform)", "minimapPlayerMarker.localRotation", "ÇARŞI", "GÜN "))))
     results.append(require("day/night lighting transition exists", all(x in world for x in ("void UpdateDayNight()", "UpdateDayNight();", "sunLight.intensity"))))
