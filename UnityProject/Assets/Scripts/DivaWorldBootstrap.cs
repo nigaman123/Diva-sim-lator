@@ -7,7 +7,7 @@ public class DivaWorldBootstrap : MonoBehaviour
 {
     Transform player; CharacterController controller; Camera cam; TouchStick stick;
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
-    AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow;
+    AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -73,8 +73,8 @@ public class DivaWorldBootstrap : MonoBehaviour
         RenderSettings.ambientLight=new Color(.72f,.73f,.76f);RenderSettings.fog=true;
         RenderSettings.fogColor=new Color(.55f,.68f,.78f);RenderSettings.fogMode=FogMode.Linear;
         RenderSettings.fogStartDistance=70;RenderSettings.fogEndDistance=145;
-        GameObject sun=new GameObject("Afternoon sun");Light l=sun.AddComponent<Light>();
-        l.type=LightType.Directional;l.intensity=1.25f;sun.transform.rotation=Quaternion.Euler(48,-32,0);
+        GameObject sun=new GameObject("Afternoon sun");sunLight=sun.AddComponent<Light>();
+        sunLight.type=LightType.Directional;sunLight.intensity=1.25f;sun.transform.rotation=Quaternion.Euler(48,-32,0);
     }
     void RoadMark(Vector3 p,Vector3 scale){var mark=B("Road marking",p,scale,stone);Destroy(mark.GetComponent<Collider>());}
     void Shop(Vector3 p,int side,Material wall,int index){
@@ -289,7 +289,18 @@ public class DivaWorldBootstrap : MonoBehaviour
         Image hi=h.GetComponent<Image>();hi.sprite=circle;hi.color=new Color(.92f,.92f,.96f,.9f);
         stick=b.AddComponent<TouchStick>();stick.handle=hr;
     }
+    void UpdateDayNight(){
+        if(sunLight==null)return;
+        float cycle=Mathf.Repeat((480f+Time.time*4f)/1440f,1f);
+        float sunHeight=Mathf.Sin((cycle-.25f)*Mathf.PI*2f);
+        float daylight=Mathf.Clamp01((sunHeight+.08f)/.95f);
+        sunLight.intensity=Mathf.Lerp(.12f,1.25f,daylight);
+        sunLight.transform.rotation=Quaternion.Euler(18f+sunHeight*52f,-32f,0);
+        RenderSettings.ambientLight=Color.Lerp(new Color(.16f,.18f,.28f),new Color(.72f,.73f,.76f),daylight);
+        RenderSettings.fogColor=Color.Lerp(new Color(.1f,.13f,.22f),new Color(.55f,.68f,.78f),daylight);
+    }
     void Update(){
+        UpdateDayNight();
         if(controller==null||stick==null||cam==null)return;
         if(!movementEnabled){
             if(controller.isGrounded)ySpeed=-1.5f;else ySpeed-=22*Time.deltaTime;
@@ -351,7 +362,18 @@ public class CameraFollow:MonoBehaviour{
         savedYaw=yaw;savedPitch=pitch;savedDistance=distance;
         cinematic=true;cinematicUntil=Time.time+Mathf.Max(1f,seconds);
     }
-    public void Snap(){if(target==null)return;Vector3 look=target.position+Vector3.up*.72f;transform.position=GetDesiredPosition();transform.LookAt(look);}
+    public void Snap(){if(target==null)return;Vector3 look=target.position+Vector3.up*.72f;transform.position=ResolveCameraPosition(look,GetDesiredPosition());transform.LookAt(look);}
+    Vector3 ResolveCameraPosition(Vector3 look,Vector3 desired){
+        Vector3 ray=desired-look;float distance=ray.magnitude;if(distance<=.01f)return desired;
+        Vector3 direction=ray/distance;float nearest=distance;
+        RaycastHit[] hits=Physics.SphereCastAll(look,.22f,direction,distance);
+        for(int i=0;i<hits.Length;i++){
+            Collider hitCollider=hits[i].collider;
+            if(hitCollider==null||hitCollider.transform==target||hitCollider.transform.IsChildOf(target))continue;
+            if(hits[i].distance>0f&&hits[i].distance<nearest)nearest=hits[i].distance;
+        }
+        return nearest<distance?look+direction*Mathf.Max(.85f,nearest-.18f):desired;
+    }
     Vector3 GetDesiredPosition(){
         float y=yaw*Mathf.Deg2Rad,p=pitch*Mathf.Deg2Rad;
         Vector3 direction=new Vector3(Mathf.Sin(y)*Mathf.Cos(p),Mathf.Sin(p),-Mathf.Cos(y)*Mathf.Cos(p));
@@ -362,7 +384,8 @@ public class CameraFollow:MonoBehaviour{
         if(target==null)return;
         if(cinematic){yaw+=Time.deltaTime*17f;pitch=Mathf.Lerp(pitch,25f,Time.deltaTime*1.8f);}
         Vector3 look=target.position+Vector3.up*.72f;
-        transform.position=Vector3.Lerp(transform.position,GetDesiredPosition(),Time.deltaTime*(cinematic?3.8f:8f));
+        Vector3 safePosition=ResolveCameraPosition(look,GetDesiredPosition());
+        transform.position=Vector3.Lerp(transform.position,safePosition,Time.deltaTime*(cinematic?3.8f:8f));
         transform.LookAt(look);
     }
 }
