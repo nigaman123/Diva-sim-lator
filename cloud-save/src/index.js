@@ -54,7 +54,7 @@ export default {
       const waterCount = integerInRange(data.waterCount ?? 0, 0, 999999);
       const snackCount = integerInRange(data.snackCount ?? 0, 0, 999999);
       const bagCount = integerInRange(data.bagCount ?? 0, 0, 999999);
-      const shopAffinity = normalizeAffinity(data.shopAffinity ?? []);
+      const shopAffinity = normalizeAffinity(data.shopAffinity ?? Array(10).fill(0));
       const revision = integerInRange(data.revision ?? 0, 0, 2147483647);
 
       const values = [money, inventory, fame, storyChapter, defeatedRivals, waterCount, snackCount, bagCount, revision];
