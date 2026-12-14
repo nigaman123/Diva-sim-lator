@@ -922,7 +922,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(shopkeeperVisual!=null)Destroy(shopkeeperVisual);
         shopkeeperVisual=new GameObject("Shopkeeper "+shopOwners[Mathf.Clamp(index,0,9)]);
         shopkeeperVisual.transform.position=position;shopkeeperVisual.transform.rotation=Quaternion.Euler(0,180,0);
-        Transform root=shopkeeperVisual.transform;Color skin=new Color(.78f,.53f,.38f),hair=new Color(.14f,.075f,.045f),shirt=new Color(.18f+.1f*(index%4),.32f+.1f*(index%3),.52f),apron=new Color(.76f,.68f,.5f);
+        Transform root=shopkeeperVisual.transform;Color skin=new Color(.78f,.53f,.38f),hair=new Color(.14f,.075f,.045f),shirt=new Color(.18f+.1f*(index%4),.32f+.1f*(index%3),.52f),apron=new Color(.76f,.68f,.5f),gold=new Color(1f,.72f,.12f);
         Transform torso=new GameObject("Shopkeeper torso pivot").transform;torso.SetParent(root,false);torso.localPosition=new Vector3(0,1.02f,0);
         Part(torso,"Shopkeeper chest",PrimitiveType.Capsule,new Vector3(0,.08f,0),new Vector3(.33f,.43f,.23f),shirt);
         Part(torso,"Shopkeeper apron",PrimitiveType.Cube,new Vector3(0,.05f,.125f),new Vector3(.3f,.38f,.035f),apron);
