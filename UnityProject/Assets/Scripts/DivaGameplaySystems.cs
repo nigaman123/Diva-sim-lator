@@ -6,14 +6,15 @@ using UnityEngine.EventSystems;
 // Lightweight mobile gameplay layer: shops, NPC dialogue, repeatable jobs and wallet.
 public class DivaGameplaySystems : MonoBehaviour
 {
-    class Person { public Transform root; public string name; public int index; public Vector3 home; public float phase; public Transform[] legs; public Transform leftAntenna,rightAntenna; public bool rival; public int rivalLevel; public bool defeated; public float lastAskedAt=-1000f; }
+    class Person { public Transform root; public string name; public int index; public Vector3 home; public float phase; public Transform[] legs; public Quaternion[] legRest; public Transform leftAntenna,rightAntenna; public Vector3[] patrolPoints; public int patrolIndex; public float moveSpeed; public bool rival; public int rivalLevel; public bool defeated; public float lastAskedAt=-1000f; }
     Person[] people;
     System.Collections.Generic.Dictionary<Color,Material> materialCache=new System.Collections.Generic.Dictionary<Color,Material>();
     Transform player;
+    DivaWorldBootstrap worldBootstrap;
     Canvas canvas;
-    Text walletText, fameText, messageText;
+    Text walletText, fameText, messageText, inventoryLabel;
     GameObject panel;
-    int money = 120, inventory = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
+    int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
     bool insideShop, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
     GameObject jobMarker;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -39,12 +40,13 @@ public class DivaGameplaySystems : MonoBehaviour
         if (initialized) return;
         player = GameObject.Find("Diva character")?.transform;
         if (player == null) return;
+        worldBootstrap = FindObjectOfType<DivaWorldBootstrap>();
         var saved = DivaCloudSave.LoadLocal();
-        money = Mathf.Max(0,saved.money); inventory = Mathf.Max(0,saved.inventory); fame=Mathf.Max(0,saved.fame); storyChapter=Mathf.Max(0,saved.storyChapter); defeatedRivals=Mathf.Clamp(saved.defeatedRivals,0,3);
+        money = Mathf.Max(0,saved.money); inventory = Mathf.Max(0,saved.inventory); waterCount=Mathf.Max(0,saved.waterCount); snackCount=Mathf.Max(0,saved.snackCount); bagCount=Mathf.Max(0,saved.bagCount); fame=Mathf.Max(0,saved.fame); storyChapter=Mathf.Clamp(saved.storyChapter,0,6); defeatedRivals=Mathf.Clamp(saved.defeatedRivals,0,3);
         BuildPeople(); BuildHud(); initialized = true;
         DivaCloudSave.SyncFromCloud(data => {
             if (data == null) return;
-            money = Mathf.Max(0,data.money); inventory = Mathf.Max(0,data.inventory); fame=Mathf.Max(fame,data.fame); storyChapter=Mathf.Max(storyChapter,data.storyChapter); defeatedRivals=Mathf.Max(defeatedRivals,Mathf.Clamp(data.defeatedRivals,0,3));
+            money = Mathf.Max(0,data.money); inventory = Mathf.Max(0,data.inventory); waterCount=Mathf.Max(waterCount,data.waterCount); snackCount=Mathf.Max(snackCount,data.snackCount); bagCount=Mathf.Max(bagCount,data.bagCount); fame=Mathf.Max(fame,data.fame); storyChapter=Mathf.Max(storyChapter,Mathf.Clamp(data.storyChapter,0,6)); defeatedRivals=Mathf.Max(defeatedRivals,Mathf.Clamp(data.defeatedRivals,0,3));
             if(people!=null)foreach(var person in people)if(person!=null&&person.rival)person.defeated=person.rivalLevel<=defeatedRivals;
             RefreshHud();
         });
@@ -68,8 +70,8 @@ public class DivaGameplaySystems : MonoBehaviour
     void BuildPeople()
     {
         Vector3[] spots={
-            new Vector3(-18,0,-15),new Vector3(18,0,-3),new Vector3(-18,0,20),new Vector3(18,0,24),new Vector3(0,0,-25),
-            new Vector3(-12,0,8),new Vector3(12,0,8),new Vector3(0,0,27)
+            new Vector3(-14,0,-18),new Vector3(14,0,-4),new Vector3(-14,0,19),new Vector3(14,0,26),new Vector3(0,0,-25),
+            new Vector3(-8,0,7),new Vector3(9,0,5),new Vector3(0,0,28)
         };
         Color[] shells={
             new Color(.48f,.17f,.07f),new Color(.22f,.09f,.045f),new Color(.62f,.28f,.08f),new Color(.35f,.12f,.09f),
@@ -104,11 +106,6 @@ public class DivaGameplaySystems : MonoBehaviour
             leftAnt.localRotation=Quaternion.Euler(-36,0,-22);
             var rightAnt=Part(root,"Long antenna right",PrimitiveType.Capsule,new Vector3(.12f,1.2f,.84f),new Vector3(.03f,.58f,.03f),legColor).transform;
             rightAnt.localRotation=Quaternion.Euler(-36,0,22);
-            // Every roach carries the signature little black radio; shell and shirt styles vary by neighbour.
-            Part(root,"Handheld radio",PrimitiveType.Cube,new Vector3(.51f,.78f,.42f),new Vector3(.16f,.29f,.12f),new Color(.07f,.075f,.085f));
-            Part(root,"Radio display",PrimitiveType.Cube,new Vector3(.51f,.86f,.49f),new Vector3(.085f,.06f,.012f),new Color(.15f,.58f,.38f));
-            Part(root,"Radio push button",PrimitiveType.Sphere,new Vector3(.51f,.67f,.50f),new Vector3(.05f,.05f,.03f),new Color(.85f,.12f,.18f));
-            Part(root,"Radio aerial",PrimitiveType.Cylinder,new Vector3(.55f,.98f,.42f),new Vector3(.012f,.13f,.012f),legColor);
             Transform[] legs=new Transform[6];int legIndex=0;
             for(int side=-1;side<=1;side+=2)for(int pair=0;pair<3;pair++){
                 var pivot=new GameObject("Roach limb pivot "+legIndex).transform;pivot.SetParent(root,false);
@@ -126,6 +123,13 @@ public class DivaGameplaySystems : MonoBehaviour
                 Part(pivot,"Limb joint "+legIndex,PrimitiveType.Sphere,elbow,new Vector3(.11f,.11f,.11f),Color.Lerp(shell,Color.white,.2f));
                 Rod(pivot,"Limb lower "+legIndex,elbow,foot,.045f,legColor);
                 Part(pivot,"Limb claw "+legIndex,PrimitiveType.Sphere,foot,new Vector3(.09f,.08f,.12f),legColor);
+                if(pair==0 && side>0){
+                    Vector3 radioCenter=foot+new Vector3(0,.12f,0);
+                    Part(pivot,"Handheld radio",PrimitiveType.Cube,radioCenter,new Vector3(.16f,.29f,.12f),new Color(.07f,.075f,.085f));
+                    Part(pivot,"Radio display",PrimitiveType.Cube,radioCenter+new Vector3(0,.08f,.066f),new Vector3(.085f,.06f,.012f),new Color(.15f,.58f,.38f));
+                    Part(pivot,"Radio push button",PrimitiveType.Sphere,radioCenter+new Vector3(0,-.09f,.07f),new Vector3(.05f,.05f,.03f),new Color(.85f,.12f,.18f));
+                    Rod(pivot,"Radio aerial",radioCenter+new Vector3(.035f,.14f,0),radioCenter+new Vector3(.055f,.32f,0),.012f,legColor);
+                }
                 legs[legIndex++]=pivot;
             }
             // Every neighbour has a distinct little fashion detail; rivals have crowns or luxury ornaments.
@@ -139,7 +143,12 @@ public class DivaGameplaySystems : MonoBehaviour
                 for(int jewel=-1;jewel<=1;jewel++)Part(root,"Rival crown jewel",PrimitiveType.Sphere,new Vector3(jewel*.13f,1.36f,.62f),new Vector3(.075f,.14f,.075f),new Color(1f,.22f,.5f));
                 Part(root,"Rival chest jewel",PrimitiveType.Sphere,new Vector3(0,.96f,.53f),new Vector3(.1f,.1f,.07f),new Color(1f,.22f,.5f));
             }
-            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,legs=legs,leftAntenna=leftAnt,rightAntenna=rightAnt,rival=isRival,rivalLevel=isRival?i-4:0,defeated=isRival&&(i-4)<=defeatedRivals};
+            Quaternion[] legRest=new Quaternion[legs.Length];for(int leg=0;leg<legs.Length;leg++)legRest[leg]=legs[leg].localRotation;
+            Vector3[] patrol={
+                spots[i]+new Vector3(1.35f,0,0),spots[i]+new Vector3(1.35f,0,1.35f),
+                spots[i]+new Vector3(-1.35f,0,1.35f),spots[i]+new Vector3(-1.35f,0,0),spots[i]
+            };
+            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,legs=legs,legRest=legRest,leftAntenna=leftAnt,rightAntenna=rightAnt,patrolPoints=patrol,patrolIndex=0,moveSpeed=.8f+(i%3)*.12f,rival=isRival,rivalLevel=isRival?i-4:0,defeated=isRival&&(i-4)<=defeatedRivals};
         }
     }
     void BuildHud()
@@ -170,20 +179,31 @@ public class DivaGameplaySystems : MonoBehaviour
         var b=g.GetComponent<Button>();b.onClick.AddListener(action);Label(g.transform,caption,new Vector2(.5f,.5f),Vector2.zero,size,23,TextAnchor.MiddleCenter);
     }
     void Show(string s){message=s;messageUntil=Time.time+4f;if(messageText)messageText.text=s;}
+    void SetControlsLocked(bool locked)
+    {
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        if(worldBootstrap!=null)worldBootstrap.SetMovementEnabled(!locked);
+    }
+    void ClosePanel()
+    {
+        if(panel!=null)panel.SetActive(false);
+        SetControlsLocked(insideShop);
+    }
     void OpenPanel(string title,string body)
     {
         foreach(Transform child in panel.transform)Destroy(child.gameObject);
         Label(panel.transform,title,new Vector2(.5f,1),new Vector2(0,-42),new Vector2(680,60),29,TextAnchor.MiddleCenter);
         Label(panel.transform,body,new Vector2(.5f,.58f),new Vector2(0,-5),new Vector2(680,300),19,TextAnchor.MiddleCenter);
-        Button(panel.transform,"KAPAT",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,56),()=>panel.SetActive(false));
+        Button(panel.transform,"KAPAT",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,56),ClosePanel);
         panel.SetActive(true);
+        SetControlsLocked(true);
     }
     void RefreshHud()
     {
         if(walletText)walletText.text="₺ "+money;
         if(fameText)fameText.text="Şöhret: "+fame;
     }
-    void SaveProgress(){DivaCloudSave.Save(money,inventory,fame,storyChapter,defeatedRivals);RefreshHud();}
+    void SaveProgress(){DivaCloudSave.Save(money,inventory,fame,storyChapter,defeatedRivals,waterCount,snackCount,bagCount);RefreshHud();if(inventoryLabel)inventoryLabel.text=InventorySummary();}
     void Interact()
     {
         if(player==null)return;
@@ -199,10 +219,14 @@ public class DivaGameplaySystems : MonoBehaviour
         float best=4.7f;Person nearest=null;
         foreach(var p in people){if(p==null||p.root==null)continue;float d=Vector3.Distance(player.position,p.root.position);if(d<best){best=d;nearest=p;}}
         if(nearest!=null){Talk(nearest);return;}
-        int shop=-1;float[] sx={-29,29};
-        for(int side=0;side<2;side++)for(int z=-26;z<=26;z+=13){
-            Vector3 door=new Vector3(sx[side]+(side==0?4.56f:-4.56f),0,z);
-            if(Vector3.Distance(player.position,door)<5.2f){shop=side*5+(z+26)/13;currentShopSide=side==0?-1:1;currentShopZ=z;shopExitPosition=new Vector3(door.x-currentShopSide*1.5f,.12f,z);}
+        int shop=-1;float[] sx={-44,44};
+        for(int side=0;side<2;side++)for(int index=0;index<5;index++){
+            float shopZ=-26+index*13;
+            Vector3 door=new Vector3(sx[side]+(side==0?4.68f:-4.68f),0,shopZ-2.55f);
+            if(Vector3.Distance(player.position,door)<3.6f){
+                shop=side*5+index;currentShopSide=side==0?-1:1;currentShopZ=shopZ;
+                shopExitPosition=new Vector3(door.x-currentShopSide*1.5f,.12f,door.z);
+            }
         }
         if(shop>=0){EnterShop();return;}
         Show("Bir hamam böceği mahalleliye veya dükkân kapısına yaklaş.");
@@ -268,8 +292,8 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void StartShowdown(Person p)
     {
-        int playerScore=fame+20+rng.Next(0,16);
-        int rivalScore=p.rivalLevel*18+rng.Next(0,12);
+        int playerScore=fame+rng.Next(0,21);
+        int rivalScore=40+p.rivalLevel*15+rng.Next(0,21);
         if(playerScore>=rivalScore){
             p.defeated=true;defeatedRivals=Mathf.Max(defeatedRivals,p.rivalLevel);fame+=25;money+=150;storyChapter=3+defeatedRivals;SaveProgress();
             OpenPanel("SAHNE KAPANIŞI: SEN KAZANDIN!","Jüri tarzını, enerjini ve mahalleye kattığın neşeyi çok beğendi. "+p.name+" seni tebrik etti. Bir rakip daha geride kaldı!\n\n150 TL ödül ve 25 şöhret kazandın. Sıradaki diva seni bekliyor.");
@@ -290,11 +314,14 @@ public class DivaGameplaySystems : MonoBehaviour
         RoomBlock(center+new Vector3(0,1.6f,-4f),new Vector3(8,3.2f,.2f),new Color(.82f,.76f,.67f));
         var backdrop=GameObject.CreatePrimitive(PrimitiveType.Quad);
         backdrop.name="2D outside-view backdrop";backdrop.transform.SetParent(interiorRoom.transform);
-        backdrop.transform.position=center+new Vector3(0,1.65f,3.86f);backdrop.transform.localScale=new Vector3(7.5f,2.8f,1);
+        backdrop.transform.position=center+new Vector3(0,1.65f,3.86f);backdrop.transform.rotation=Quaternion.Euler(0,180,0);backdrop.transform.localScale=new Vector3(7.5f,2.8f,1);
         Destroy(backdrop.GetComponent<Collider>());
         var shader=Shader.Find("Unlit/Texture");
         if(shader!=null){var mat=new Material(shader);mat.mainTexture=MakeOutdoorIllustration();backdrop.GetComponent<Renderer>().sharedMaterial=mat;}
         player.position=center+new Vector3(0,.12f,0);
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        if(worldBootstrap!=null)worldBootstrap.SetMovementEnabled(false);
+        CameraFollow cameraFollow=FindObjectOfType<CameraFollow>();if(cameraFollow!=null)cameraFollow.SetIndoor(true);
         OpenShop();
     }
     void RoomBlock(Vector3 position,Vector3 scale,Color color)
@@ -322,23 +349,35 @@ public class DivaGameplaySystems : MonoBehaviour
         insideShop=false;
         if(interiorRoom!=null){Destroy(interiorRoom);interiorRoom=null;}
         player.position=shopExitPosition;
+        CameraFollow cameraFollow=FindObjectOfType<CameraFollow>();if(cameraFollow!=null)cameraFollow.SetIndoor(false);
         OpenPanel("DÜKKÂNDAN ÇIKTIN","Mahalleye geri döndün.");
     }
     void OpenShop()
     {
         foreach(Transform c in panel.transform)Destroy(c.gameObject);
         Label(panel.transform,"MAHALLE MARKETİ",new Vector2(.5f,1),new Vector2(0,-42),new Vector2(600,60),30,TextAnchor.MiddleCenter);
-        Label(panel.transform,"Su: 15 TL     Atıştırmalık: 25 TL     Çanta: 60 TL",new Vector2(.5f,.72f),new Vector2(0,0),new Vector2(600,55),22,TextAnchor.MiddleCenter);
+        Label(panel.transform,"Su: 15 TL     Atıştırmalık: 25 TL     Çanta: 60 TL",new Vector2(.5f,.78f),new Vector2(0,0),new Vector2(600,55),22,TextAnchor.MiddleCenter);
+        inventoryLabel=Label(panel.transform,InventorySummary(),new Vector2(.5f,.68f),new Vector2(0,0),new Vector2(660,42),17,TextAnchor.MiddleCenter);
         Button(panel.transform,"SU AL - 15 TL",new Vector2(.5f,.58f),new Vector2(0,0),new Vector2(260,55),()=>Buy(15,"Su"));
         Button(panel.transform,"ATIŞTIRMALIK AL - 25 TL",new Vector2(.5f,.42f),new Vector2(0,0),new Vector2(300,55),()=>Buy(25,"Atıştırmalık"));
         Button(panel.transform,"ÇANTA AL - 60 TL",new Vector2(.5f,.26f),new Vector2(0,0),new Vector2(260,55),()=>Buy(60,"Çanta"));
-        Button(panel.transform,"ÇIK",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,52),()=>{panel.SetActive(false);ExitShop();});
-        panel.SetActive(true);
+        Button(panel.transform,"ÇIK",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,52),ExitShop);
+        panel.SetActive(true);SetControlsLocked(true);
+    }
+    string InventorySummary()
+    {
+        return "Çantanda: Su x"+waterCount+"   Atıştırmalık x"+snackCount+"   Çanta x"+bagCount;
     }
     void Buy(int cost,string item)
     {
         if(money<cost){Show("Yeterli paran yok!");return;}
-        money-=cost;inventory++;SaveProgress();Show(item+" satın alındı. Çantandaki eşya: "+inventory);
+        if(item=="Su")waterCount++;
+        else if(item=="Atıştırmalık")snackCount++;
+        else if(item=="Çanta")bagCount++;
+        else {Show("Bu ürün tanımlı değil.");return;}
+        money-=cost;inventory++;SaveProgress();
+        if(inventoryLabel)inventoryLabel.text=InventorySummary();
+        Show(item+" satın alındı. "+InventorySummary());
     }
     void Update()
     {
@@ -346,12 +385,23 @@ public class DivaGameplaySystems : MonoBehaviour
             for(int i=0;i<people.Length;i++) {
                 var p=people[i];if(p==null||p.root==null)continue;
                 float wave=Time.time*1.25f+p.phase;
-                Vector3 drift=p.rival?new Vector3(Mathf.Sin(wave)*.18f,0,Mathf.Cos(wave*.7f)*.15f):new Vector3(Mathf.Sin(wave)*.55f,0,Mathf.Cos(wave*.7f)*.45f);
-                p.root.position=Vector3.Lerp(p.root.position,p.home+drift,Time.deltaTime*.45f);
-                float step=Mathf.Sin(wave*2f)*12f;
+                bool walking=false;
+                if(!p.rival && p.patrolPoints!=null && p.patrolPoints.Length>0){
+                    Vector3 target=p.patrolPoints[p.patrolIndex];
+                    Vector3 delta=target-p.root.position;delta.y=0;
+                    if(delta.sqrMagnitude<.12f*.12f){p.patrolIndex=(p.patrolIndex+1)%p.patrolPoints.Length;}
+                    else{
+                        Vector3 direction=delta.normalized;
+                        p.root.position+=direction*p.moveSpeed*Time.deltaTime;
+                        p.root.rotation=Quaternion.Slerp(p.root.rotation,Quaternion.LookRotation(direction),Time.deltaTime*5f);
+                        walking=true;
+                    }
+                }
+                float step=walking?Mathf.Sin(Time.time*9f+p.phase)*24f:Mathf.Sin(wave*1.8f)*2f;
                 if(p.legs!=null)for(int leg=0;leg<p.legs.Length;leg++)if(p.legs[leg]){
-                    float swing=step*((leg%2==0)?1f:-1f);
-                    p.legs[leg].localRotation=Quaternion.Euler(0,0,(leg<3?-1f:1f)*(18f+swing));
+                    float phase=(leg==0||leg==2||leg==4)?0f:Mathf.PI;
+                    Quaternion rest=p.legRest!=null&&leg<p.legRest.Length?p.legRest[leg]:Quaternion.identity;
+                    p.legs[leg].localRotation=rest*Quaternion.Euler(0,0,Mathf.Sin(Time.time*9f+p.phase+phase)*step);
                 }
                 if(p.leftAntenna)p.leftAntenna.localRotation=Quaternion.Euler(-32+Mathf.Sin(wave)*4f,0,-20+Mathf.Sin(wave*.8f)*4f);
                 if(p.rightAntenna)p.rightAntenna.localRotation=Quaternion.Euler(-32+Mathf.Sin(wave+1f)*4f,0,20+Mathf.Sin(wave*.8f+1f)*4f);
