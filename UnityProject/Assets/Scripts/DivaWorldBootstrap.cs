@@ -10,7 +10,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
-    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike,motorFrontWheel,motorRearWheel; bool vehicleThrottle,vehicleBrake,vehicleWheelie,vehicleTuck; GameObject throttleButton,brakeButton,wheelieButton,tuckButton; Renderer playerTopRenderer; GameObject[] playerHats=new GameObject[5]; Renderer[] playerPantsRenderers=new Renderer[5],playerShoesRenderers=new Renderer[2]; int playerPantsCount,playerShoesCount; GameObject[] playerGlasses=new GameObject[3]; int motorbikeType,motorbikePaint,motorbikeUpgrade; bool motorbikeOwned;
+    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike,motorFrontWheel,motorRearWheel; bool vehicleThrottle,vehicleBrake,vehicleWheelie,vehicleTuck; GameObject throttleButton,brakeButton,wheelieButton,tuckButton; Renderer playerTopRenderer; Transform customPlayerVisual; Animator customPlayerAnimator; GameObject[] playerHats=new GameObject[5]; Renderer[] playerPantsRenderers=new Renderer[5],playerShoesRenderers=new Renderer[2]; int playerPantsCount,playerShoesCount; GameObject[] playerGlasses=new GameObject[3]; int motorbikeType,motorbikePaint,motorbikeUpgrade; bool motorbikeOwned;
     public bool IsMoving { get; private set; } public bool IsRiding { get; private set; } public float CurrentSpeedKmh { get; private set; } public float CurrentMoveSpeed { get; private set; } public bool HasMotorbikeOwned { get { return motorbikeOwned; } } public int CurrentMotorbikeType { get { return motorbikeType; } } public int CurrentMotorbikePaint { get { return motorbikePaint; } } public int CurrentMotorbikeUpgrade { get { return motorbikeUpgrade; } }
     public Vector3 HomeCenter { get; private set; }
     public Vector3 HomeDoorPosition { get; private set; }
@@ -562,11 +562,69 @@ public class DivaWorldBootstrap : MonoBehaviour
         for(int i=0;i<playerGlasses.Length;i++)playerGlasses[i].SetActive(false);
         humanoidAnimator=root.AddComponent<DivaHumanoidAnimator>();
         humanoidAnimator.Configure(torso,hips,leftArm,rightArm,leftLeg,rightLeg);
+        TryLoadCustomPlayerModel(root.transform);
         footstepClip=CreateFootstepClip();
         footstepSource=root.AddComponent<AudioSource>();
         footstepSource.playOnAwake=false;footstepSource.loop=false;footstepSource.spatialBlend=.25f;footstepSource.volume=.22f;
         DivaCollisionRelay collisionRelay=root.AddComponent<DivaCollisionRelay>();collisionRelay.Owner=this;
     }
+    // Optional user-made FBX override. If the file is absent, the procedural fallback stays visible.
+    void TryLoadCustomPlayerModel(Transform host)
+    {
+        GameObject prefab=Resources.Load<GameObject>("Characters/KekoPlayer");
+        if(prefab==null)return;
+
+        GameObject instance=Instantiate(prefab,host,false);
+        instance.name="Custom Keko Player Model";
+        instance.transform.localPosition=Vector3.zero;
+        instance.transform.localRotation=Quaternion.identity;
+        instance.transform.localScale=Vector3.one;
+
+        Renderer[] renderers=instance.GetComponentsInChildren<Renderer>(true);
+        bool foundBounds=false;
+        Bounds bounds=new Bounds(host.position,Vector3.zero);
+        for(int i=0;i<renderers.Length;i++)
+        {
+            Renderer renderer=renderers[i];
+            if(renderer==null||!renderer.enabled)continue;
+            if(!foundBounds){bounds=renderer.bounds;foundBounds=true;}
+            else bounds.Encapsulate(renderer.bounds);
+        }
+
+        if(!foundBounds||bounds.size.y<.05f)
+        {
+            Debug.LogWarning("KekoPlayer FBX has no visible renderer bounds. The built-in character remains active.");
+            Destroy(instance);
+            return;
+        }
+
+        float scale=Mathf.Clamp(1.78f/bounds.size.y,.1f,10f);
+        Vector3 offset=bounds.center-host.position;
+        float feetOffset=bounds.min.y-host.position.y;
+        instance.transform.localScale=Vector3.one*scale;
+        instance.transform.localPosition=new Vector3(-offset.x*scale,-feetOffset*scale,-offset.z*scale);
+
+        // Disable only the built-in character renderers; keep the player controller and gameplay scripts.
+        Renderer[] hostRenderers=host.GetComponentsInChildren<Renderer>(true);
+        for(int i=0;i<hostRenderers.Length;i++)
+        {
+            Renderer renderer=hostRenderers[i];
+            if(renderer==null)continue;
+            bool belongsToCustomModel=renderer.transform==instance.transform||renderer.transform.IsChildOf(instance.transform);
+            if(!belongsToCustomModel)renderer.enabled=false;
+        }
+
+        if(humanoidAnimator!=null)humanoidAnimator.enabled=false;
+        customPlayerVisual=instance.transform;
+        customPlayerAnimator=instance.GetComponentInChildren<Animator>(true);
+        if(customPlayerAnimator!=null)
+        {
+            customPlayerAnimator.applyRootMotion=false;
+            if(customPlayerAnimator.runtimeAnimatorController==null)customPlayerAnimator.enabled=false;
+        }
+        Debug.Log("Custom Keko player model loaded from Resources/Characters/KekoPlayer.");
+    }
+
     AudioClip CreateFootstepClip(){
         const int rate=22050, samples=3072;float[] data=new float[samples];System.Random random=new System.Random(17);
         for(int i=0;i<samples;i++){
