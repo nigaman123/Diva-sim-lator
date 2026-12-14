@@ -57,17 +57,9 @@ public class DivaGameplaySystems : MonoBehaviour
             if (data == null) return;
             money = Mathf.Max(0,data.money); inventory = Mathf.Max(0,data.inventory); waterCount=Mathf.Max(0,data.waterCount); snackCount=Mathf.Max(0,data.snackCount); bagCount=Mathf.Max(0,data.bagCount); fame=Mathf.Max(0,data.fame); storyChapter=Mathf.Clamp(data.storyChapter,0,6); defeatedRivals=Mathf.Clamp(data.defeatedRivals,0,3); debt=Mathf.Clamp(data.debt,0,1000000);
             if(data.shopAffinity!=null&&data.shopAffinity.Length==10)shopAffinity=(int[])data.shopAffinity.Clone();
-            RebalanceOldAffinityIfNeeded();
             if(people!=null)foreach(var person in people)if(person!=null&&person.rival)person.defeated=person.rivalLevel<=defeatedRivals;
             RefreshHud();
         });
-    }
-    void RebalanceOldAffinityIfNeeded(){
-        const string migrationKey="diva_affinity_slow_migrated_v1";
-        if(PlayerPrefs.GetInt(migrationKey,0)!=0)return;
-        for(int i=0;i<shopAffinity.Length;i++)shopAffinity[i]=Mathf.Clamp(Mathf.RoundToInt(shopAffinity[i]*.2f),0,20);
-        PlayerPrefs.SetInt(migrationKey,1);PlayerPrefs.Save();
-        SaveProgress();
     }
     Material Mat(Color c) {
         Material cached;
