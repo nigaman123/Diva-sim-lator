@@ -164,7 +164,7 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(go.transform,"BEN DİVAYIM, PARA VER!",new Vector2(1,0),new Vector2(-205,225),new Vector2(330,62),AskForMoney);
         Button(go.transform,"ETKİLEŞİM",new Vector2(1,0),new Vector2(-130,135),new Vector2(210,76),Interact);
         panel=new GameObject("Dialog panel");panel.transform.SetParent(go.transform,false);var img=panel.AddComponent<Image>();img.color=new Color(.055f,.06f,.09f,.97f);
-        var rt=panel.GetComponent<RectTransform>();rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);rt.sizeDelta=new Vector2(740,500);rt.anchoredPosition=Vector2.zero;
+        var rt=panel.GetComponent<RectTransform>();rt.anchorMin=Vector2.zero;rt.anchorMax=Vector2.one;rt.offsetMin=Vector2.zero;rt.offsetMax=Vector2.zero;
         panel.SetActive(false);RefreshHud();
     }
     Text Label(Transform parent,string value,Vector2 anchor,Vector2 pos,Vector2 size,int font,TextAnchor align)
@@ -202,6 +202,7 @@ public class DivaGameplaySystems : MonoBehaviour
     {
         if(walletText)walletText.text="₺ "+money;
         if(fameText)fameText.text="Şöhret: "+fame;
+        if(inventoryLabel)inventoryLabel.text=InventorySummary();
     }
     void SaveProgress(){DivaCloudSave.Save(money,inventory,fame,storyChapter,defeatedRivals,waterCount,snackCount,bagCount);RefreshHud();if(inventoryLabel)inventoryLabel.text=InventorySummary();}
     void Interact()
