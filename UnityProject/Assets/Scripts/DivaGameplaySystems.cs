@@ -33,7 +33,7 @@ public class DivaGameplaySystems : MonoBehaviour
     };
     readonly int[][] wardrobePrices={new[]{0,420,460,520,390},new[]{0,280,360,250,310},new[]{0,300,340,420,380},new[]{0,180,180,220,250},new[]{0,160,190}};
     bool insideShop, insideHome, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
-    int energy=100; float energyDrainTimer; float nextHudRefresh; Vector3 homeReturnPosition; float nextNpcBumpCheck;
+    int energy=100,hunger=100,thirst=100; float energyDrainTimer,survivalDrainTimer; float nextHudRefresh; Vector3 homeReturnPosition; float nextNpcBumpCheck;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
     int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; long[] lastShopTalkTicks=new long[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
     readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Kitapçı"};
@@ -65,7 +65,7 @@ public class DivaGameplaySystems : MonoBehaviour
         worldBootstrap = FindObjectOfType<DivaWorldBootstrap>();
         var saved = DivaCloudSave.LoadLocal();
         money = Mathf.Max(0,saved.money); inventory = Mathf.Max(0,saved.inventory); waterCount=Mathf.Max(0,saved.waterCount); snackCount=Mathf.Max(0,saved.snackCount); bagCount=Mathf.Max(0,saved.bagCount); fame=Mathf.Max(0,saved.fame); storyChapter=Mathf.Clamp(saved.storyChapter,0,6); defeatedRivals=Mathf.Clamp(saved.defeatedRivals,0,3); debt=Mathf.Clamp(saved.debt,0,1000000);
-        energy=Mathf.Clamp(PlayerPrefs.GetInt("diva_energy",100),0,100);
+        energy=Mathf.Clamp(PlayerPrefs.GetInt("diva_energy",100),0,100);hunger=Mathf.Clamp(PlayerPrefs.GetInt("keko_hunger",100),0,100);thirst=Mathf.Clamp(PlayerPrefs.GetInt("keko_thirst",100),0,100);
         if(saved.shopAffinity!=null&&saved.shopAffinity.Length==10)shopAffinity=(int[])saved.shopAffinity.Clone();
         for(int i=0;i<10;i++)long.TryParse(PlayerPrefs.GetString("diva_shop_talk_ticks_"+i,"0"),out lastShopTalkTicks[i]);
         for(int i=0;i<ownedBikes.Length;i++)ownedBikes[i]=PlayerPrefs.GetInt("diva_bike_owned_"+i,0)==1;
@@ -341,7 +341,21 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(panel.transform,"300 TL BORÇ AL",new Vector2(.5f,0),new Vector2(-150,98),new Vector2(250,54),BorrowMoney);
         Button(panel.transform,"BORCU ÖDE",new Vector2(.5f,0),new Vector2(150,98),new Vector2(220,54),RepayDebt);
         Button(panel.transform,"TARZ YARIŞMASI",new Vector2(.5f,0),new Vector2(305,28),new Vector2(240,50),OpenDivaRace);
+        Button(panel.transform,"ATIŞTIRMALIK YE",new Vector2(.5f,0),new Vector2(-190,28),new Vector2(220,50),EatSnack);
+        Button(panel.transform,"SU İÇ",new Vector2(.5f,0),new Vector2(55,28),new Vector2(160,50),DrinkWater);
     }
+    void DrinkWater(){
+        if(waterCount<=0){Show("Çantanda su yok. Bakkaldan veya marketten su al.");return;}
+        waterCount--;thirst=Mathf.Min(100,thirst+40);SaveNeeds();SaveProgress();Show("Su içtin. Susuzluk: "+thirst+"/100.");
+    }
+    void EatSnack(){
+        if(snackCount<=0){Show("Çantanda atıştırmalık yok. Bakkaldan veya marketten al.");return;}
+        snackCount--;hunger=Mathf.Min(100,hunger+35);SaveNeeds();SaveProgress();Show("Atıştırmalık yedin. Açlık: "+hunger+"/100.");
+    }
+    void DrinkFromFountain(){
+        thirst=Mathf.Min(100,thirst+20);SaveNeeds();RefreshHud();OpenPanel("ÇEŞMEDEN SU İÇTİN","Susuzluğun azaldı. Susuzluk: "+thirst+"/100.");
+    }
+    void SaveNeeds(){PlayerPrefs.SetInt("keko_hunger",hunger);PlayerPrefs.SetInt("keko_thirst",thirst);PlayerPrefs.Save();}
     void BorrowMoney(){
         if(debt>0){OpenPanel("BORCUN VAR","Yeni borç almadan önce mevcut "+debt+" TL borcunu ödemelisin.");return;}
         money+=300;debt=330;SaveProgress();OpenNotebook();Show("300 TL aldın. Geri ödenecek tutar 330 TL.");
@@ -529,7 +543,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(walletText)walletText.text="₺ "+money;
         if(fameText)fameText.text="Şöhret: "+fame;
         if(inventoryLabel)inventoryLabel.text=InventorySummary();
-        if(energyText)energyText.text="ENERJİ: "+energy+(energy<=15?" • YORGUN":"");
+        if(energyText)energyText.text="ENERJİ: "+energy+"  AÇLIK: "+hunger+"  SUSUZLUK: "+thirst;
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
         if(speedText)speedText.text=worldBootstrap!=null&&worldBootstrap.IsRiding?"HIZ: "+Mathf.RoundToInt(worldBootstrap.CurrentSpeedKmh)+" KM/SA":"";
         UpdateHudLocation();
@@ -547,6 +561,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
         if(worldBootstrap!=null&&worldBootstrap.IsRiding){worldBootstrap.DismountMotorbike(player);Show("Motordan indin. Yeniden binmek için motosiklete yaklaş.");return;}
         if(worldBootstrap!=null&&worldBootstrap.IsNearPublicBench(player.position)){OpenBenchSleepMenu();return;}
+        if(Vector3.Distance(new Vector3(player.position.x,0,player.position.z),new Vector3(0,0,13))<4f){DrinkFromFountain();return;}
         if(activeJob<0&&worldBootstrap!=null&&worldBootstrap.IsNearMotorbike(player.position)){
             if(worldBootstrap.MountMotorbike(player)){Show("MOTOSİKLETE BİNDİN! Joystick ile sür, ETKİLEŞİM ile in.");return;}
         }
@@ -1059,6 +1074,11 @@ public class DivaGameplaySystems : MonoBehaviour
         }
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
         TryPlayerNpcCollision();
+        survivalDrainTimer+=Time.deltaTime;
+        if(survivalDrainTimer>=45f){
+            int ticks=Mathf.FloorToInt(survivalDrainTimer/45f);survivalDrainTimer-=ticks*45f;
+            hunger=Mathf.Max(0,hunger-ticks);thirst=Mathf.Max(0,thirst-ticks*2);SaveNeeds();
+        }
         if(worldBootstrap!=null&&worldBootstrap.IsMoving&&energy>0){
             energyDrainTimer+=Time.deltaTime;
             if(energyDrainTimer>=30f){
@@ -1068,7 +1088,7 @@ public class DivaGameplaySystems : MonoBehaviour
                 if(energy==0)Show("Çok yoruldun. Eve gidip dinlenirsen enerjin yenilenir.");
             }
         }else energyDrainTimer=0f;
-        if(worldBootstrap!=null)worldBootstrap.SetMovementMultiplier(energy<=15?.72f:1f);
+        if(worldBootstrap!=null)worldBootstrap.SetMovementMultiplier(energy<=15||hunger<=10||thirst<=10?.68f:1f);
         if(Time.unscaledTime>=nextHudRefresh){RefreshHud();nextHudRefresh=Time.unscaledTime+.2f;}
         if(messageText && Time.time>messageUntil && panel!=null && !panel.activeSelf)messageText.text="";
     }
