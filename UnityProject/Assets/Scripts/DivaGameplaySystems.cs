@@ -19,7 +19,7 @@ public class DivaGameplaySystems : MonoBehaviour
     int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, debt = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
     int activeJobKind=0,activeJobReward=150,jobProgress=0,jobRequired=1; GameObject[] jobCleanupItems=new GameObject[4];
     readonly string[] bikeNames={"Scooter","Enduro","Naked","Chopper","Sport"};
-    readonly int[] bikePrices={300,650,950,1350,1750};
+    readonly int[] bikePrices={10000,20000,32000,45000,60000};
     readonly string[] paintNames={"Kırmızı","Mavi","Sarı","Yeşil","Siyah","Beyaz"};
     bool[] ownedBikes=new bool[5]; int selectedBikeType=-1,previewBikeType; int bikePaintIndex,bikeUpgradeLevel;
     bool insideShop, insideHome, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
