@@ -7,7 +7,7 @@ public class DivaWorldBootstrap : MonoBehaviour
 {
     Transform player; CharacterController controller; Camera cam; TouchStick stick;
     string startupError; float ySpeed; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
-    Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold;
+    Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot(){ if(FindObjectOfType<DivaWorldBootstrap>()==null) new GameObject("Diva Runtime").AddComponent<DivaWorldBootstrap>(); }
@@ -21,7 +21,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             wall3=M(new Color(.49f,.57f,.47f)); roof=M(new Color(.29f,.22f,.19f)); wood=M(new Color(.24f,.12f,.07f));
             green=M(new Color(.12f,.29f,.13f)); bark=M(new Color(.25f,.15f,.09f)); pink=M(new Color(.83f,.13f,.4f));
             metal=M(new Color(.13f,.15f,.17f),.55f); gold=M(new Color(.84f,.64f,.29f));
-            roachShell=M(new Color(.36f,.12f,.055f),.78f); roachUnder=M(new Color(.18f,.07f,.035f),.35f); roachLeg=M(new Color(.12f,.055f,.03f),.35f); roachGold=M(new Color(1f,.62f,.08f),.65f); shopPoster=MakeShopPoster();
+            roachShell=M(new Color(.36f,.12f,.055f),.78f); roachUnder=M(new Color(.18f,.07f,.035f),.35f); roachLeg=M(new Color(.12f,.055f,.03f),.35f); roachGold=M(new Color(1f,.62f,.08f),.65f); roachWhite=M(new Color(.97f,.97f,.93f)); radioScreen=M(new Color(.15f,.58f,.38f)); shopPoster=MakeShopPoster();
             BuildCity(); BuildPlayer(); BuildCamera(); BuildUI();
         }catch(Exception e){startupError=e.GetType().Name+": "+e.Message;Debug.LogError(startupError+"\n"+e.StackTrace);}
     }
@@ -173,22 +173,18 @@ public class DivaWorldBootstrap : MonoBehaviour
         RoachPart(root.transform,"Left wing cover",PrimitiveType.Sphere,new Vector3(-.19f,.78f,-.22f),new Vector3(.39f,.17f,.92f),roachShell);
         RoachPart(root.transform,"Right wing cover",PrimitiveType.Sphere,new Vector3(.19f,.78f,-.22f),new Vector3(.39f,.17f,.92f),roachShell);
         // White sleeveless undershirt remains clearly visible over the insect thorax.
-        RoachPart(root.transform,"Viral white tank top",PrimitiveType.Capsule,new Vector3(0,.87f,.43f),new Vector3(.48f,.35f,.22f),new Material(Shader.Find("Standard")));
-        // Replace the capsule's default material with a shared plain white material.
-        Material shirt= new Material(Shader.Find("Standard"));shirt.color=new Color(.94f,.93f,.87f);
-        var shirtRenderer=root.Find("Viral white tank top").GetComponent<Renderer>();if(shirtRenderer)shirtRenderer.sharedMaterial=shirt;
-        RoachPart(root.transform,"Tank top left strap",PrimitiveType.Cube,new Vector3(-.17f,1.08f,.49f),new Vector3(.09f,.2f,.1f),shirt);
-        RoachPart(root.transform,"Tank top right strap",PrimitiveType.Cube,new Vector3(.17f,1.08f,.49f),new Vector3(.09f,.2f,.1f),shirt);
+        RoachPart(root.transform,"Viral white tank top",PrimitiveType.Capsule,new Vector3(0,.87f,.43f),new Vector3(.48f,.35f,.22f),roachWhite);
+        RoachPart(root.transform,"Tank top left strap",PrimitiveType.Cube,new Vector3(-.17f,1.08f,.49f),new Vector3(.09f,.2f,.1f),roachWhite);
+        RoachPart(root.transform,"Tank top right strap",PrimitiveType.Cube,new Vector3(.17f,1.08f,.49f),new Vector3(.09f,.2f,.1f),roachWhite);
         for(int side=-1;side<=1;side+=2){
-            RoachPart(root.transform,"Big white eye",PrimitiveType.Sphere,new Vector3(side*.205f,1.0f,.88f),new Vector3(.2f,.22f,.13f),new Material(Shader.Find("Standard")));
-            var eye=root.Find("Big white eye").GetComponent<Renderer>();if(eye)eye.sharedMaterial=MaterialForWhite();
+            RoachPart(root.transform,"Big white eye",PrimitiveType.Sphere,new Vector3(side*.205f,1.0f,.88f),new Vector3(.2f,.22f,.13f),roachWhite);
             RoachPart(root.transform,"Black eye pupil",PrimitiveType.Sphere,new Vector3(side*.225f,.995f,.995f),new Vector3(.085f,.11f,.055f),metal);
-            RoachPart(root.transform,"Eye sparkle",PrimitiveType.Sphere,new Vector3(side*.245f,1.045f,1.04f),new Vector3(.032f,.04f,.025f),MaterialForWhite());
+            RoachPart(root.transform,"Eye sparkle",PrimitiveType.Sphere,new Vector3(side*.245f,1.045f,1.04f),new Vector3(.032f,.04f,.025f),roachWhite);
             RoachPart(root.transform,"Mandible",PrimitiveType.Sphere,new Vector3(side*.075f,.73f,1.0f),new Vector3(.09f,.11f,.12f),roachLeg);
         }
         // The viral radio look, with a speaker, display, talk button and short aerial.
         RoachPart(root.transform,"Handheld black radio",PrimitiveType.Cube,new Vector3(.49f,.78f,.72f),new Vector3(.2f,.34f,.15f),metal);
-        RoachPart(root.transform,"Radio screen",PrimitiveType.Cube,new Vector3(.49f,.87f,.803f),new Vector3(.105f,.075f,.012f),MaterialForRadioScreen());
+        RoachPart(root.transform,"Radio screen",PrimitiveType.Cube,new Vector3(.49f,.87f,.803f),new Vector3(.105f,.075f,.012f),radioScreen);
         RoachPart(root.transform,"Radio talk button",PrimitiveType.Sphere,new Vector3(.49f,.68f,.81f),new Vector3(.065f,.065f,.035f),pink);
         RoachRod(root.transform,"Radio aerial",new Vector3(.53f,.95f,.72f),new Vector3(.57f,1.18f,.72f),.012f,metal);
         // A pink bandana makes this cockroach the Diva, not a human avatar.
@@ -223,12 +219,6 @@ public class DivaWorldBootstrap : MonoBehaviour
             RoachPart(pivot.transform,"Leg foot "+legIndex,PrimitiveType.Sphere,foot,new Vector3(.08f,.07f,.12f),roachLeg);
             roachLegs[legIndex++]=pivot.transform;
         }
-    }
-    Material MaterialForWhite(){
-        Material m=new Material(Shader.Find("Standard"));m.color=new Color(.97f,.97f,.93f);return m;
-    }
-    Material MaterialForRadioScreen(){
-        Material m=new Material(Shader.Find("Standard"));m.color=new Color(.15f,.55f,.38f);return m;
     }
     void BuildCamera(){
         GameObject go=new GameObject("Main Camera");go.tag="MainCamera";cam=go.AddComponent<Camera>();
