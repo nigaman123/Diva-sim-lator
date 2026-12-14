@@ -849,7 +849,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(!firstConversation){shopAffinity[index]=Mathf.Clamp(shopAffinity[index]+1,0,100);SaveProgress();}
         string[] dialogue={
             "“Hoş geldin! Rafları yeni dizdim, mahallede herkes birbirine destek olmalı.”",
-            "“Saç değil, anten uçlarını düzeltmek de emek ister! Bugün dükkân sakin.”",
+            "“Saç kesimi de emek ister! Bugün dükkân sakin.”",
             "“Bir çay içip soluklan. Mahallede güzel işler yapmak isteyenleri severim.”",
             "“Akşam sohbeti güzel olur. Komşuları tanımak önemli.”",
             "“Yeni ürünler geldi. Dükkâna uğramana sevindim.”",
