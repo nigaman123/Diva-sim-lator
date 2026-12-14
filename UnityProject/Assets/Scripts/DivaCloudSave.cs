@@ -6,7 +6,7 @@ using UnityEngine.Networking;
 // Local-first save with optional Cloudflare Worker synchronization.
 public class DivaCloudSave : MonoBehaviour
 {
-    [Serializable] public class SaveData { public bool found = true; public int money = 120; public int inventory = 0; public int fame = 0; public int storyChapter = 0; public int defeatedRivals = 0; public int waterCount = 0; public int snackCount = 0; public int bagCount = 0; public int[] shopAffinity = new int[10]; public int revision = 0; }
+    [Serializable] public class SaveData { public bool found = true; public int money = 120; public int inventory = 0; public int fame = 0; public int storyChapter = 0; public int defeatedRivals = 0; public int waterCount = 0; public int snackCount = 0; public int bagCount = 0; public int[] shopAffinity = new int[10]; public int debt = 0; public int revision = 0; }
     const string WorkerUrl = ""; // Set to the deployed HTTPS Worker URL ending in /save.
     const string IdKey = "diva_save_id";
     const string DataKey = "diva_save_data";
@@ -40,7 +40,7 @@ public class DivaCloudSave : MonoBehaviour
     {
         string json = PlayerPrefs.GetString(DataKey, "");
         if (string.IsNullOrEmpty(json)) return new SaveData { found = false };
-        try { var data = JsonUtility.FromJson<SaveData>(json) ?? new SaveData(); data.found = true; data.shopAffinity=NormalizeAffinity(data.shopAffinity); return data; }
+        try { var data = JsonUtility.FromJson<SaveData>(json) ?? new SaveData(); data.found = true; data.shopAffinity=NormalizeAffinity(data.shopAffinity); data.debt=Mathf.Clamp(data.debt,0,1000000); return data; }
         catch { return new SaveData(); }
     }
 
@@ -53,19 +53,19 @@ public class DivaCloudSave : MonoBehaviour
     public static void Save(int money, int inventory, int fame, int storyChapter, int defeatedRivals)
     {
         SaveData existing=LoadLocal();
-        Save(money,inventory,fame,storyChapter,defeatedRivals,existing.waterCount,existing.snackCount,existing.bagCount,existing.shopAffinity);
+        Save(money,inventory,fame,storyChapter,defeatedRivals,existing.waterCount,existing.snackCount,existing.bagCount,existing.shopAffinity,existing.debt);
     }
 
     public static void Save(int money, int inventory, int fame, int storyChapter, int defeatedRivals, int waterCount, int snackCount, int bagCount)
     {
         SaveData existing=LoadLocal();
-        Save(money,inventory,fame,storyChapter,defeatedRivals,waterCount,snackCount,bagCount,existing.shopAffinity);
+        Save(money,inventory,fame,storyChapter,defeatedRivals,waterCount,snackCount,bagCount,existing.shopAffinity,existing.debt);
     }
 
-    public static void Save(int money, int inventory, int fame, int storyChapter, int defeatedRivals, int waterCount, int snackCount, int bagCount, int[] shopAffinity)
+    public static void Save(int money, int inventory, int fame, int storyChapter, int defeatedRivals, int waterCount, int snackCount, int bagCount, int[] shopAffinity, int debt=0)
     {
         if (instance == null) Boot();
-        var data = new SaveData { found = true, money = Mathf.Max(0, money), inventory = Mathf.Max(0, inventory), fame = Mathf.Max(0, fame), storyChapter = Mathf.Clamp(storyChapter,0,6), defeatedRivals = Mathf.Clamp(defeatedRivals, 0, 3), waterCount=Mathf.Max(0,waterCount), snackCount=Mathf.Max(0,snackCount), bagCount=Mathf.Max(0,bagCount), shopAffinity=NormalizeAffinity(shopAffinity), revision = ++instance.revision };
+        var data = new SaveData { found = true, money = Mathf.Max(0, money), inventory = Mathf.Max(0, inventory), fame = Mathf.Max(0, fame), storyChapter = Mathf.Clamp(storyChapter,0,6), defeatedRivals = Mathf.Clamp(defeatedRivals, 0, 3), waterCount=Mathf.Max(0,waterCount), snackCount=Mathf.Max(0,snackCount), bagCount=Mathf.Max(0,bagCount), shopAffinity=NormalizeAffinity(shopAffinity), debt=Mathf.Clamp(debt,0,1000000), revision = ++instance.revision };
         PlayerPrefs.SetString(DataKey, JsonUtility.ToJson(data));
         PlayerPrefs.Save();
         if (!string.IsNullOrWhiteSpace(WorkerUrl)) instance.StartCoroutine(instance.Upload(data));
@@ -111,7 +111,7 @@ public class DivaCloudSave : MonoBehaviour
                 try
                 {
                     var cloud = JsonUtility.FromJson<SaveData>(req.downloadHandler.text);
-                    if(cloud!=null)cloud.shopAffinity=NormalizeAffinity(cloud.shopAffinity);
+                    if(cloud!=null){cloud.shopAffinity=NormalizeAffinity(cloud.shopAffinity);cloud.debt=Mathf.Clamp(cloud.debt,0,1000000);}
                     if (cloud != null && cloud.found && cloud.revision >= local.revision)
                     {
                         revision=cloud.revision;
