@@ -131,7 +131,7 @@ def main():
     results.append(require("day/night lighting is driven by the saved game clock", all(x in world for x in ("void UpdateDayNight()", "worldTimeMinutes/1440f", "PlayerPrefs.GetFloat(\"diva_world_time\",480f)", "AdvanceWorldTimeHours"))))
     results.append(require("camera uses obstruction checks and a vehicle framing mode", "Physics.SphereCastAll" in world and "ResolveCameraPosition" in world and "SetRideMode" in world))
     results.append(require("landscape orientation and mobile joystick exist", "Screen.orientation=ScreenOrientation.LandscapeLeft" in world and "TouchStick" in world))
-    results.append(require("no malformed literal newline tokens remain in character construction", not re.search(r";\\n\\s+(?:Part|HumanPart)\\(", world) and not re.search(r";\\n\\s+(?:Part|HumanPart)\\(", game)))
+    results.append(require("no malformed literal newline tokens remain in character construction", not re.search(r";\\n\s+(?:Part|HumanPart)\\(", world) and not re.search(r";\\n\s+(?:Part|HumanPart)\\(", game)))
 
     results.append(require("Diva house and furnished bedroom exist", all(x in world for x in ("void BuildHome()", "BuildHome();", "HomeDoorPosition", "HomeBedPosition", "FAKİR EV", "Bedroom mattress"))))
     results.append(require("sleep enters/exits home and advances the clock", all(x in game for x in ("void EnterHome()", "void ExitHome()", "void OpenSleepMenu()", "IEnumerator SleepRoutine", "AdvanceWorldTimeHours(hours)"))))
