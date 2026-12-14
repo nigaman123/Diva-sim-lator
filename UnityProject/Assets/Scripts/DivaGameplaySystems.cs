@@ -7,7 +7,7 @@ using UnityEngine.EventSystems;
 // Lightweight mobile gameplay layer: shops, NPC dialogue, repeatable jobs and wallet.
 public class DivaGameplaySystems : MonoBehaviour
 {
-    class Person { public Transform root; public string name; public int index; public Vector3 home; public float phase; public Transform[] legs; public Quaternion[] legRest; public Transform leftAntenna,rightAntenna; public Vector3[] patrolPoints; public int patrolIndex; public float moveSpeed; public bool rival; public int rivalLevel; public bool defeated; public float lastAskedAt=-1000f; }
+    class Person { public Transform root; public string name; public int index; public Vector3 home; public float phase; public Transform[] legs; public Quaternion[] legRest; public Transform leftAntenna,rightAntenna; public Vector3[] patrolPoints; public int patrolIndex; public float moveSpeed; public bool rival; public int rivalLevel; public bool defeated; public float lastAskedAt=-1000f; public DivaRiggedCharacter rigged; public bool knockedDown; public float knockedUntil; public Quaternion uprightRotation; }
     Person[] people;
     System.Collections.Generic.Dictionary<Color,Material> materialCache=new System.Collections.Generic.Dictionary<Color,Material>();
     Transform player;
@@ -19,7 +19,7 @@ public class DivaGameplaySystems : MonoBehaviour
     int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, debt = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
     int activeJobKind=0,activeJobReward=150,jobProgress=0,jobRequired=1; GameObject[] jobCleanupItems=new GameObject[4];
     bool insideShop, insideHome, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
-    int energy=100; float energyDrainTimer; float nextHudRefresh; Vector3 homeReturnPosition;
+    int energy=100; float energyDrainTimer; float nextHudRefresh; Vector3 homeReturnPosition; float nextNpcBumpCheck;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
     int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; long[] lastShopTalkTicks=new long[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
     readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Kitapçı"};
@@ -166,13 +166,14 @@ public class DivaGameplaySystems : MonoBehaviour
                 for(int jewel=-1;jewel<=1;jewel++)Part(root,"Rival crown jewel",PrimitiveType.Sphere,new Vector3(jewel*.13f,1.36f,.62f),new Vector3(.075f,.14f,.075f),new Color(1f,.22f,.5f));
                 Part(root,"Rival chest jewel",PrimitiveType.Sphere,new Vector3(0,.96f,.53f),new Vector3(.1f,.1f,.07f),new Color(1f,.22f,.5f));
             }
+            DivaRiggedCharacter rigged=DivaRiggedCharacter.Attach(root,shell,shirts[i],isRival?new Color(1f,.68f,.08f):new Color(.9f,.3f,.62f));
             Quaternion[] legRest=new Quaternion[legs.Length];for(int leg=0;leg<legs.Length;leg++)legRest[leg]=legs[leg].localRotation;
             Vector3[] patrol={
                 spots[i]+new Vector3(1.35f,0,0),spots[i]+new Vector3(1.35f,0,1.35f),
                 spots[i]+new Vector3(-1.35f,0,1.35f),spots[i]+new Vector3(-1.35f,0,0),spots[i]
             };
             int rivalLevel=isRival?i-(NeighbourCount-1):0;
-            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,legs=legs,legRest=legRest,leftAntenna=leftAnt,rightAntenna=rightAnt,patrolPoints=patrol,patrolIndex=0,moveSpeed=.8f+(i%3)*.12f,rival=isRival,rivalLevel=rivalLevel,defeated=isRival&&rivalLevel<=defeatedRivals};
+            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,legs=legs,legRest=legRest,leftAntenna=leftAnt,rightAntenna=rightAnt,patrolPoints=patrol,patrolIndex=0,moveSpeed=.8f+(i%3)*.12f,rival=isRival,rivalLevel=rivalLevel,defeated=isRival&&rivalLevel<=defeatedRivals,rigged=rigged,uprightRotation=root.rotation};
         }
     }
     void BuildHud()
@@ -783,6 +784,7 @@ public class DivaGameplaySystems : MonoBehaviour
         }else{
             Part(root,"Shopkeeper reading glasses",PrimitiveType.Cube,new Vector3(0,1.01f,.82f),new Vector3(.45f,.07f,.08f),gold);
         }
+        DivaRiggedCharacter.Attach(root,shell,shirt,ShopAccent(index));
     }
     void TalkToShopkeeper(){
         int index=Mathf.Clamp(currentShopIndex,0,9);
@@ -921,6 +923,20 @@ public class DivaGameplaySystems : MonoBehaviour
         if(people!=null) {
             for(int i=0;i<people.Length;i++) {
                 var p=people[i];if(p==null||p.root==null)continue;
+                if(p.knockedDown){
+                    if(p.rigged!=null){
+                        if(p.rigged.IsKnockedDown)continue;
+                        p.knockedDown=false;
+                    }else if(Time.time<p.knockedUntil){
+                        p.root.rotation=Quaternion.Slerp(p.root.rotation,p.uprightRotation*Quaternion.Euler(78f,0f,0f),Time.deltaTime*10f);
+                        continue;
+                    }else if(Time.time<p.knockedUntil+.35f){
+                        p.root.rotation=Quaternion.Slerp(p.root.rotation,p.uprightRotation,Time.deltaTime*8f);
+                        continue;
+                    }else{
+                        p.root.rotation=p.uprightRotation;p.knockedDown=false;
+                    }
+                }
                 float wave=Time.time*1.25f+p.phase;
                 bool walking=false;
                 if(!p.rival && p.patrolPoints!=null && p.patrolPoints.Length>0){
@@ -942,6 +958,7 @@ public class DivaGameplaySystems : MonoBehaviour
                 }
                 if(p.leftAntenna)p.leftAntenna.localRotation=Quaternion.Euler(-32+Mathf.Sin(wave)*4f,0,-20+Mathf.Sin(wave*.8f)*4f);
                 if(p.rightAntenna)p.rightAntenna.localRotation=Quaternion.Euler(-32+Mathf.Sin(wave+1f)*4f,0,20+Mathf.Sin(wave*.8f+1f)*4f);
+                if(p.rigged!=null)p.rigged.SetLocomotion(walking,false,false);
             }
         }
         if(!initialized)TryInitialize();
@@ -953,6 +970,7 @@ public class DivaGameplaySystems : MonoBehaviour
             if(Vector3.Distance(flatPlayer,flatTarget)<2.15f){ClearDestination(false);Show("HEDEFE VARDIN! Hedef işareti otomatik kaldırıldı.");}
         }
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        TryPlayerNpcCollision();
         if(worldBootstrap!=null&&worldBootstrap.IsMoving&&energy>0){
             energyDrainTimer+=Time.deltaTime;
             if(energyDrainTimer>=30f){
@@ -965,6 +983,24 @@ public class DivaGameplaySystems : MonoBehaviour
         if(worldBootstrap!=null)worldBootstrap.SetMovementMultiplier(energy<=15?.72f:1f);
         if(Time.unscaledTime>=nextHudRefresh){RefreshHud();nextHudRefresh=Time.unscaledTime+.2f;}
         if(messageText && Time.time>messageUntil && panel!=null && !panel.activeSelf)messageText.text="";
+    }
+
+    void TryPlayerNpcCollision(){
+        if(player==null||people==null||worldBootstrap==null||worldBootstrap.IsRiding||!worldBootstrap.IsMoving||
+           worldBootstrap.CurrentMoveSpeed<3.7f||Time.time<nextNpcBumpCheck)return;
+        for(int i=0;i<people.Length;i++){
+            Person p=people[i];if(p==null||p.root==null||p.knockedDown)continue;
+            Vector3 offset=p.root.position-player.position;offset.y=0f;
+            float distance=offset.magnitude;
+            if(distance>1.12f||distance<0.001f)continue;
+            if(Vector3.Dot(player.forward,offset/distance)<.28f)continue;
+            p.knockedDown=true;p.knockedUntil=Time.time+2.15f;p.uprightRotation=p.root.rotation;
+            if(p.rigged!=null)p.rigged.KnockDown(1.05f);
+            else p.root.rotation=p.uprightRotation*Quaternion.Euler(78f,0f,0f);
+            nextNpcBumpCheck=Time.time+2.7f;
+            Show("Koşarken "+p.name+" ile çarpıştın! Kısa düşme animasyonu.");
+            break;
+        }
     }
 
 }
