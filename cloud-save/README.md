@@ -3,10 +3,10 @@
 The Unity project now contains a local-first save adapter and a Cloudflare Worker API.
 
 ## Current behavior
-- Money and inventory are saved immediately to Android/Unity PlayerPrefs.
+- Money, inventory, fame, story chapter and defeated-rival progress are saved immediately to Android/Unity PlayerPrefs.
 - The game continues to work offline using the local save.
 - Cloud synchronization is **not active yet**. The Unity constant `WorkerUrl` in `UnityProject/Assets/Scripts/DivaCloudSave.cs` is intentionally blank until the Worker is deployed and its real HTTPS URL is configured.
-- The Worker stores one save record per randomly generated player UUID in Cloudflare KV.
+- The Worker stores money, inventory, fame, story chapter and defeated-rival progress in one record per randomly generated player UUID in Cloudflare KV.
 
 ## Deploy the Worker
 1. Create a Cloudflare KV namespace for Diva saves.
