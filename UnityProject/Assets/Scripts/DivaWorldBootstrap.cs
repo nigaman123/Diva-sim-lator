@@ -415,6 +415,15 @@ public class DivaWorldBootstrap : MonoBehaviour
         HumanPart(torso,"Nose",PrimitiveType.Sphere,new Vector3(0,.64f,.17f),new Vector3(.045f,.07f,.055f),skin);
         HumanPart(torso,"Cheek black spot",PrimitiveType.Sphere,new Vector3(-.11f,.61f,.16f),new Vector3(.04f,.028f,.018f),eye);
         HumanPart(torso,"Second cheek spot",PrimitiveType.Sphere,new Vector3(-.065f,.585f,.17f),new Vector3(.018f,.018f,.012f),eye);
+        // Distinctive shaved-head neighbourhood-keko face: asymmetric brows, stubble and scattered dark cheek marks.
+        HumanPart(torso,"Thick left keko eyebrow",PrimitiveType.Cube,new Vector3(-.078f,.755f,.151f),new Vector3(.105f,.026f,.035f),hair);
+        HumanPart(torso,"Thick right keko eyebrow",PrimitiveType.Cube,new Vector3(.078f,.748f,.151f),new Vector3(.11f,.032f,.035f),hair);
+        HumanPart(torso,"Crooked keko mouth",PrimitiveType.Cube,new Vector3(.018f,.565f,.177f),new Vector3(.095f,.018f,.022f),eye);
+        HumanPart(torso,"Right cheek black mark 1",PrimitiveType.Sphere,new Vector3(.105f,.615f,.15f),new Vector3(.026f,.023f,.016f),eye);
+        HumanPart(torso,"Right cheek black mark 2",PrimitiveType.Sphere,new Vector3(.145f,.585f,.137f),new Vector3(.018f,.018f,.014f),eye);
+        HumanPart(torso,"Left cheek black mark 3",PrimitiveType.Sphere,new Vector3(-.145f,.575f,.145f),new Vector3(.018f,.02f,.014f),eye);
+        HumanPart(torso,"Chin stubble 1",PrimitiveType.Sphere,new Vector3(-.045f,.535f,.145f),new Vector3(.014f,.014f,.01f),eye);
+        HumanPart(torso,"Chin stubble 2",PrimitiveType.Sphere,new Vector3(.055f,.535f,.145f),new Vector3(.014f,.014f,.01f),eye);
         HumanPart(torso,"Jacket collar",PrimitiveType.Cube,new Vector3(0,.43f,.12f),new Vector3(.24f,.09f,.035f),metal);
         Transform hips=HumanPivot(root.transform,"Human hips pivot",new Vector3(0,.79f,0));
         playerPantsRenderers[playerPantsCount++]=HumanPart(hips,"Dark trousers",PrimitiveType.Capsule,new Vector3(0,-.13f,0),new Vector3(.31f,.31f,.22f),trousers).GetComponent<Renderer>();
