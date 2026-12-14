@@ -92,6 +92,9 @@ public class DivaGameplaySystems : MonoBehaviour
             Part(root,"Viral sleeveless shirt",PrimitiveType.Capsule,new Vector3(0,.86f,.43f),new Vector3(.47f,.34f,.22f),shirts[i]);
             Part(root,"Shirt shoulder strap L",PrimitiveType.Cube,new Vector3(-.17f,1.08f,.48f),new Vector3(.09f,.2f,.1f),shirts[i]);
             Part(root,"Shirt shoulder strap R",PrimitiveType.Cube,new Vector3(.17f,1.08f,.48f),new Vector3(.09f,.2f,.1f),shirts[i]);
+            Part(root,"Shirt back panel",PrimitiveType.Capsule,new Vector3(0,.86f,-.2f),new Vector3(.47f,.34f,.2f),shirts[i]);
+            Part(root,"Shirt back strap L",PrimitiveType.Cube,new Vector3(-.17f,1.08f,-.25f),new Vector3(.09f,.2f,.1f),shirts[i]);
+            Part(root,"Shirt back strap R",PrimitiveType.Cube,new Vector3(.17f,1.08f,-.25f),new Vector3(.09f,.2f,.1f),shirts[i]);
             for(int side=-1;side<=1;side+=2){
                 Part(root,"Big white eye",PrimitiveType.Sphere,new Vector3(side*.19f,1.0f,.79f),new Vector3(.19f,.21f,.13f),Color.white);
                 Part(root,"Eye pupil",PrimitiveType.Sphere,new Vector3(side*.21f,1.0f,.9f),new Vector3(.08f,.11f,.06f),new Color(.025f,.02f,.025f));
@@ -102,18 +105,18 @@ public class DivaGameplaySystems : MonoBehaviour
             var rightAnt=Part(root,"Long antenna right",PrimitiveType.Capsule,new Vector3(.12f,1.2f,.84f),new Vector3(.03f,.58f,.03f),legColor).transform;
             rightAnt.localRotation=Quaternion.Euler(-36,0,22);
             // Every roach carries the signature little black radio; shell and shirt styles vary by neighbour.
-            Part(root,"Handheld radio",PrimitiveType.Cube,new Vector3(.43f,.77f,.68f),new Vector3(.16f,.29f,.12f),new Color(.07f,.075f,.085f));
-            Part(root,"Radio display",PrimitiveType.Cube,new Vector3(.43f,.86f,.75f),new Vector3(.085f,.06f,.012f),new Color(.15f,.58f,.38f));
-            Part(root,"Radio push button",PrimitiveType.Sphere,new Vector3(.43f,.66f,.75f),new Vector3(.05f,.05f,.03f),new Color(.85f,.12f,.18f));
-            Part(root,"Radio aerial",PrimitiveType.Cylinder,new Vector3(.49f,.98f,.66f),new Vector3(.012f,.13f,.012f),legColor);
+            Part(root,"Handheld radio",PrimitiveType.Cube,new Vector3(.51f,.78f,.42f),new Vector3(.16f,.29f,.12f),new Color(.07f,.075f,.085f));
+            Part(root,"Radio display",PrimitiveType.Cube,new Vector3(.51f,.86f,.49f),new Vector3(.085f,.06f,.012f),new Color(.15f,.58f,.38f));
+            Part(root,"Radio push button",PrimitiveType.Sphere,new Vector3(.51f,.67f,.50f),new Vector3(.05f,.05f,.03f),new Color(.85f,.12f,.18f));
+            Part(root,"Radio aerial",PrimitiveType.Cylinder,new Vector3(.55f,.98f,.42f),new Vector3(.012f,.13f,.012f),legColor);
             Transform[] legs=new Transform[6];int legIndex=0;
             for(int side=-1;side<=1;side+=2)for(int pair=0;pair<3;pair++){
                 var pivot=new GameObject("Roach limb pivot "+legIndex).transform;pivot.SetParent(root,false);
                 Vector3 elbow,foot;
                 if(pair==0){
                     pivot.localPosition=new Vector3(side*.27f,.78f,.28f);
-                    elbow=new Vector3(side*.28f,-.02f,.28f);
-                    foot=new Vector3(side*.4f,.06f,.55f);
+                    if(side>0){elbow=new Vector3(.16f,-.02f,.08f);foot=new Vector3(.24f,0,.14f);}
+                    else{elbow=new Vector3(-.28f,-.02f,.28f);foot=new Vector3(-.4f,.06f,.55f);}
                 }else{
                     pivot.localPosition=new Vector3(side*.25f,.65f,.2f-(pair-1)*.42f);
                     elbow=new Vector3(side*.3f,-.12f,(pair-1)*.08f);
