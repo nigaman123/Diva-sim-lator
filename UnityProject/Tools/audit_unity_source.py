@@ -138,7 +138,11 @@ def main():
     results.append(require("rideable motorbike mounts, dismounts and reports speed", all(x in world for x in ("BuildMotorbike(", "public bool MountMotorbike(", "public void DismountMotorbike(", "CurrentSpeedKmh=0f;", "CurrentSpeedKmh=vehicleThrottle&&!vehicleBrake?baseSpeed*3.6f:0f;", "motorbikeInteractAfter")) and all(x in game for x in ("MountMotorbike(player)", "DismountMotorbike(player)", "CurrentSpeedKmh", "HIZ: "))))
     results.append(require("motorbike has separate hold-to-use gas and brake pedals", all(x in world for x in ('CreatePedal(co.transform,"GAZ"', 'CreatePedal(co.transform,"FREN"', "IPointerDownHandler,IPointerUpHandler,IPointerExitHandler", "SetVehiclePedalsVisible(true)", "SetVehiclePedalsVisible(false)", "vehicleThrottle&&!vehicleBrake", "if(vehicleBrake)baseSpeed=0f"))))
     results.append(require("NPC and shopkeeper character details/idle motion exist", all(x in game for x in ("Rear abdomen segment", "Shopkeeper work cap", "Shopkeeper reading glasses", "shopkeeperVisual.transform.rotation")) and "Human head" in world))
-    results.append(require("third-person human avatar has articulated limbs and animation states", all(x in world for x in ("void BuildPlayer()", "Dark jacket torso", "Human head", "Sneaker", "DivaHumanoidAnimator", "SetMotion(walking&&!IsRiding"))) and all(x in humanoid for x in ("Configure(", "Quaternion.Euler(stride", "running ? 39f : 27f", "riding ? -24f : 0f"))))
+    results.append(require(
+        "third-person human avatar has articulated limbs and animation states",
+        all(x in world for x in ("void BuildPlayer()", "Dark jacket torso", "Human head", "Sneaker", "DivaHumanoidAnimator", "SetMotion(walking&&!IsRiding")))
+        and all(x in humanoid for x in ("Configure(", "Quaternion.Euler(stride", "running ? 39f : 27f", "riding ? -24f : 0f"))
+    ))
     results.append(require("plaza paving and trees have denser visual detail", all(x in world for x in ("z+=2", "x+=2", "Mature tree trunk", "Rounded leaf cluster", "Tree upper foliage"))))
     results.append(require("race standings use the actual displayed contestant names", "contestantName=people!=null&&i<people.Length?people[i].name" in game and "string[] rivals={" not in game))
     results.append(require("the home is marked on the map", 'new Vector2(.5f,.94f)' in game))
