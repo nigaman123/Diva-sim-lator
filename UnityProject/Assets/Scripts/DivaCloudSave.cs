@@ -7,7 +7,7 @@ using UnityEngine.Networking;
 public class DivaCloudSave : MonoBehaviour
 {
     [Serializable] public class SaveData { public bool found = true; public int money = 120; public int inventory = 0; public int fame = 0; public int storyChapter = 0; public int defeatedRivals = 0; public int waterCount = 0; public int snackCount = 0; public int bagCount = 0; public int[] shopAffinity = new int[10]; public int debt = 0; public int revision = 0; }
-    const string WorkerUrl = ""; // Set to the deployed HTTPS Worker URL ending in /save.
+    const string WorkerUrl = "https://diva-simulator-save.yavuz-1-3k.workers.dev/save"; // Set to the deployed HTTPS Worker URL ending in /save.
     const string IdKey = "diva_save_id";
     const string DataKey = "diva_save_data";
     static DivaCloudSave instance;
