@@ -207,7 +207,7 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(panel.transform,"MODİFİYE",new Vector2(.24f,.34f),Vector2.zero,new Vector2(360,58),OpenMotorbikeMods);
         Button(panel.transform,"AYARLAR",new Vector2(.24f,.20f),Vector2.zero,new Vector2(360,58),OpenSettings);
         string garage=selectedBikeType>=0?"Garajındaki motor: "+bikeNames[selectedBikeType]:"Henüz motorun yok. İlk motorunu galeriden al.";
-        Label(panel.transform,garage+"\nCüzdan: "+money+" TL\n\nMahallede 10 ayrı dükkân, farklı işler, yaşayan sakinler ve MOTOR YARIŞI seni bekliyor. Yoldan geçen mahalleliye yaklaşarak para isteyebilirsin.",new Vector2(.73f,.48f),Vector2.zero,new Vector2(430,220),20,TextAnchor.MiddleCenter);
+        Label(panel.transform,garage+"\nCüzdan: "+money+" TL\n\nMahallede 10 ayrı dükkân, farklı işler, yaşayan sakinler ve mahalle etkinlikleri seni bekliyor. Yoldan geçen mahalleliye yaklaşarak para isteyebilirsin.",new Vector2(.73f,.48f),Vector2.zero,new Vector2(430,220),20,TextAnchor.MiddleCenter);
         panel.SetActive(true);SetControlsLocked(true);
         CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetMenuOverview(true);
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
@@ -326,7 +326,7 @@ public class DivaGameplaySystems : MonoBehaviour
         OpenPanel("DEFTERİM",text);
         Button(panel.transform,"300 TL BORÇ AL",new Vector2(.5f,0),new Vector2(-150,98),new Vector2(250,54),BorrowMoney);
         Button(panel.transform,"BORCU ÖDE",new Vector2(.5f,0),new Vector2(150,98),new Vector2(220,54),RepayDebt);
-        Button(panel.transform,"MOTOR YARIŞI",new Vector2(.5f,0),new Vector2(305,28),new Vector2(240,50),OpenDivaRace);
+        Button(panel.transform,"TARZ YARIŞMASI",new Vector2(.5f,0),new Vector2(305,28),new Vector2(240,50),OpenDivaRace);
     }
     void BorrowMoney(){
         if(debt>0){OpenPanel("BORCUN VAR","Yeni borç almadan önce mevcut "+debt+" TL borcunu ödemelisin.");return;}
@@ -353,7 +353,7 @@ public class DivaGameplaySystems : MonoBehaviour
     void BuildRaceStage(){
         if(raceStageRoot!=null)Destroy(raceStageRoot);
         raceReturnPosition=player.position;
-        raceStageRoot=new GameObject("Diva contest stage");
+        raceStageRoot=new GameObject("Keko style contest stage");
         Vector3 center=player.position+Vector3.forward*2.6f;
         GameObject platform=GameObject.CreatePrimitive(PrimitiveType.Cube);
         platform.name="Pink contest runway";platform.transform.SetParent(raceStageRoot.transform,false);
@@ -630,7 +630,7 @@ public class DivaGameplaySystems : MonoBehaviour
         int line=rng.Next(lines[Mathf.Min(p.index,lines.Length-1)].Length);
         string body=lines[Mathf.Min(p.index,lines.Length-1)][line];
         if(activeJob>=0)body+="\n\nÖnce açık görevi tamamla.";
-        else if(storyChapter<3)body+="\n\nMahallenin en tanınan divası olmak istiyorsan günlük teslimat görevlerini tamamla. Ödül her seferinde 140–160 TL aralığındadır.";
+        else if(storyChapter<3)body+="\n\nMahallede tanınmak istiyorsan günlük teslimat görevlerini tamamla. Ödül her seferinde 140–160 TL aralığındadır.";
         else body+="\n\nMahallede küçük işler bitmez. İstersen tekrar görev alıp 140–160 TL kazanabilirsin.";
         OpenPanel(p.name,body);
         if(activeJob<0)Button(panel.transform,"GÖREVİ KABUL ET",new Vector2(.5f,0),new Vector2(0,98),new Vector2(300,56),()=>GiveJob(p));
