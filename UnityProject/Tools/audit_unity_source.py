@@ -140,7 +140,7 @@ def main():
     results.append(require("NPC and shopkeeper character details/idle motion exist", all(x in game for x in ("Rear abdomen segment", "Shopkeeper work cap", "Shopkeeper reading glasses", "shopkeeperVisual.transform.rotation")) and "Human head" in world))
     results.append(require(
         "third-person human avatar has articulated limbs and animation states",
-        all(x in world for x in ("void BuildPlayer()", "Dark jacket torso", "Human head", "Sneaker", "DivaHumanoidAnimator", "SetMotion(walking&&!IsRiding")))
+        all(x in world for x in ("void BuildPlayer()", "Dark jacket torso", "Human head", "Sneaker", "DivaHumanoidAnimator", "SetMotion(walking&&!IsRiding"))
         and all(x in humanoid for x in ("Configure(", "Quaternion.Euler(stride", "running ? 39f : 27f", "riding ? -24f : 0f"))
     ))
     results.append(require("plaza paving and trees have denser visual detail", all(x in world for x in ("z+=2", "x+=2", "Mature tree trunk", "Rounded leaf cluster", "Tree upper foliage"))))
