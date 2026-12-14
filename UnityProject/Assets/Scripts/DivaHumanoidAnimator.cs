@@ -8,7 +8,7 @@ public sealed class DivaHumanoidAnimator : MonoBehaviour
 {
     Transform torso, hips, leftArm, rightArm, leftLeg, rightLeg;
     Quaternion torsoRest, hipsRest, leftArmRest, rightArmRest, leftLegRest, rightLegRest;
-    bool moving, running, riding;
+    bool moving, running, riding, tucked, wheelie;
     float gait;
 
     public void Configure(Transform torsoPivot, Transform hipsPivot, Transform armL, Transform armR, Transform legL, Transform legR)
@@ -28,6 +28,7 @@ public sealed class DivaHumanoidAnimator : MonoBehaviour
         running = isRunning;
         riding = isRiding;
     }
+    public void SetVehicleTrick(bool isTucked,bool isWheelie){tucked=isTucked;wheelie=isWheelie;}
 
     void Update()
     {
@@ -47,13 +48,13 @@ public sealed class DivaHumanoidAnimator : MonoBehaviour
             rightArm.localRotation = Quaternion.Slerp(rightArm.localRotation, rightArmRest * Quaternion.Euler(stride * .72f + rideArm, 0f, riding ? 9f : 0f), Time.deltaTime * 12f);
         if (torso != null)
         {
-            float lean = riding ? 12f : (moving ? (running ? 7f : 3f) : 0f);
+            float lean = riding ? (tucked ? 48f : wheelie ? -15f : 12f) : (moving ? (running ? 7f : 3f) : 0f);
             torso.localRotation = Quaternion.Slerp(torso.localRotation, torsoRest * Quaternion.Euler(lean + idle * (moving ? 1.2f : 1.8f), 0f, moving ? Mathf.Sin(gait) * 2.2f : idle * 1.2f), Time.deltaTime * 7f);
             Vector3 p = torso.localPosition;
             p.y = 1.05f + (moving ? Mathf.Abs(Mathf.Sin(gait * 2f)) * (running ? .045f : .025f) : Mathf.Sin(Time.time * 2.1f) * .012f);
             torso.localPosition = p;
         }
         if (hips != null)
-            hips.localRotation = Quaternion.Slerp(hips.localRotation, hipsRest * Quaternion.Euler(riding ? -7f : 0f, 0f, moving ? Mathf.Sin(gait) * 1.4f : 0f), Time.deltaTime * 7f);
+            hips.localRotation = Quaternion.Slerp(hips.localRotation, hipsRest * Quaternion.Euler(riding ? (tucked ? -22f : wheelie ? 8f : -7f) : 0f, 0f, moving ? Mathf.Sin(gait) * 1.4f : 0f), Time.deltaTime * 7f);
     }
 }
