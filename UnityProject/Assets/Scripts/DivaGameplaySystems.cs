@@ -869,7 +869,6 @@ public class DivaGameplaySystems : MonoBehaviour
         }
         if(!initialized)TryInitialize();
         if(player==null)return;
-        UpdateHudLocation();
         if(jobMarker!=null&&jobTarget>=0&&people!=null&&jobTarget<people.Length&&people[jobTarget]!=null)jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.2f;
         if(destinationActive){
             if(destinationMarker!=null)destinationMarker.transform.position=new Vector3(destinationTarget.x,.04f,destinationTarget.z);
