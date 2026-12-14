@@ -336,7 +336,9 @@ public class DivaGameplaySystems : MonoBehaviour
         if(player==null)return;
         if(insideShop){ExitShop();return;}
         if(activeJob>=0 && jobTarget>=0 && Vector3.Distance(player.position,people[jobTarget].root.position)<3.8f){
-            int completedAct=activeJobChapter;money+=150;fame+=12+completedAct*4;activeJob=-1;jobTarget=-1;
+            int completedAct=activeJobChapter;money+=150;fame+=12+completedAct*4;
+            if(activeJobShopIndex>=0&&activeJobShopIndex<shopAffinity.Length)shopAffinity[activeJobShopIndex]=Mathf.Clamp(shopAffinity[activeJobShopIndex]+15,0,100);
+            activeJobShopIndex=-1;activeJob=-1;jobTarget=-1;
             if(jobMarker!=null){Destroy(jobMarker);jobMarker=null;}
             if(storyChapter<3)storyChapter++;
             SaveProgress();
@@ -351,7 +353,7 @@ public class DivaGameplaySystems : MonoBehaviour
             float shopZ=-26+index*13;
             Vector3 door=new Vector3(sx[side]+(side==0?4.68f:-4.68f),0,shopZ-2.55f);
             if(Vector3.Distance(player.position,door)<3.6f){
-                shop=side*5+index;currentShopSide=side==0?-1:1;currentShopZ=shopZ;
+                shop=side*5+index;currentShopIndex=shop;currentShopSide=side==0?-1:1;currentShopZ=shopZ;
                 shopExitPosition=new Vector3(door.x-currentShopSide*1.5f,.12f,door.z);
             }
         }
@@ -372,7 +374,7 @@ public class DivaGameplaySystems : MonoBehaviour
     void GiveJob(Person giver)
     {
         if(activeJob>=0)return;
-        activeJob=1;activeJobChapter=storyChapter;
+        activeJob=1;activeJobChapter=storyChapter;activeJobShopIndex=-1;
         int offset=1+rng.Next(0,4);jobTarget=(giver.index+offset)%5;
         string[] jobNames={"İlk Işıltı","Mahallede Tanınma","Büyük Şenlik Hazırlığı"};
         string task=storyChapter==0?"ışıltılı toka paketini":storyChapter==1?"şenlik davetiyelerini":storyChapter==2?"sahne süslerini":"mahalle siparişini";
@@ -446,6 +448,7 @@ public class DivaGameplaySystems : MonoBehaviour
         var shader=Shader.Find("Unlit/Texture");
         if(shader!=null){var mat=new Material(shader);mat.mainTexture=MakeOutdoorIllustration();backdrop.GetComponent<Renderer>().sharedMaterial=mat;}
         player.position=center+new Vector3(0,.12f,0);
+        BuildShopkeeper(center+new Vector3(0,.12f,2.1f),currentShopIndex);
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
         if(worldBootstrap!=null)worldBootstrap.SetMovementEnabled(false);
         CameraFollow cameraFollow=FindObjectOfType<CameraFollow>();if(cameraFollow!=null)cameraFollow.SetIndoor(true);
@@ -471,25 +474,86 @@ public class DivaGameplaySystems : MonoBehaviour
         }
         t.Apply(false,true);return t;
     }
-    void ExitShop()
-    {
+    void BuildShopkeeper(Vector3 position,int index){
+        if(shopkeeperVisual!=null)Destroy(shopkeeperVisual);
+        shopkeeperVisual=new GameObject("Shopkeeper "+shopOwners[Mathf.Clamp(index,0,9)]);
+        shopkeeperVisual.transform.position=position;shopkeeperVisual.transform.rotation=Quaternion.Euler(0,180,0);
+        Transform root=shopkeeperVisual.transform;
+        Color shell=Color.Lerp(new Color(.32f,.12f,.055f),new Color(.82f,.28f,.13f),(index%5)*.16f);
+        Color shirt=new Color(.2f+.12f*(index%4),.35f+.1f*(index%3),.58f);
+        Part(root,"Shopkeeper abdomen",PrimitiveType.Sphere,new Vector3(0,.62f,-.18f),new Vector3(.58f,.4f,.82f),shell);
+        Part(root,"Shopkeeper chest",PrimitiveType.Capsule,new Vector3(0,.82f,.24f),new Vector3(.43f,.3f,.2f),shirt);
+        Part(root,"Shopkeeper head",PrimitiveType.Sphere,new Vector3(0,.92f,.58f),new Vector3(.43f,.38f,.4f),shell);
+        for(int side=-1;side<=1;side+=2){
+            Part(root,"Shopkeeper eye",PrimitiveType.Sphere,new Vector3(side*.16f,1.01f,.79f),new Vector3(.16f,.18f,.09f),Color.white);
+            Part(root,"Shopkeeper pupil",PrimitiveType.Sphere,new Vector3(side*.17f,1.0f,.87f),new Vector3(.065f,.09f,.04f),Color.black);
+            Part(root,"Shopkeeper antenna",PrimitiveType.Capsule,new Vector3(side*.1f,1.24f,.68f),new Vector3(.025f,.35f,.025f),new Color(.12f,.055f,.03f));
+        }
+        for(int side=-1;side<=1;side+=2)for(int leg=0;leg<3;leg++){
+            Vector3 hip=new Vector3(side*.2f,.62f,.18f-leg*.3f);
+            Vector3 foot=hip+new Vector3(side*.4f,-.48f,leg==0?.18f:leg==2?-.18f:0);
+            Rod(root,"Shopkeeper leg",hip,foot,.04f,new Color(.12f,.055f,.03f));
+        }
+        Part(root,"Shopkeeper apron badge",PrimitiveType.Sphere,new Vector3(0,.85f,.43f),new Vector3(.12f,.12f,.07f),new Color(1f,.72f,.13f));
+    }
+    void TalkToShopkeeper(){
+        int index=Mathf.Clamp(currentShopIndex,0,9);
+        if(lastShopTalkAt[index]>0f&&Time.time-lastShopTalkAt[index]<18f){
+            OpenPanel(shopOwners[index],"“Az önce konuştuk ya! Biraz dükkânla ilgileneyim, sonra yine sohbet ederiz.”\n\nYakınlık: "+shopAffinity[index]+"/100");
+            return;
+        }
+        lastShopTalkAt[index]=Time.time;shopAffinity[index]=Mathf.Clamp(shopAffinity[index]+2,0,100);SaveProgress();
+        string[] dialogue={
+            "“Hoş geldin! Rafları yeni dizdim, mahallede herkes birbirine destek olmalı.”",
+            "“Saç değil, anten uçlarını düzeltmek de emek ister! Bugün dükkân sakin.”",
+            "“Bir çay içip soluklan. Mahallede güzel işler yapmak isteyenleri severim.”",
+            "“Akşam sohbeti güzel olur. Komşuları tanımak önemli.”",
+            "“Yeni ürünler geldi. Dükkâna uğramana sevindim.”",
+            "“Sahneye çıkmadan önce tarzını bulmalısın. Yardım gerekirse buradayım.”",
+            "“Zarafet küçük ayrıntılarda saklı. Seninle tanışmak güzel.”",
+            "“Aksesuar seçmek sabır ister. Güzel seçimler yapıyorsun.”",
+            "“Fırından taze kokular geliyor. Yardım edersen sana da iş çıkar.”",
+            "“Mahallede herkesin bir hikâyesi var. Biraz kitap karıştırmaya ne dersin?”"
+        };
+        OpenPanel(shopOwners[index]+" — "+shopNames[index],dialogue[index]+"\n\nYakınlık: "+shopAffinity[index]+"/100. Sohbet ettikçe ve işlerini tamamladıkça yakınlığımız artar.");
+    }
+    void AskShopForWork(){
+        if(activeJob>=0){OpenPanel("AÇIK GÖREVİN VAR","Önce mevcut teslimatını tamamla. Hedefin üzerindeki sarı işareti takip et.");return;}
+        int target=rng.Next(0,5);activeJob=2;activeJobChapter=storyChapter;activeJobShopIndex=Mathf.Clamp(currentShopIndex,0,9);jobTarget=target;
+        string[] tasks={"küçük bir siparişi","paketli ürünleri","mahalle duyurusunu","dükkân malzemelerini","müşteri paketini"};
+        if(jobMarker!=null)Destroy(jobMarker);
+        jobMarker=GameObject.CreatePrimitive(PrimitiveType.Sphere);jobMarker.name="Shop job destination";jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.2f;jobMarker.transform.localScale=Vector3.one*.48f;jobMarker.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.78f,.12f));Destroy(jobMarker.GetComponent<Collider>());
+        OpenPanel("YENİ ESNAF İŞİ",shopOwners[activeJobShopIndex]+" senden "+tasks[rng.Next(0,tasks.Length)]+" "+people[jobTarget].name+" adlı mahalleliye götürmeni istedi.\n\nÖdül: 150 TL + şöhret. Görevi tamamlayınca esnaf yakınlığın da artar. Hedefin üzerindeki sarı işareti takip et.");
+    }
+    void OpenShop(){
+        foreach(Transform c in panel.transform)Destroy(c.gameObject);
+        int index=Mathf.Clamp(currentShopIndex,0,9);
+        Label(panel.transform,shopNames[index].ToUpper(),new Vector2(.5f,1),new Vector2(0,-48),new Vector2(700,60),31,TextAnchor.MiddleCenter);
+        Label(panel.transform,shopOwners[index]+" — Dükkân sahibi\nYakınlık: "+shopAffinity[index]+"/100",new Vector2(.5f,.78f),Vector2.zero,new Vector2(640,64),21,TextAnchor.MiddleCenter);
+        Button(panel.transform,"SOHBET ET",new Vector2(.5f,.58f),Vector2.zero,new Vector2(280,58),TalkToShopkeeper);
+        Button(panel.transform,"İŞ VAR MI?",new Vector2(.5f,.42f),Vector2.zero,new Vector2(280,58),AskShopForWork);
+        if(index==4)Button(panel.transform,"ÜRÜNLERE BAK",new Vector2(.5f,.26f),Vector2.zero,new Vector2(280,54),OpenShopProducts);
+        else Label(panel.transform,"Bu dükkânın sahibinden sohbet veya teslimat işi iste.",new Vector2(.5f,.25f),Vector2.zero,new Vector2(590,40),17,TextAnchor.MiddleCenter);
+        Button(panel.transform,"ÇIK",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,52),ExitShop);
+        panel.SetActive(true);SetControlsLocked(true);
+    }
+    void OpenShopProducts(){
+        foreach(Transform c in panel.transform)Destroy(c.gameObject);
+        Label(panel.transform,"MARKET ÜRÜNLERİ",new Vector2(.5f,1),new Vector2(0,-45),new Vector2(600,58),30,TextAnchor.MiddleCenter);
+        Label(panel.transform,InventorySummary(),new Vector2(.5f,.79f),Vector2.zero,new Vector2(700,42),18,TextAnchor.MiddleCenter);
+        Button(panel.transform,"SU AL - 15 TL",new Vector2(.5f,.62f),Vector2.zero,new Vector2(250,54),()=>Buy(15,"Su"));
+        Button(panel.transform,"ATIŞTIRMALIK AL - 25 TL",new Vector2(.5f,.46f),Vector2.zero,new Vector2(300,54),()=>Buy(25,"Atıştırmalık"));
+        Button(panel.transform,"ÇANTA AL - 60 TL",new Vector2(.5f,.30f),Vector2.zero,new Vector2(250,54),()=>Buy(60,"Çanta"));
+        Button(panel.transform,"ESNAFA DÖN",new Vector2(.5f,0),new Vector2(0,28),new Vector2(220,52),OpenShop);
+        panel.SetActive(true);SetControlsLocked(true);
+    }
+    void ExitShop(){
         insideShop=false;
         if(interiorRoom!=null){Destroy(interiorRoom);interiorRoom=null;}
+        if(shopkeeperVisual!=null){Destroy(shopkeeperVisual);shopkeeperVisual=null;}
         player.position=shopExitPosition;
         CameraFollow cameraFollow=FindObjectOfType<CameraFollow>();if(cameraFollow!=null)cameraFollow.SetIndoor(false);
         OpenPanel("DÜKKÂNDAN ÇIKTIN","Mahalleye geri döndün.");
-    }
-    void OpenShop()
-    {
-        foreach(Transform c in panel.transform)Destroy(c.gameObject);
-        Label(panel.transform,"MAHALLE MARKETİ",new Vector2(.5f,1),new Vector2(0,-42),new Vector2(600,60),30,TextAnchor.MiddleCenter);
-        Label(panel.transform,"Su: 15 TL     Atıştırmalık: 25 TL     Çanta: 60 TL",new Vector2(.5f,.78f),new Vector2(0,0),new Vector2(600,55),22,TextAnchor.MiddleCenter);
-        inventoryLabel=Label(panel.transform,InventorySummary(),new Vector2(.5f,.68f),new Vector2(0,0),new Vector2(660,42),17,TextAnchor.MiddleCenter);
-        Button(panel.transform,"SU AL - 15 TL",new Vector2(.5f,.58f),new Vector2(0,0),new Vector2(260,55),()=>Buy(15,"Su"));
-        Button(panel.transform,"ATIŞTIRMALIK AL - 25 TL",new Vector2(.5f,.42f),new Vector2(0,0),new Vector2(300,55),()=>Buy(25,"Atıştırmalık"));
-        Button(panel.transform,"ÇANTA AL - 60 TL",new Vector2(.5f,.26f),new Vector2(0,0),new Vector2(260,55),()=>Buy(60,"Çanta"));
-        Button(panel.transform,"ÇIK",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,52),ExitShop);
-        panel.SetActive(true);SetControlsLocked(true);
     }
     string InventorySummary()
     {
@@ -537,8 +601,23 @@ public class DivaGameplaySystems : MonoBehaviour
         if(!initialized)TryInitialize();
         if(player==null)return;
         if(jobMarker!=null&&jobTarget>=0&&people!=null&&jobTarget<people.Length&&people[jobTarget]!=null)jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.2f;
+        if(destinationActive){
+            if(destinationMarker!=null)destinationMarker.transform.position=new Vector3(destinationTarget.x,.04f,destinationTarget.z);
+            Vector3 flatPlayer=new Vector3(player.position.x,0,player.position.z);Vector3 flatTarget=new Vector3(destinationTarget.x,0,destinationTarget.z);
+            if(Vector3.Distance(flatPlayer,flatTarget)<2.15f){ClearDestination(false);Show("HEDEFE VARDIN! Hedef işareti otomatik kaldırıldı.");}
+        }
         RefreshHud();
         if(messageText && Time.time>messageUntil && panel!=null && !panel.activeSelf)messageText.text="";
     }
 
+}
+
+public class DivaMapTap:MonoBehaviour,IPointerClickHandler{
+    public Action<Vector2> onPicked;
+    public void OnPointerClick(PointerEventData eventData){
+        RectTransform rect=GetComponent<RectTransform>();Vector2 local;
+        if(rect==null||!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,eventData.position,eventData.pressEventCamera,out local))return;
+        Rect r=rect.rect;float u=Mathf.InverseLerp(r.xMin,r.xMax,local.x);float v=Mathf.InverseLerp(r.yMin,r.yMax,local.y);
+        onPicked?.Invoke(new Vector2(Mathf.Clamp01(u),Mathf.Clamp01(v)));
+    }
 }
