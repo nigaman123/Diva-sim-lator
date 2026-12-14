@@ -170,8 +170,9 @@ public class DivaWorldBootstrap : MonoBehaviour
         Material[] facades={wall1,wall2,wall3};
         int buildingNumber=1;
         for(int side=-1;side<=1;side+=2){
-            for(int i=0;i<5;i++){
-                float x=-42f+i*21f;
+            float[] blockPositions={-42f,-21f,21f,42f,53f};
+            for(int i=0;i<blockPositions.Length;i++){
+                float x=blockPositions[i];
                 BuildResidentialBlock(new Vector3(x,0,side*54f),side,facades[(i+(side==1?1:0))%facades.Length],buildingNumber++);
             }
         }
