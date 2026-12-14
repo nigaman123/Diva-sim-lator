@@ -724,6 +724,46 @@ public class DivaGameplaySystems : MonoBehaviour
         var g=new GameObject("Text",typeof(Text));g.transform.SetParent(parent,false);var t=g.GetComponent<Text>();t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");t.text=value;t.fontSize=font;t.alignment=align;t.color=Color.white;t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Truncate;t.resizeTextForBestFit=true;t.resizeTextMinSize=Mathf.Max(14,font-8);t.resizeTextMaxSize=font;
         var r=t.rectTransform;r.anchorMin=r.anchorMax=anchor;r.pivot=anchor;r.anchoredPosition=pos;r.sizeDelta=size;return t;
     }
+    static readonly System.Collections.Generic.Dictionary<string,Sprite> kekoButtonIcons=new System.Collections.Generic.Dictionary<string,Sprite>();
+    static Sprite GetKekoButtonIcon(string type){
+        Sprite cached;if(kekoButtonIcons.TryGetValue(type,out cached)&&cached!=null)return cached;
+        const int n=48;Texture2D tex=new Texture2D(n,n,TextureFormat.RGBA32,false,true);tex.name="KEKO UI "+type;
+        tex.wrapMode=TextureWrapMode.Clamp;tex.filterMode=FilterMode.Bilinear;
+        Color32 white=new Color32(255,255,255,255);
+        if(type=="play"){
+            for(int x=13;x<=36;x++){int half=(x-13)/2;for(int y=24-half;y<=24+half;y++)IconPixel(tex,x,y,white);}
+        }else if(type=="settings"){
+            IconCircle(tex,24,24,17,white,3);IconCircle(tex,24,24,6,white,3);
+            for(int i=0;i<8;i++){float a=i*Mathf.PI/4f;IconLine(tex,24+Mathf.Cos(a)*15,24+Mathf.Sin(a)*15,24+Mathf.Cos(a)*21,24+Mathf.Sin(a)*21,white,3);}
+        }else if(type=="map"){
+            IconLine(tex,5,12,18,7,white,3);IconLine(tex,18,7,31,12,white,3);IconLine(tex,31,12,43,7,white,3);
+            IconLine(tex,5,12,5,39,white,3);IconLine(tex,18,7,18,34,white,3);IconLine(tex,31,12,31,39,white,3);IconLine(tex,43,7,43,34,white,3);
+            IconLine(tex,5,39,18,34,white,3);IconLine(tex,18,34,31,39,white,3);IconLine(tex,31,39,43,34,white,3);
+        }else if(type=="motor"){
+            IconCircle(tex,11,14,7,white,3);IconCircle(tex,37,14,7,white,3);
+            IconLine(tex,11,14,21,28,white,3);IconLine(tex,21,28,31,14,white,3);IconLine(tex,31,14,37,14,white,3);
+            IconLine(tex,21,28,26,14,white,3);IconLine(tex,26,14,36,14,white,3);IconLine(tex,22,29,31,29,white,3);
+            IconLine(tex,26,14,22,9,white,3);IconLine(tex,22,9,30,9,white,3);
+        }else{
+            IconLine(tex,24,5,24,43,white,3);IconLine(tex,5,24,43,24,white,3);
+            IconLine(tex,10,10,38,38,white,2);IconLine(tex,38,10,10,38,white,2);
+        }
+        tex.Apply(false,true);Sprite sprite=Sprite.Create(tex,new Rect(0,0,n,n),new Vector2(.5f,.5f),100f);
+        kekoButtonIcons[type]=sprite;return sprite;
+    }
+    static void IconPixel(Texture2D tex,int x,int y,Color32 color){
+        if(x>=0&&y>=0&&x<tex.width&&y<tex.height)tex.SetPixel(x,y,color);
+    }
+    static void IconLine(Texture2D tex,float x0,float y0,float x1,float y1,Color32 color,int thickness){
+        int ax=Mathf.RoundToInt(x0),ay=Mathf.RoundToInt(y0),bx=Mathf.RoundToInt(x1),by=Mathf.RoundToInt(y1);
+        int dx=Mathf.Abs(bx-ax),sx=ax<bx?1:-1,dy=-Mathf.Abs(by-ay),sy=ay<by?1:-1,err=dx+dy;
+        while(true){for(int ox=-thickness/2;ox<=thickness/2;ox++)for(int oy=-thickness/2;oy<=thickness/2;oy++)IconPixel(tex,ax+ox,ay+oy,color);
+            if(ax==bx&&ay==by)break;int e2=2*err;if(e2>=dy){err+=dy;ax+=sx;}if(e2<=dx){err+=dx;ay+=sy;}}
+    }
+    static void IconCircle(Texture2D tex,int cx,int cy,int radius,Color32 color,int thickness){
+        int steps=radius*8;for(int i=0;i<steps;i++){float a=i*Mathf.PI*2f/steps;int x=Mathf.RoundToInt(cx+Mathf.Cos(a)*radius),y=Mathf.RoundToInt(cy+Mathf.Sin(a)*radius);
+            for(int ox=-thickness/2;ox<=thickness/2;ox++)for(int oy=-thickness/2;oy<=thickness/2;oy++)IconPixel(tex,x+ox,y+oy,color);}
+    }
     void Button(Transform parent,string caption,Vector2 anchor,Vector2 pos,Vector2 size,UnityEngine.Events.UnityAction action)
     {
         var g=new GameObject(caption,typeof(Image),typeof(Button));g.transform.SetParent(parent,false);
@@ -737,7 +777,12 @@ public class DivaGameplaySystems : MonoBehaviour
         buttonImage.color=fill;
         Outline buttonOutline=g.AddComponent<Outline>();buttonOutline.effectColor=edge;buttonOutline.effectDistance=new Vector2(2f,-2f);
         var r=g.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=anchor;r.pivot=anchor;r.anchoredPosition=pos;r.sizeDelta=size;
-        var b=g.GetComponent<Button>();b.onClick.AddListener(action);string display=caption.ToUpperInvariant().Contains("HARİTA")?"⌖  "+caption:caption.ToUpperInvariant().Contains("BAŞLAT")?"▶  "+caption:caption.ToUpperInvariant().Contains("AYAR")?"⚙  "+caption:caption;Label(g.transform,display,new Vector2(.5f,.5f),Vector2.zero,size,23,TextAnchor.MiddleCenter);
+        var b=g.GetComponent<Button>();b.onClick.AddListener(action);
+        string iconType=key.Contains("BAŞLAT")?"play":key.Contains("AYAR")?"settings":key.Contains("HARİTA")?"map":key.Contains("MOTOR")?"motor":"general";
+        GameObject iconObject=new GameObject("Original menu icon "+iconType,typeof(Image));iconObject.transform.SetParent(g.transform,false);
+        RectTransform iconRect=iconObject.GetComponent<RectTransform>();iconRect.anchorMin=iconRect.anchorMax=new Vector2(0f,.5f);iconRect.pivot=new Vector2(.5f,.5f);iconRect.anchoredPosition=new Vector2(34f,0f);iconRect.sizeDelta=new Vector2(30f,30f);
+        Image iconImage=iconObject.GetComponent<Image>();iconImage.sprite=GetKekoButtonIcon(iconType);iconImage.preserveAspect=true;iconImage.raycastTarget=false;
+        Label(g.transform,caption,new Vector2(.5f,.5f),new Vector2(18f,0f),new Vector2(size.x-48f,size.y),23,TextAnchor.MiddleCenter);
     }
     void Show(string s){message=s;messageUntil=Time.time+4f;if(messageText)messageText.text=s;}
     void SetControlsLocked(bool locked)
