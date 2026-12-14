@@ -7,7 +7,7 @@ using UnityEngine.EventSystems;
 // Lightweight mobile gameplay layer: shops, NPC dialogue, repeatable jobs and wallet.
 public class DivaGameplaySystems : MonoBehaviour
 {
-    class Person { public Transform root; public string name; public int index; public Vector3 home; public float phase; public Transform[] legs; public Quaternion[] legRest; public Transform leftAntenna,rightAntenna; public Vector3[] patrolPoints; public int patrolIndex; public float moveSpeed; public bool rival; public int rivalLevel; public bool defeated; public float lastAskedAt=-1000f; public DivaRiggedCharacter rigged; public bool knockedDown; public float knockedUntil; public Quaternion uprightRotation; }
+    class Person { public Transform root; public string name; public int index; public Vector3 home; public float phase; public Transform[] legs; public Quaternion[] legRest; public Transform leftAntenna,rightAntenna; public Vector3[] patrolPoints; public int patrolIndex; public float moveSpeed; public bool rival; public int rivalLevel; public bool defeated; public long lastAskedUtcTicks; public DivaRiggedCharacter rigged; public bool knockedDown; public float knockedUntil; public Quaternion uprightRotation; }
     Person[] people;
     System.Collections.Generic.Dictionary<Color,Material> materialCache=new System.Collections.Generic.Dictionary<Color,Material>();
     Transform player;
@@ -187,7 +187,8 @@ public class DivaGameplaySystems : MonoBehaviour
                 spots[i]+new Vector3(-1.35f,0,1.35f),spots[i]+new Vector3(-1.35f,0,0),spots[i]
             };
             int rivalLevel=isRival?i-(NeighbourCount-1):0;
-            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,legs=legs,legRest=legRest,leftAntenna=leftAnt,rightAntenna=rightAnt,patrolPoints=patrol,patrolIndex=0,moveSpeed=.8f+(i%3)*.12f,rival=isRival,rivalLevel=rivalLevel,defeated=isRival&&rivalLevel<=defeatedRivals,rigged=rigged,uprightRotation=root.rotation};
+            long lastAskedTicks=0L;long.TryParse(PlayerPrefs.GetString("diva_npc_ask_ticks_"+i,"0"),out lastAskedTicks);
+            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,legs=legs,legRest=legRest,leftAntenna=leftAnt,rightAntenna=rightAnt,patrolPoints=patrol,patrolIndex=0,moveSpeed=.8f+(i%3)*.12f,rival=isRival,rivalLevel=rivalLevel,defeated=isRival&&rivalLevel<=defeatedRivals,rigged=rigged,uprightRotation=root.rotation,lastAskedUtcTicks=lastAskedTicks};
         }
     }
     void BuildHud()
@@ -206,7 +207,7 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(go.transform,"HİKÂYE",new Vector2(0,1),new Vector2(28,-28),new Vector2(170,58),OpenStory);
         Button(go.transform,"MENÜ",new Vector2(1,1),new Vector2(-145,-132),new Vector2(180,54),OpenMenu);
         speedText=Label(go.transform,"",new Vector2(1,0),new Vector2(-205,295),new Vector2(260,38),20,TextAnchor.MiddleRight);
-        Button(go.transform,"BEN DİVAYIM, PARA VER!",new Vector2(1,0),new Vector2(-205,225),new Vector2(330,62),AskForMoney);
+        Button(go.transform,"YOLDAN GEÇENE PARA SOR",new Vector2(1,0),new Vector2(-205,225),new Vector2(330,62),AskForMoney);
         Button(go.transform,"ETKİLEŞİM",new Vector2(1,0),new Vector2(-130,135),new Vector2(210,76),Interact);
         Button(go.transform,"HARİTA",new Vector2(1,0),new Vector2(-130,48),new Vector2(210,58),OpenMap);
         panel=new GameObject("Dialog panel");panel.transform.SetParent(go.transform,false);var img=panel.AddComponent<Image>();img.color=new Color(.055f,.06f,.09f,.65f);
@@ -702,16 +703,29 @@ public class DivaGameplaySystems : MonoBehaviour
     void AskForMoney()
     {
         if(insideShop||insideHome){Show("Önce bulunduğun binadan çık.");return;}
-        float best=8f;Person nearest=null;
-        if(people!=null)foreach(var p in people){if(p==null||p.root==null||p.rival)continue;float d=Vector3.Distance(player.position,p.root.position);if(d<best){best=d;nearest=p;}}
-        if(nearest==null){Show("Para isteyebilmek için bir mahalleli hamam böceğine yaklaş.");return;}
-        if(Time.time-nearest.lastAskedAt<22f){OpenPanel(nearest.name,"Az önce benden para istedin! Biraz bekle, sonra tekrar sor.");return;}
-        nearest.lastAskedAt=Time.time;
+        float best=5.2f;Person nearest=null;
+        if(people!=null)foreach(var p in people){
+            if(p==null||p.root==null||p.rival||p.knockedDown)continue;
+            float d=Vector3.Distance(player.position,p.root.position);
+            if(d<best){best=d;nearest=p;}
+        }
+        if(nearest==null){Show("Yoldan geçen bir mahalleliye yaklaş; sonra tekrar para iste.");return;}
+        long now=DateTime.UtcNow.Ticks;
+        long cooldown=TimeSpan.FromMinutes(1).Ticks;
+        if(nearest.lastAskedUtcTicks>0&&now-nearest.lastAskedUtcTicks<cooldown){
+            double left=TimeSpan.FromTicks(cooldown-(now-nearest.lastAskedUtcTicks)).TotalSeconds;
+            OpenPanel(nearest.name,"“Az önce para istedin. Biraz bekleyelim.”\nTekrar sormak için yaklaşık "+Math.Ceiling(left)+" saniye bekle.");
+            return;
+        }
+        nearest.lastAskedUtcTicks=now;
+        PlayerPrefs.SetString("diva_npc_ask_ticks_"+nearest.index,now.ToString());
+        PlayerPrefs.Save();
         if(rng.NextDouble()<.55){
-            int tip=(new int[]{25,50,75})[rng.Next(0,3)];money+=tip;SaveProgress();
-            OpenPanel(nearest.name,"“Bugün çok divasın, al bakalım!” dedi ve sana "+tip+" TL verdi. Bazen mahalle böyle cömerttir!");
+            int tip=(new int[]{25,50,75})[rng.Next(0,3)];
+            money+=tip;SaveProgress();
+            OpenPanel(nearest.name,"“Bugün şanslısın, al bakalım!” dedi ve sana "+tip+" TL verdi.\n\nMahallede herkesin verecek parası olmayabilir.");
         }else{
-            OpenPanel(nearest.name,"“Kusura bakma, bugün bende de para yok.” dedi. Bir başkasına sorabilirsin; herkes vermek zorunda değil.");
+            OpenPanel(nearest.name,"“Kusura bakma, bugün bende de para yok.” dedi. Başka bir mahalleliye sorabilirsin.");
         }
     }
     void OpenStory()
