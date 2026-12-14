@@ -18,7 +18,7 @@ public class DivaGameplaySystems : MonoBehaviour
     int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
     bool insideShop, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
-    int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; float[] lastShopTalkAt=new float[10]; bool footstepsEnabled=true;
+    int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; float[] lastShopTalkAt=new float[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0;
     readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Kitapçı"};
     readonly string[] shopOwners={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Diva Pırıltı","Kontes Kestane","Kraliçe Kızıl","Misket","Papatya"};
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -229,23 +229,38 @@ public class DivaGameplaySystems : MonoBehaviour
     void StartDivaRace(){
         const int entryFee=250;
         if(money<entryFee){OpenPanel("ÖNCE PARA BİRİKTİR","Yarışmaya katılmak için 250 TL gerekiyor. Her dükkândan iş isteyebilir, tamamladığında 150 TL kazanabilirsin.");return;}
-        money-=entryFee;
+        money-=entryFee;raceRound=0;racePlayerScore=Mathf.Clamp(28+fame/5+rng.Next(0,9),0,65);
+        OpenRaceRound();
+    }
+    void OpenRaceRound(){
+        OpenPanel("SAHNE TURU "+(raceRound+1)+"/3","Toplam 10 yarışmacı sahnede. Şimdi kendi performans hamleni seç. Doğru sıradaki hamle ekstra jüri puanı kazandırır.\n\nSahne hamleni seç:");
+        Button(panel.transform,"POZ VER",new Vector2(.5f,.58f),Vector2.zero,new Vector2(280,54),()=>PerformRaceMove(0));
+        Button(panel.transform,"ZARİF DÖNÜŞ",new Vector2(.5f,.43f),Vector2.zero,new Vector2(280,54),()=>PerformRaceMove(1));
+        Button(panel.transform,"SEYİRCİYİ SELAMLA",new Vector2(.5f,.28f),Vector2.zero,new Vector2(320,54),()=>PerformRaceMove(2));
+    }
+    void PerformRaceMove(int move){
+        int bonus=rng.Next(10,18)+Mathf.Clamp(fame/45,0,5)+(move==raceRound?5:0);
+        racePlayerScore=Mathf.Clamp(racePlayerScore+bonus,0,100);
+        raceRound++;
+        if(raceRound<3){OpenRaceRound();return;}
+        FinishDivaRace();
+    }
+    void FinishDivaRace(){
         var standings=new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string,int>>();
-        int playerScore=Mathf.Clamp(42+fame/4+rng.Next(0,31),0,100);
-        standings.Add(new System.Collections.Generic.KeyValuePair<string,int>("SEN - DİVA",playerScore));
-        string[] rivals={"Diva Pırıltı","Kontes Kestane","Kraliçe Kızıl","Fıstık","Boncuk","Karamel","Misket","Papatya","Limon"};
+        standings.Add(new System.Collections.Generic.KeyValuePair<string,int>("SEN - DİVA",racePlayerScore));
+        string[] rivals={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Diva Pırıltı","Kontes Kestane","Kraliçe Kızıl","Papatya"};
         for(int i=0;i<rivals.Length;i++){
             int score=Mathf.Clamp(43+i*2+rng.Next(0,34),0,100);
             standings.Add(new System.Collections.Generic.KeyValuePair<string,int>(rivals[i],score));
         }
         standings.Sort((a,b)=>b.Value.CompareTo(a.Value));
-        int rank=10;string board="Sıralama:\n";
+        int rank=10;string board="10 yarışmacı — son sıralama:\n";
         for(int i=0;i<standings.Count;i++){
             board+=(i+1)+". "+standings[i].Key+" — "+standings[i].Value+" puan\n";
             if(standings[i].Key=="SEN - DİVA")rank=i+1;
         }
         if(rank==1){money+=1000;fame+=35;board+="\nBirincilik ödülü: 1.000 TL + 35 şöhret!";}
-        else if(rank<=3){money+=250;fame+=12;board+="\nİlk üç ödülü: 250 TL + 12 şöhret.";}
+        else if(rank<=3){money+=250;fame+=12;board+="\nİlk üç ödülü: 250 TL + 12 şöhret."; }
         else board+="\nBu kez dereceye giremedin. İş yapıp şöhretini yükselt, yeniden katılabilirsin.";
         SaveProgress();StartCoroutine(RaceCinematic(board,rank));
     }
