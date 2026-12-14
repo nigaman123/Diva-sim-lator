@@ -34,6 +34,8 @@ test("GET returns complete empty save schema", async () => {
   assert.equal(data.waterCount, 0);
   assert.equal(data.snackCount, 0);
   assert.equal(data.bagCount, 0);
+  assert.equal(data.shopAffinity.length, 10);
+  assert.deepEqual(data.shopAffinity, Array(10).fill(0));
 });
 
 test("PUT stores every progress and item-count field, then GET reads them", async () => {
@@ -41,7 +43,7 @@ test("PUT stores every progress and item-count field, then GET reads them", asyn
   const payload = {
     money: 840, inventory: 7, fame: 96, storyChapter: 4,
     defeatedRivals: 1, waterCount: 2, snackCount: 3, bagCount: 2,
-    revision: 8
+    shopAffinity: [5,10,15,20,25,30,35,40,45,50], revision: 8
   };
   const put = await worker.fetch(jsonRequest("PUT", payload), env);
   assert.equal(put.status, 200);
@@ -50,6 +52,7 @@ test("PUT stores every progress and item-count field, then GET reads them", asyn
   assert.equal(saved.waterCount, 2);
   assert.equal(saved.snackCount, 3);
   assert.equal(saved.bagCount, 2);
+  assert.deepEqual(saved.shopAffinity, payload.shopAffinity);
 
   const get = await worker.fetch(new Request(endpoint()), env);
   assert.equal(get.status, 200);
@@ -68,6 +71,20 @@ test("rejects fractional or out-of-range progress values", async () => {
     defeatedRivals: 0, waterCount: 0, snackCount: 0, bagCount: 0, revision: 0
   }), makeEnv());
   assert.equal(response.status, 400);
+});
+
+test("rejects invalid shop affinity arrays", async () => {
+  const invalidLength = await worker.fetch(jsonRequest("PUT", {
+    money: 120, inventory: 0, fame: 0, storyChapter: 0, defeatedRivals: 0,
+    waterCount: 0, snackCount: 0, bagCount: 0, shopAffinity: [1, 2], revision: 0
+  }), makeEnv());
+  assert.equal(invalidLength.status, 400);
+
+  const invalidValue = await worker.fetch(jsonRequest("PUT", {
+    money: 120, inventory: 0, fame: 0, storyChapter: 0, defeatedRivals: 0,
+    waterCount: 0, snackCount: 0, bagCount: 0, shopAffinity: [101,0,0,0,0,0,0,0,0,0], revision: 0
+  }), makeEnv());
+  assert.equal(invalidValue.status, 400);
 });
 
 test("rejects malformed JSON and oversized bodies", async () => {
