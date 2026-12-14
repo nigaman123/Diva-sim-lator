@@ -35,10 +35,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Commits may land on main while Blender is generating the model.
+          # Rebase the generated, still-untracked FBX onto the newest main first.
+          git fetch origin main
+          git rebase origin/main
           git add UnityProject/Assets/Resources/Characters/DivaRoach.fbx
           if git diff --cached --quiet; then
             echo "Generated FBX is unchanged."
           else
             git commit -m "Generate rigged Diva cockroach FBX and animation clips"
-            git push
+            git push origin HEAD:main
           fi
