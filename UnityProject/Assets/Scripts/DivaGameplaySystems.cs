@@ -681,12 +681,3 @@ public class DivaGameplaySystems : MonoBehaviour
 
 }
 
-public class DivaMapTap:MonoBehaviour,IPointerClickHandler{
-    public Action<Vector2> onPicked;
-    public void OnPointerClick(PointerEventData eventData){
-        RectTransform rect=GetComponent<RectTransform>();Vector2 local;
-        if(rect==null||!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,eventData.position,eventData.pressEventCamera,out local))return;
-        Rect r=rect.rect;float u=Mathf.InverseLerp(r.xMin,r.xMax,local.x);float v=Mathf.InverseLerp(r.yMin,r.yMax,local.y);
-        onPicked?.Invoke(new Vector2(Mathf.Clamp01(u),Mathf.Clamp01(v)));
-    }
-}
