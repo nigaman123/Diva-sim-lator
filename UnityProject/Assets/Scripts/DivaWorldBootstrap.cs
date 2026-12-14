@@ -6,7 +6,7 @@ using UnityEngine.EventSystems;
 public class DivaWorldBootstrap : MonoBehaviour
 {
     Transform player; CharacterController controller; Camera cam; TouchStick stick; DivaRiggedCharacter riggedPlayer;
-    float crashRecoverAt,nextVehicleCrashTime; Quaternion preCrashRotation; bool fallbackCrashTilt;
+    float nextVehicleBumpTime;
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
@@ -502,7 +502,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     void OnApplicationQuit(){SaveWorldClock();}
     void Update(){
         UpdateDayNight();
-        if(crashRecoverAt>0f&&Time.time>=crashRecoverAt){crashRecoverAt=0f;if(fallbackCrashTilt&&player!=null){player.rotation=preCrashRotation;fallbackCrashTilt=false;}movementEnabled=true;ySpeed=-1.5f;}
+
         if(controller==null||stick==null||cam==null)return;
         if(!movementEnabled){
             IsMoving=false;CurrentSpeedKmh=0f;CurrentMoveSpeed=0f;
@@ -535,16 +535,13 @@ public class DivaWorldBootstrap : MonoBehaviour
         controller.Move((move*(baseSpeed*movementMultiplier)+Vector3.up*ySpeed)*Time.deltaTime);
     }
     public void HandleControllerCollision(ControllerColliderHit hit){
-        if(!IsRiding||hit==null||hit.collider==null||hit.normal.y>.55f||CurrentSpeedKmh<24f||Time.time<nextVehicleCrashTime)return;
-        nextVehicleCrashTime=Time.time+2.5f;
-        DivaFallingPole pole=hit.collider.GetComponentInParent<DivaFallingPole>();
-        if(pole!=null)pole.Hit(player!=null?player.forward:Vector3.forward);
-        if(player!=null)DismountMotorbike(player);
-        movementEnabled=false;IsMoving=false;CurrentMoveSpeed=0f;CurrentSpeedKmh=0f;
-        if(riggedPlayer!=null)riggedPlayer.KnockDown(1.15f);
-        else if(player!=null){preCrashRotation=player.rotation;player.rotation=preCrashRotation*Quaternion.Euler(78f,0f,0f);fallbackCrashTilt=true;}
-        crashRecoverAt=Time.time+2.15f;
-        Debug.Log("Diva Simulator: stylized motorbike obstacle bump and recovery.");
+        if(!IsRiding||hit==null||hit.collider==null||hit.normal.y>.55f||Time.time<nextVehicleBumpTime)return;
+        DivaWobblePole pole=hit.collider.GetComponentInParent<DivaWobblePole>();
+        if(pole==null)return;
+        nextVehicleBumpTime=Time.time+1.2f;
+        pole.Bump(player!=null?player.forward:Vector3.forward);
+        CurrentSpeedKmh=Mathf.Max(0f,CurrentSpeedKmh-4f);
+        Debug.Log("Diva Simulator: playful arcade bump.");
     }
     void OnGUI(){if(string.IsNullOrEmpty(startupError))return;GUI.color=new Color(.08f,.08f,.1f,.96f);GUI.Box(new Rect(12,12,Screen.width-24,Screen.height-24),"");GUI.color=Color.white;GUI.Label(new Rect(28,28,Screen.width-56,Screen.height-56),startupError);}
 }
