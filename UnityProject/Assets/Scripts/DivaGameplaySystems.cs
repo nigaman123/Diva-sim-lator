@@ -35,7 +35,7 @@ public class DivaGameplaySystems : MonoBehaviour
     bool insideShop, insideHome, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
     int energy=100,hunger=100,thirst=100; float energyDrainTimer,survivalDrainTimer; float nextHudRefresh; Vector3 homeReturnPosition; float nextNpcBumpCheck;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
-    int currentShopIndex=-1, activeJobShopIndex=-1; bool motorRacePending,motorRaceActive; int motorRaceCheckpoint; float motorRaceStartedAt; GameObject motorRaceMarker; readonly Vector3[] motorRacePoints={new Vector3(0,.1f,-33),new Vector3(32,.1f,-33),new Vector3(32,.1f,33),new Vector3(-32,.1f,33),new Vector3(-32,.1f,-33),new Vector3(0,.1f,-33)}; int[] shopAffinity=new int[10]; long[] lastShopTalkTicks=new long[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
+    int currentShopIndex=-1, activeJobShopIndex=-1; Transform richUncle; GameObject[] uncleCollectibles=new GameObject[6]; bool uncleMissionActive; int uncleCollected,uncleLastMissionDay; bool motorRacePending,motorRaceActive; int motorRaceCheckpoint; float motorRaceStartedAt; GameObject motorRaceMarker; readonly Vector3[] motorRacePoints={new Vector3(0,.1f,-33),new Vector3(32,.1f,-33),new Vector3(32,.1f,33),new Vector3(-32,.1f,33),new Vector3(-32,.1f,-33),new Vector3(0,.1f,-33)}; int[] shopAffinity=new int[10]; long[] lastShopTalkTicks=new long[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
     readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Tamirci"};
     readonly string[] shopOwners={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Dayı Rıza","Usta Cemil","Hakan Abi","Misket","Usta Rıza"};
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -84,7 +84,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(worldBootstrap!=null)worldBootstrap.ConfigureGarageMotorbike(previewBikeType,bikePaintIndex,bikeUpgradeLevel,selectedBikeType>=0,true);
         footstepsEnabled=PlayerPrefs.GetInt("diva_footsteps_enabled",1)==1;
         if(worldBootstrap!=null)worldBootstrap.SetFootstepsEnabled(footstepsEnabled);
-        BuildPeople(); BuildHud(); initialized = true; ShowMainMenu();
+        BuildPeople(); BuildRichUncle();\n        uncleMissionActive=PlayerPrefs.GetInt("keko_uncle_active",0)==1;uncleCollected=Mathf.Clamp(PlayerPrefs.GetInt("keko_uncle_collected",0),0,6);uncleLastMissionDay=PlayerPrefs.GetInt("keko_uncle_last_day",0);if(uncleMissionActive)SpawnUncleCollectibles();\n        BuildHud(); initialized = true; ShowMainMenu();
         DivaCloudSave.SyncFromCloud(data => {
             if (data == null) return;
             money = Mathf.Max(0,data.money); inventory = Mathf.Max(0,data.inventory); waterCount=Mathf.Max(0,data.waterCount); snackCount=Mathf.Max(0,data.snackCount); bagCount=Mathf.Max(0,data.bagCount); fame=Mathf.Max(0,data.fame); storyChapter=Mathf.Clamp(data.storyChapter,0,6); defeatedRivals=Mathf.Clamp(data.defeatedRivals,0,3); debt=Mathf.Clamp(data.debt,0,1000000);
@@ -108,6 +108,55 @@ public class DivaGameplaySystems : MonoBehaviour
     {
         Vector3 delta=b-a;var rod=Part(parent,n,PrimitiveType.Cylinder,(a+b)*.5f,new Vector3(radius,delta.magnitude*.5f,radius),color);
         rod.transform.localRotation=Quaternion.FromToRotation(Vector3.up,delta.normalized);return rod.transform;
+    }
+    void BuildRichUncle(){
+        richUncle=new GameObject("Wealthy elderly uncle").transform;richUncle.position=new Vector3(-8f,.12f,-11f);
+        Color skin=new Color(.72f,.5f,.36f),suit=new Color(.22f,.2f,.18f),grey=new Color(.48f,.48f,.45f),gold=new Color(.82f,.62f,.2f);
+        Transform torso=new GameObject("Uncle torso").transform;torso.SetParent(richUncle,false);torso.localPosition=new Vector3(0,1.02f,0);
+        Part(torso,"Uncle expensive dark coat",PrimitiveType.Capsule,new Vector3(0,.08f,0),new Vector3(.36f,.45f,.24f),suit);
+        Part(torso,"Uncle shirt",PrimitiveType.Cube,new Vector3(0,.12f,.12f),new Vector3(.18f,.34f,.035f),new Color(.83f,.8f,.68f));
+        Part(torso,"Uncle gold chain",PrimitiveType.Cylinder,new Vector3(0,.36f,.13f),new Vector3(.2f,.025f,.2f),gold);
+        Part(torso,"Uncle head",PrimitiveType.Sphere,new Vector3(0,.68f,0),new Vector3(.31f,.36f,.29f),skin);
+        Part(torso,"Uncle grey hair",PrimitiveType.Sphere,new Vector3(0,.83f,-.02f),new Vector3(.32f,.14f,.3f),grey);
+        Part(torso,"Uncle moustache",PrimitiveType.Cube,new Vector3(0,.59f,.15f),new Vector3(.18f,.045f,.035f),grey);
+        for(int side=-1;side<=1;side+=2){Part(torso,"Uncle eye",PrimitiveType.Sphere,new Vector3(side*.075f,.7f,.13f),new Vector3(.03f,.04f,.02f),Color.black);Part(torso,"Uncle shoe",PrimitiveType.Cube,new Vector3(side*.14f,-.7f,.08f),new Vector3(.2f,.12f,.35f),Color.black);}
+        Part(richUncle,"Uncle gold walking cane",PrimitiveType.Cylinder,new Vector3(.42f,.55f,.05f),new Vector3(.045f,.55f,.045f),gold);
+    }
+    void OpenUncleMission(){
+        if(uncleMissionActive){OpenPanel("ZENGİN DAYI","Topladığın yedek parça: "+uncleCollected+"/6. Mahalledeki işaretli parçaları bul ve bana getir.");Button(panel.transform,"DEVAM ET",new Vector2(.5f,0),new Vector2(0,92),new Vector2(240,52),ClosePanel);return;}
+        int day=worldBootstrap!=null?worldBootstrap.CurrentDay:1;
+        int daysLeft=Mathf.Max(0,2-(day-uncleLastMissionDay));
+        if(uncleLastMissionDay>0&&daysLeft>0){OpenPanel("ZENGİN DAYI","“İki günde bir yeni iş çıkar. "+daysLeft+" oyun günü sonra tekrar gel.”");return;}
+        OpenPanel("ZENGİN DAYI","“Mahallede kaybolmuş yedek parçaları bulup getir. Bulduğun her parça için 50 TL vereceğim.”\n\nToplanacak parça: 6. En fazla ödül: 300 TL.");
+        Button(panel.transform,"GÖREVİ KABUL ET",new Vector2(.5f,0),new Vector2(0,92),new Vector2(280,54),StartUncleMission);
+    }
+    void StartUncleMission(){
+        uncleMissionActive=true;uncleCollected=0;uncleLastMissionDay=worldBootstrap!=null?worldBootstrap.CurrentDay:1;
+        PlayerPrefs.SetInt("keko_uncle_active",1);PlayerPrefs.SetInt("keko_uncle_collected",0);PlayerPrefs.SetInt("keko_uncle_last_day",uncleLastMissionDay);PlayerPrefs.Save();
+        SpawnUncleCollectibles();ClosePanel();Show("Dayının görevi başladı! Haritadaki parlak yedek parçaları topla.");
+    }
+    void SpawnUncleCollectibles(){
+        Vector3[] points={new Vector3(-18,.3f,-20),new Vector3(18,.3f,-20),new Vector3(-18,.3f,20),new Vector3(18,.3f,20),new Vector3(0,.3f,-29),new Vector3(0,.3f,30)};
+        for(int i=0;i<uncleCollectibles.Length;i++){
+            if(uncleCollectibles[i]!=null)Destroy(uncleCollectibles[i]);uncleCollectibles[i]=null;
+            if(i<uncleCollected)continue;
+            GameObject item=Part(null,"Lost motorcycle spare part "+(i+1),PrimitiveType.Sphere,points[i],new Vector3(.5f,.35f,.5f),new Color(1f,.68f,.08f));
+            item.transform.localScale=new Vector3(.5f,.35f,.5f);uncleCollectibles[i]=item;
+        }
+    }
+    bool TryCollectUncleItem(){
+        if(!uncleMissionActive)return false;
+        int found=-1;float best=2.1f;
+        for(int i=0;i<uncleCollectibles.Length;i++){GameObject item=uncleCollectibles[i];if(item==null)continue;float d=Vector3.Distance(player.position,item.transform.position);if(d<best){best=d;found=i;}}
+        if(found<0)return false;
+        Destroy(uncleCollectibles[found]);uncleCollectibles[found]=null;uncleCollected++;
+        PlayerPrefs.SetInt("keko_uncle_collected",uncleCollected);PlayerPrefs.Save();
+        if(uncleCollected>=6){
+            uncleMissionActive=false;int reward=uncleCollected*50;money+=reward;fame+=12;
+            PlayerPrefs.SetInt("keko_uncle_active",0);SaveProgress();
+            OpenPanel("DAYININ GÖREVİ BİTTİ","6 yedek parçanın tamamını getirdin. Kazancın: "+reward+" TL. Yeni iş için iki oyun günü sonra tekrar uğra.");
+        }else OpenPanel("PARÇA BULUNDU!","Toplanan: "+uncleCollected+"/6. Dayı her parça için 50 TL ödeyecek.");
+        return true;
     }
     void BuildPeople(){
         Vector3[] spots={new Vector3(-14,0,-18),new Vector3(14,0,-4),new Vector3(-14,0,19),new Vector3(14,0,26),new Vector3(0,0,-25),new Vector3(-6,0,-4),new Vector3(6,0,17),new Vector3(0,0,-31),new Vector3(-10,0,29),new Vector3(10,0,-29),new Vector3(-4,0,-28),new Vector3(4,0,29),new Vector3(-8,0,7),new Vector3(9,0,5),new Vector3(0,0,28)};
@@ -560,6 +609,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(insideShop){ExitShop();return;}
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
         if(worldBootstrap!=null&&worldBootstrap.IsRiding){worldBootstrap.DismountMotorbike(player);Show("Motordan indin. Yeniden binmek için motosiklete yaklaş.");return;}
+        if(richUncle!=null&&Vector3.Distance(player.position,richUncle.position)<3.2f){OpenUncleMission();return;}
         if(worldBootstrap!=null&&worldBootstrap.IsNearPublicBench(player.position)){OpenBenchSleepMenu();return;}
         if(Vector3.Distance(new Vector3(player.position.x,0,player.position.z),new Vector3(0,0,13))<4f){DrinkFromFountain();return;}
         if(activeJob<0&&worldBootstrap!=null&&worldBootstrap.IsNearMotorbike(player.position)){
