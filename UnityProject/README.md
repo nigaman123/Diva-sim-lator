@@ -6,7 +6,8 @@ This is the mobile Unity edition. The original Godot project at the repository r
 - Landscape mobile play, camera-relative joystick movement, right-side camera orbit, camera obstruction handling and adjustable graphics/footstep settings.
 - Procedural 3D neighbourhood: asphalt roads, paving, crosswalks, plaza, central fountain, trees, benches, streetlights, street bins and ten shop/apartment façades with individual signs, colours and balconies.
 - Ten individually named shops and owners, differentiated shop interiors, store-specific conversations and jobs.
-- Twelve walking neighbourhood residents plus three diva rivals. Residents have varied shell/shirt colours, accessories, antennae, radio props, larger patrol loops and procedural walk/idle motion.
+- Third-person player avatar is now a stylized human character with a dark jacket, trousers, hair, face details, sneakers and articulated arms/legs. A lightweight procedural animator blends idle breathing, walk, run and motorcycle riding poses.
+- Twelve walking neighbourhood residents plus three diva rivals still use the earlier stylized insect models with varied colours, accessories, antennae, radio props, patrol loops and procedural motion; these NPCs are not yet upgraded to human models.
 - Story deliveries, one- and multi-stop deliveries, and multi-step cleaning/arrangement jobs. Shop and story job rewards are bounded to **140–160 TL**.
 - Slow shop relationships: first conversation gives no points; later conversations add at most one point every ten minutes per shop; each completed shop job adds one point.
 - A passerby interaction requests a small tip from a nearby resident. Each resident can be asked again after a saved one-minute cooldown; the resident may give 25, 50 or 75 TL or politely decline.
@@ -20,8 +21,8 @@ This is the mobile Unity edition. The original Godot project at the repository r
 - Diva Race, settings, neighbourhood map, notebook and debt screens.
 
 ## Character art and animation pipeline
-- The current runtime still has procedural low-poly fallback characters.
-- A Blender generator, Unity FBX importer and runtime animation loader have been added for an original armature-driven cockroach character with named Idle, Walk, Run, Ride, Fall and GetUp clips.
+- The main player now uses an original procedural humanoid model and a new `DivaHumanoidAnimator.cs` motion script. NPCs still use procedural insect models.
+- A Blender generator, Unity FBX importer and runtime animation loader remain available for original armature-driven insect NPCs with named Idle, Walk, Run, Ride, Fall and GetUp clips.
 - The generated FBX asset is not yet confirmed as committed/imported into the Unity project. Until it is present at `Assets/Resources/Characters/DivaRoach.fbx` and verified in Unity, do not assume the rigged model or clips are active.
 
 ## Project setup
@@ -39,7 +40,7 @@ This is the mobile Unity edition. The original Godot project at the repository r
 ## Verification and limitations
 - Latest GitHub Actions source audit: **43/43 static checks passed** (commit `cc7a4a0673315ead1ec12b77f75e4a142bead760`). The audit checks source structure and key feature references; it is not a Unity C# compilation or a gameplay test.
 - No Unity Editor compile, licensed Unity Android build, or physical-device playtest has been completed in this session. Camera framing, UI positions, collisions, garage interactions, purchases, persistence and performance still need testing on an Android phone.
-- Characters, buildings, motorcycles and props are original stylized procedural models; final visual polish and device performance require Unity testing.
+- The plaza now has denser paving joints and fuller multi-cluster tree canopies; storefronts retain their balconies, signs and opaque displays. The reference neighbourhood look is approximated with original assets, not copied exactly. Human NPCs, more detailed architecture, true rigged player clips and final visual polish remain future work.
 - The repository-root **Build Android APK** workflow builds the separate Godot project, not UnityProject. Do not treat its green status as a Unity APK.
 - A separate manual workflow `.github/workflows/unity-android.yml` targets `UnityProject/` with Unity 6. Run **Build Unity Android APK** after adding the repository Actions secrets `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD`. Its APK is uploaded as a workflow artifact if the licensed build succeeds.
 - The project uses original designs inspired by broad neighbourhood-simulation ideas; it does not copy another game's protected characters, map, logo, models or UI.
