@@ -178,19 +178,27 @@ public class DivaGameplaySystems : MonoBehaviour
         Color[] hairs={new Color(.12f,.07f,.045f),new Color(.24f,.12f,.06f),new Color(.07f,.065f,.06f),new Color(.34f,.12f,.08f),new Color(.18f,.12f,.08f),new Color(.08f,.06f,.05f),new Color(.28f,.16f,.1f),new Color(.12f,.1f,.08f),new Color(.46f,.2f,.08f),new Color(.08f,.07f,.06f),new Color(.22f,.045f,.035f),new Color(.16f,.1f,.08f),new Color(.34f,.16f,.12f),new Color(.1f,.08f,.06f),new Color(.3f,.11f,.06f)};
         Color[] skins={new Color(.82f,.59f,.43f),new Color(.62f,.39f,.27f),new Color(.9f,.69f,.52f),new Color(.72f,.48f,.34f),new Color(.54f,.34f,.25f),new Color(.86f,.62f,.46f),new Color(.66f,.43f,.32f),new Color(.92f,.72f,.56f),new Color(.76f,.49f,.35f),new Color(.58f,.37f,.27f),new Color(.84f,.58f,.42f),new Color(.7f,.45f,.32f),new Color(.9f,.67f,.5f),new Color(.61f,.4f,.29f),new Color(.8f,.54f,.39f)};
         Color trouser=new Color(.09f,.11f,.15f),shoe=new Color(.055f,.05f,.045f),white=new Color(.96f,.94f,.88f),gold=new Color(.83f,.62f,.25f);
+        Color[] capColors={new Color(.008f,.008f,.01f),new Color(.07f,.12f,.24f),new Color(.58f,.045f,.055f),new Color(.25f,.25f,.27f),new Color(.39f,.26f,.12f)};
         people=new Person[spots.Length];
         for(int i=0;i<spots.Length;i++){
             bool rival=i>=NeighbourCount;Transform root=new GameObject((rival?"Red crew ":"Black crew ")+names[i]).transform;root.position=rival?new Vector3(-31f,0f,-18f+(i-NeighbourCount)*3.2f):spots[i];
-            Color top=rival?new Color(.68f,.035f,.045f):new Color(.025f,.03f,.035f),skin=skins[i],hair=hairs[i];
+            Color top=rival?new Color(.68f,.035f,.045f):tops[i],skin=skins[i],hair=hairs[i];
+            Color capColor=rival?new Color(.62f,.025f,.035f):capColors[i%capColors.Length];
             Transform torso=new GameObject("NPC torso pivot").transform;torso.SetParent(root,false);torso.localPosition=new Vector3(0,1.02f,0);
             Part(torso,"Tailored jacket",PrimitiveType.Capsule,new Vector3(0,.08f,0),new Vector3(.32f,.43f,.22f),top);
             Part(torso,"Jacket lapel",PrimitiveType.Cube,new Vector3(0,.34f,.105f),new Vector3(.22f,.13f,.035f),white);
             Part(torso,"Jacket buttons",PrimitiveType.Sphere,new Vector3(0,.1f,.116f),new Vector3(.025f,.16f,.018f),gold);
+            Part(torso,"Left chest pocket",PrimitiveType.Cube,new Vector3(-.19f,.12f,.11f),new Vector3(.085f,.13f,.025f),trouser);
+            Part(torso,"Right chest pocket",PrimitiveType.Cube,new Vector3(.19f,.12f,.11f),new Vector3(.085f,.13f,.025f),trouser);
+            Part(torso,"Pocket stitching",PrimitiveType.Cube,new Vector3(-.19f,.19f,.128f),new Vector3(.095f,.018f,.025f),gold);
+            Part(torso,"Jacket zipper",PrimitiveType.Cube,new Vector3(0,.11f,.12f),new Vector3(.014f,.42f,.018f),gold);
+            Part(torso,"Jacket lower hem",PrimitiveType.Cube,new Vector3(0,-.105f,.015f),new Vector3(.29f,.035f,.22f),gold);
             Part(torso,"Neck",PrimitiveType.Cylinder,new Vector3(0,.43f,0),new Vector3(.085f,.11f,.085f),skin);
             Part(torso,"Human face",PrimitiveType.Sphere,new Vector3(0,.68f,.012f),new Vector3(.285f,.34f,.27f),skin);
             Part(torso,"Close cropped buzz cut",PrimitiveType.Sphere,new Vector3(0,.81f,-.018f),new Vector3(.3f,.13f,.285f),hair);
-            Part(torso,"Black baseball cap crown",PrimitiveType.Sphere,new Vector3(0,.88f,-.018f),new Vector3(.315f,.17f,.3f),new Color(.008f,.008f,.01f));
-            Part(torso,"Black cap visor",PrimitiveType.Cylinder,new Vector3(0,.81f,.105f),new Vector3(.22f,.025f,.16f),new Color(.008f,.008f,.01f));
+            Part(torso,"Coloured baseball cap crown",PrimitiveType.Sphere,new Vector3(0,.88f,-.018f),new Vector3(.315f,.17f,.3f),capColor);
+            Part(torso,"Coloured cap visor",PrimitiveType.Cylinder,new Vector3(0,.81f,.105f),new Vector3(.22f,.025f,.16f),capColor);
+            Part(torso,"Cap front badge",PrimitiveType.Cube,new Vector3(0,.875f,.277f),new Vector3(.075f,.045f,.018f),gold);
             Part(torso,"Hair back",PrimitiveType.Sphere,new Vector3(0,.61f,-.105f),new Vector3(.29f,.28f,.17f),hair);
             for(int side=-1;side<=1;side+=2){Part(torso,"Side hair",PrimitiveType.Sphere,new Vector3(side*.135f,.68f,.025f),new Vector3(.08f,.2f,.13f),hair);Part(torso,"Ear",PrimitiveType.Sphere,new Vector3(side*.145f,.66f,.01f),new Vector3(.055f,.085f,.06f),skin);Part(torso,"Eye",PrimitiveType.Sphere,new Vector3(side*.067f,.69f,.13f),new Vector3(.027f,.037f,.018f),new Color(.025f,.02f,.018f));Part(torso,"Eyebrow",PrimitiveType.Cube,new Vector3(side*.068f,.745f,.13f),new Vector3(.065f,.014f,.018f),hair);}
             Part(torso,"Nose",PrimitiveType.Sphere,new Vector3(0,.625f,.15f),new Vector3(.035f,.055f,.04f),skin);
@@ -206,13 +214,30 @@ public class DivaGameplaySystems : MonoBehaviour
             Part(torso,"Crooked keko mouth",PrimitiveType.Cube,new Vector3(.018f,.56f,.16f),new Vector3(.085f,.016f,.02f),new Color(.025f,.018f,.015f));
             Transform hips=new GameObject("NPC hips pivot").transform;hips.SetParent(root,false);hips.localPosition=new Vector3(0,.78f,0);
             Part(hips,"Trousers",PrimitiveType.Capsule,new Vector3(0,-.12f,0),new Vector3(.3f,.28f,.2f),trouser);
+            Part(hips,"Belt",PrimitiveType.Cube,new Vector3(0,.015f,.005f),new Vector3(.31f,.04f,.205f),gold);
+            Part(hips,"Belt buckle",PrimitiveType.Cube,new Vector3(0,.015f,.112f),new Vector3(.065f,.055f,.02f),white);
             Transform la=new GameObject("NPC left arm pivot").transform;la.SetParent(torso,false);la.localPosition=new Vector3(-.22f,.31f,0);
             Transform ra=new GameObject("NPC right arm pivot").transform;ra.SetParent(torso,false);ra.localPosition=new Vector3(.22f,.31f,0);
-            foreach(Transform arm in new Transform[]{la,ra}){Part(arm,"Sleeve",PrimitiveType.Capsule,new Vector3(0,-.19f,0),new Vector3(.095f,.23f,.1f),top);Part(arm,"Forearm",PrimitiveType.Capsule,new Vector3(0,-.43f,.012f),new Vector3(.075f,.2f,.08f),top);Part(arm,"Hand",PrimitiveType.Sphere,new Vector3(0,-.59f,.02f),new Vector3(.075f,.09f,.07f),skin);Part(arm,"Cuff",PrimitiveType.Cylinder,new Vector3(0,-.39f,.01f),new Vector3(.078f,.035f,.078f),gold);}
+            foreach(Transform arm in new Transform[]{la,ra}){
+                Part(arm,"Sleeve",PrimitiveType.Capsule,new Vector3(0,-.19f,0),new Vector3(.095f,.23f,.1f),top);
+                Part(arm,"Sleeve seam",PrimitiveType.Cube,new Vector3(0,-.31f,.075f),new Vector3(.12f,.025f,.025f),gold);
+                Part(arm,"Forearm",PrimitiveType.Capsule,new Vector3(0,-.43f,.012f),new Vector3(.075f,.2f,.08f),top);
+                Part(arm,"Hand",PrimitiveType.Sphere,new Vector3(0,-.59f,.02f),new Vector3(.075f,.09f,.07f),skin);
+                Part(arm,"Cuff",PrimitiveType.Cylinder,new Vector3(0,-.39f,.01f),new Vector3(.078f,.035f,.078f),gold);
+            }
             Transform ll=new GameObject("NPC left leg pivot").transform;ll.SetParent(hips,false);ll.localPosition=new Vector3(-.13f,-.02f,0);
             Transform rl=new GameObject("NPC right leg pivot").transform;rl.SetParent(hips,false);rl.localPosition=new Vector3(.13f,-.02f,0);
-            foreach(Transform leg in new Transform[]{ll,rl}){Part(leg,"Trouser leg",PrimitiveType.Capsule,new Vector3(0,-.22f,0),new Vector3(.12f,.27f,.13f),trouser);Part(leg,"Lower leg",PrimitiveType.Capsule,new Vector3(0,-.49f,.01f),new Vector3(.09f,.23f,.1f),trouser);Part(leg,"Sneaker",PrimitiveType.Capsule,new Vector3(0,-.69f,.07f),new Vector3(.13f,.09f,.2f),shoe);Part(leg,"Sneaker sole",PrimitiveType.Cube,new Vector3(0,-.76f,.08f),new Vector3(.25f,.035f,.34f),white);}
+            foreach(Transform leg in new Transform[]{ll,rl}){
+                Part(leg,"Trouser leg",PrimitiveType.Capsule,new Vector3(0,-.22f,0),new Vector3(.12f,.27f,.13f),trouser);
+                Part(leg,"Cargo knee panel",PrimitiveType.Cube,new Vector3(0,-.24f,.12f),new Vector3(.15f,.1f,.025f),top);
+                Part(leg,"Lower leg",PrimitiveType.Capsule,new Vector3(0,-.49f,.01f),new Vector3(.09f,.23f,.1f),trouser);
+                Part(leg,"Sneaker",PrimitiveType.Capsule,new Vector3(0,-.69f,.07f),new Vector3(.13f,.09f,.2f),shoe);
+                Part(leg,"Sneaker sole",PrimitiveType.Cube,new Vector3(0,-.76f,.08f),new Vector3(.25f,.035f,.34f),white);
+                for(int lace=0;lace<3;lace++)Part(leg,"Sneaker lace",PrimitiveType.Cube,new Vector3(0,-.665f+lace*.035f,.17f),new Vector3(.095f,.012f,.016f),white);
+            }
             Part(root,"Backpack",PrimitiveType.Cube,new Vector3(0,1.15f,-.17f),new Vector3(.34f,.4f,.13f),trouser);
+            Part(torso,"Left backpack strap",PrimitiveType.Cube,new Vector3(-.19f,.16f,.125f),new Vector3(.05f,.44f,.025f),trouser);
+            Part(torso,"Right backpack strap",PrimitiveType.Cube,new Vector3(.19f,.16f,.125f),new Vector3(.05f,.44f,.025f),trouser);
             if(rival){Part(torso,"Red crew chest stripe",PrimitiveType.Cube,new Vector3(0,.12f,.125f),new Vector3(.38f,.09f,.025f),new Color(.9f,.12f,.12f));}
             else if(i%3==0)Part(torso,"Neighbour scarf",PrimitiveType.Cube,new Vector3(0,.34f,.13f),new Vector3(.27f,.07f,.035f),white);
             else if(i%3==1)Part(torso,"Neighbour badge",PrimitiveType.Sphere,new Vector3(.18f,.17f,.1f),new Vector3(.075f,.075f,.035f),gold);
@@ -388,8 +413,8 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void OpenSettings(){
         foreach(Transform child in panel.transform)Destroy(child.gameObject);
-        int quality=Mathf.Clamp(PlayerPrefs.GetInt("diva_quality",1),0,Mathf.Max(0,QualitySettings.names.Length-1));
-        string qualityName=QualitySettings.names.Length>0?QualitySettings.names[quality]:"Varsayılan";
+        int quality=Mathf.Clamp(PlayerPrefs.GetInt("diva_quality",1),0,2);
+        string qualityName=DivaGraphicsProfile.GetName(quality);
         Label(panel.transform,"AYARLAR",new Vector2(.5f,1),new Vector2(0,-55),new Vector2(560,60),32,TextAnchor.MiddleCenter);
         Label(panel.transform,"Grafik düzeyi: "+qualityName,new Vector2(.5f,.76f),Vector2.zero,new Vector2(600,45),23,TextAnchor.MiddleCenter);
         int count=Mathf.Max(1,QualitySettings.names.Length);
@@ -401,8 +426,11 @@ public class DivaGameplaySystems : MonoBehaviour
         panel.SetActive(true);SetControlsLocked(true);
     }
     void SetGraphics(int level){
-        int max=Mathf.Max(0,QualitySettings.names.Length-1);level=Mathf.Clamp(level,0,max);
-        QualitySettings.SetQualityLevel(level,true);PlayerPrefs.SetInt("diva_quality",level);PlayerPrefs.Save();OpenSettings();
+        level=Mathf.Clamp(level,0,2);
+        DivaGraphicsProfile.Apply(level);
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        if(worldBootstrap!=null)worldBootstrap.ApplyGraphicsPreset();
+        OpenSettings();
     }
     void ToggleFootsteps(){
         footstepsEnabled=!footstepsEnabled;PlayerPrefs.SetInt("diva_footsteps_enabled",footstepsEnabled?1:0);PlayerPrefs.Save();

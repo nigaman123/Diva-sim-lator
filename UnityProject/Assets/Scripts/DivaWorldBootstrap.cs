@@ -24,7 +24,7 @@ public class DivaWorldBootstrap : MonoBehaviour
 
     void Start(){
         try{
-            Application.targetFrameRate=60; Screen.orientation=ScreenOrientation.LandscapeLeft;
+            DivaGraphicsProfile.Apply(PlayerPrefs.GetInt("diva_quality",1),false); Screen.orientation=ScreenOrientation.LandscapeLeft;
             worldDay=Mathf.Clamp(PlayerPrefs.GetInt("diva_world_day",1),1,1000000);
             float savedWorldTime=PlayerPrefs.GetFloat("diva_world_time",480f);
             worldTimeMinutes=float.IsNaN(savedWorldTime)||float.IsInfinity(savedWorldTime)?480f:Mathf.Repeat(savedWorldTime,1440f);
@@ -111,7 +111,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         RenderSettings.fogColor=new Color(.55f,.68f,.78f);RenderSettings.fogMode=FogMode.Linear;
         RenderSettings.fogStartDistance=70;RenderSettings.fogEndDistance=145;
         GameObject sun=new GameObject("Afternoon sun");sunLight=sun.AddComponent<Light>();
-        sunLight.type=LightType.Directional;sunLight.intensity=1.25f;sun.transform.rotation=Quaternion.Euler(48,-32,0);
+        sunLight.type=LightType.Directional;sunLight.intensity=1.25f;sun.transform.rotation=Quaternion.Euler(48,-32,0);DivaGraphicsProfile.ApplyLighting(sunLight);
     }
     void StreetBin(Vector3 p){
         Material bin=M(new Color(.17f,.2f,.23f));
@@ -330,6 +330,22 @@ public class DivaWorldBootstrap : MonoBehaviour
         }
         MotorbikePart(root.transform,"Headlamp",PrimitiveType.Sphere,new Vector3(0,1.38f,.92f),new Vector3(.38f,.34f,.2f),gold,Quaternion.identity);
         MotorbikePart(root.transform,"Tail lamp",PrimitiveType.Sphere,new Vector3(0,1.08f,-1.02f),new Vector3(.28f,.18f,.12f),bikePaint,Quaternion.identity);
+        MotorbikePart(root.transform,"Front left indicator",PrimitiveType.Sphere,new Vector3(-.4f,1.22f,.9f),new Vector3(.13f,.1f,.12f),gold,Quaternion.identity);
+        MotorbikePart(root.transform,"Front right indicator",PrimitiveType.Sphere,new Vector3(.4f,1.22f,.9f),new Vector3(.13f,.1f,.12f),gold,Quaternion.identity);
+        MotorbikePart(root.transform,"Rear left indicator",PrimitiveType.Sphere,new Vector3(-.35f,1.05f,-.92f),new Vector3(.12f,.09f,.1f),gold,Quaternion.identity);
+        MotorbikePart(root.transform,"Rear right indicator",PrimitiveType.Sphere,new Vector3(.35f,1.05f,-.92f),new Vector3(.12f,.09f,.1f),gold,Quaternion.identity);
+        MotorbikePart(root.transform,"Front brake disc left",PrimitiveType.Cylinder,new Vector3(-.115f,wheelRadius,1.0f),new Vector3(.035f,wheelRadius*1.55f,wheelRadius*1.55f),stone,Quaternion.Euler(0,0,90));
+        MotorbikePart(root.transform,"Front brake disc right",PrimitiveType.Cylinder,new Vector3(.115f,wheelRadius,1.0f),new Vector3(.035f,wheelRadius*1.55f,wheelRadius*1.55f),stone,Quaternion.Euler(0,0,90));
+        MotorbikePart(root.transform,"Rear brake disc",PrimitiveType.Cylinder,new Vector3(-.115f,wheelRadius,-.88f),new Vector3(.035f,wheelRadius*1.4f,wheelRadius*1.4f),stone,Quaternion.Euler(0,0,90));
+        MotorbikePart(root.transform,"Left foot peg",PrimitiveType.Cylinder,new Vector3(-.48f,.55f,-.12f),new Vector3(.08f,.26f,.08f),metal,Quaternion.Euler(0,0,90));
+        MotorbikePart(root.transform,"Right foot peg",PrimitiveType.Cylinder,new Vector3(.48f,.55f,-.12f),new Vector3(.08f,.26f,.08f),metal,Quaternion.Euler(0,0,90));
+        MotorbikePart(root.transform,"Engine cooling fin one",PrimitiveType.Cube,new Vector3(.37f,.79f,-.08f),new Vector3(.035f,.42f,.68f),stone,Quaternion.identity);
+        MotorbikePart(root.transform,"Engine cooling fin two",PrimitiveType.Cube,new Vector3(-.37f,.79f,-.08f),new Vector3(.035f,.42f,.68f),stone,Quaternion.identity);
+        MotorbikePart(root.transform,"Instrument cluster",PrimitiveType.Cube,new Vector3(0,1.54f,.62f),new Vector3(.42f,.18f,.23f),metal,Quaternion.identity);
+        MotorbikePart(root.transform,"Speedometer glass",PrimitiveType.Cube,new Vector3(0,1.62f,.72f),new Vector3(.31f,.09f,.025f),radioScreen,Quaternion.identity);
+        MotorbikePart(root.transform,"Left handle grip",PrimitiveType.Cylinder,new Vector3(-.62f,type==3?1.72f:1.48f,.7f),new Vector3(.07f,.18f,.07f),wood,Quaternion.Euler(0,0,90));
+        MotorbikePart(root.transform,"Right handle grip",PrimitiveType.Cylinder,new Vector3(.62f,type==3?1.72f:1.48f,.7f),new Vector3(.07f,.18f,.07f),wood,Quaternion.Euler(0,0,90));
+        MotorbikePart(root.transform,"Chain guard",PrimitiveType.Cube,new Vector3(.24f,.52f,-.52f),new Vector3(.12f,.09f,.66f),metal,Quaternion.identity);
         MotorbikePart(root.transform,"Exhaust",PrimitiveType.Cylinder,new Vector3(.43f,.52f,-.58f),new Vector3(.13f,.7f,.13f),metal,Quaternion.Euler(90,0,90));
         if(upgrade>0){
             MotorbikePart(root.transform,"Performance exhaust tip",PrimitiveType.Cylinder,new Vector3(.48f,.59f,-.62f),new Vector3(.16f,.38f,.16f),gold,Quaternion.Euler(90,0,90));
@@ -464,6 +480,13 @@ public class DivaWorldBootstrap : MonoBehaviour
         Transform torso=HumanPivot(root.transform,"Human torso pivot",new Vector3(0,1.05f,0));
         playerTopRenderer=HumanPart(torso,"Dark jacket torso",PrimitiveType.Capsule,new Vector3(0,.12f,0),new Vector3(.34f,.48f,.24f),shirt).GetComponent<Renderer>();
         HumanPart(torso,"Jacket front zip",PrimitiveType.Cube,new Vector3(0,.13f,.124f),new Vector3(.018f,.55f,.012f),metal);
+        HumanPart(torso,"Left jacket chest pocket",PrimitiveType.Cube,new Vector3(-.205f,.12f,.112f),new Vector3(.09f,.14f,.025f),trousers);
+        HumanPart(torso,"Right jacket chest pocket",PrimitiveType.Cube,new Vector3(.205f,.12f,.112f),new Vector3(.09f,.14f,.025f),trousers);
+        HumanPart(torso,"Left jacket pocket flap",PrimitiveType.Cube,new Vector3(-.205f,.19f,.13f),new Vector3(.1f,.035f,.026f),metal);
+        HumanPart(torso,"Right jacket pocket flap",PrimitiveType.Cube,new Vector3(.205f,.19f,.13f),new Vector3(.1f,.035f,.026f),metal);
+        HumanPart(torso,"Jacket lower hem",PrimitiveType.Cube,new Vector3(0,-.105f,.018f),new Vector3(.29f,.035f,.235f),metal);
+        HumanPart(torso,"Left shoulder seam",PrimitiveType.Cube,new Vector3(-.2f,.34f,.04f),new Vector3(.07f,.018f,.19f),metal);
+        HumanPart(torso,"Right shoulder seam",PrimitiveType.Cube,new Vector3(.2f,.34f,.04f),new Vector3(.07f,.018f,.19f),metal);
         HumanPart(torso,"Neck",PrimitiveType.Cylinder,new Vector3(0,.48f,0),new Vector3(.105f,.12f,.105f),skin);
         HumanPart(torso,"Human head",PrimitiveType.Sphere,new Vector3(0,.69f,.015f),new Vector3(.32f,.39f,.3f),skin);
         HumanPart(torso,"Close cropped buzz cut",PrimitiveType.Sphere,new Vector3(0,.83f,-.025f),new Vector3(.335f,.14f,.315f),hair);
@@ -493,6 +516,8 @@ public class DivaWorldBootstrap : MonoBehaviour
         HumanPart(torso,"Jacket collar",PrimitiveType.Cube,new Vector3(0,.43f,.12f),new Vector3(.24f,.09f,.035f),metal);
         Transform hips=HumanPivot(root.transform,"Human hips pivot",new Vector3(0,.79f,0));
         playerPantsRenderers[playerPantsCount++]=HumanPart(hips,"Dark trousers",PrimitiveType.Capsule,new Vector3(0,-.13f,0),new Vector3(.31f,.31f,.22f),trousers).GetComponent<Renderer>();
+        HumanPart(hips,"Utility waist belt",PrimitiveType.Cube,new Vector3(0,.015f,.005f),new Vector3(.32f,.045f,.23f),metal);
+        HumanPart(hips,"Metal belt buckle",PrimitiveType.Cube,new Vector3(0,.015f,.126f),new Vector3(.075f,.065f,.025f),gold);
         Transform leftArm=HumanPivot(torso,"Left arm pivot",new Vector3(-.23f,.35f,0));
         Transform rightArm=HumanPivot(torso,"Right arm pivot",new Vector3(.23f,.35f,0));
         foreach(Transform arm in new Transform[]{leftArm,rightArm}){
@@ -508,8 +533,13 @@ public class DivaWorldBootstrap : MonoBehaviour
             playerPantsRenderers[playerPantsCount++]=HumanPart(leg,"Lower trouser leg",PrimitiveType.Capsule,new Vector3(0,-.49f,.015f),new Vector3(.105f,.24f,.12f),trousers).GetComponent<Renderer>();
             GameObject sneaker=HumanPart(leg,"Sneaker",PrimitiveType.Capsule,new Vector3(0,-.70f,.09f),new Vector3(.14f,.105f,.23f),shoe);playerShoesRenderers[playerShoesCount++]=sneaker.GetComponent<Renderer>();
             HumanPart(leg,"Sneaker sole",PrimitiveType.Cube,new Vector3(0,-.79f,.1f),new Vector3(.27f,.045f,.39f),sole);
+            for(int lace=0;lace<3;lace++)HumanPart(leg,"Sneaker lace",PrimitiveType.Cube,new Vector3(0,-.665f+lace*.035f,.205f),new Vector3(.105f,.012f,.018f),stone);
+            HumanPart(leg,"Sneaker toe accent",PrimitiveType.Cube,new Vector3(0,-.72f,.19f),new Vector3(.16f,.025f,.025f),metal);
+            HumanPart(leg,"Cargo knee patch",PrimitiveType.Cube,new Vector3(0,-.22f,.132f),new Vector3(.18f,.11f,.025f),metal);
         }
         HumanPart(root.transform,"Small backpack",PrimitiveType.Cube,new Vector3(0,1.17f,-.2f),new Vector3(.38f,.48f,.16f),trousers);
+        HumanPart(torso,"Left backpack shoulder strap",PrimitiveType.Cube,new Vector3(-.2f,.18f,.13f),new Vector3(.055f,.48f,.035f),trousers);
+        HumanPart(torso,"Right backpack shoulder strap",PrimitiveType.Cube,new Vector3(.2f,.18f,.13f),new Vector3(.055f,.48f,.035f),trousers);
         playerGlasses[0]=HumanGlasses(torso,"Black frame glasses",metal);
         playerGlasses[1]=HumanGlasses(torso,"Sport glasses",M(new Color(.08f,.45f,.55f)));
         playerGlasses[2]=HumanGlasses(torso,"Gold glasses",gold);
@@ -541,6 +571,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         if(!enabled)IsMoving=false;
     }
     public void SetMovementMultiplier(float multiplier){movementMultiplier=Mathf.Clamp(multiplier,.65f,1f);}
+    public void ApplyGraphicsPreset(){DivaGraphicsProfile.ApplyLighting(sunLight);DivaGraphicsProfile.ApplyCamera(cam);}
     public Vector3 PublicBenchPosition { get { return new Vector3(11f,.12f,13f); } }
     public bool IsNearPublicBench(Vector3 position){return Vector3.Distance(new Vector3(position.x,0,position.z),new Vector3(PublicBenchPosition.x,0,PublicBenchPosition.z))<2.8f;}
     public void ApplyPlayerLook(int top,int pants,int shoes,int hat,int glasses){
@@ -557,7 +588,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     }
     void BuildCamera(){
         GameObject go=new GameObject("Main Camera");go.tag="MainCamera";cam=go.AddComponent<Camera>();
-        cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.1f;cam.farClipPlane=220;cam.fieldOfView=62;
+        cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.1f;cam.farClipPlane=220;cam.fieldOfView=62;DivaGraphicsProfile.ApplyCamera(cam);
         go.AddComponent<AudioListener>();cameraFollow=go.AddComponent<CameraFollow>();cameraFollow.target=player;cameraFollow.Snap();
     }
     void BuildUI(){
