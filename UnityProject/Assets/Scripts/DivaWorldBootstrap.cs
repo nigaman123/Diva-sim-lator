@@ -20,7 +20,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     public int CurrentMinute { get { return Mathf.FloorToInt(worldTimeMinutes%60f); } }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void Boot(){ if(FindObjectOfType<DivaWorldBootstrap>()==null) new GameObject("Diva Runtime").AddComponent<DivaWorldBootstrap>(); }
+    static void Boot(){ if(FindObjectOfType<DivaWorldBootstrap>()==null) new GameObject("Keko Runtime").AddComponent<DivaWorldBootstrap>(); }
 
     void Start(){
         try{
@@ -374,7 +374,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         return root;
     }
     void BuildPlayer(){
-        GameObject root=new GameObject("Diva character");root.transform.position=new Vector3(0,.12f,-9);player=root.transform;
+        GameObject root=new GameObject("Keko character");root.transform.position=new Vector3(0,.12f,-9);player=root.transform;
         controller=root.AddComponent<CharacterController>();controller.height=2.1f;controller.radius=.32f;
         controller.center=new Vector3(0,1.05f,0);controller.stepOffset=.25f;controller.skinWidth=.04f;controller.minMoveDistance=0;
         Material skin=M(new Color(.72f,.48f,.32f),.24f);
@@ -443,7 +443,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             float thump=Mathf.Sin(2f*Mathf.PI*(82f-28f*t)*i/rate);
             data[i]=(noise*.58f+thump*.42f)*envelope*.34f;
         }
-        AudioClip clip=AudioClip.Create("Diva soft footstep",samples,1,rate,false);clip.SetData(data,0);return clip;
+        AudioClip clip=AudioClip.Create("Keko soft footstep",samples,1,rate,false);clip.SetData(data,0);return clip;
     }
     public void SetFootstepsEnabled(bool enabled){footstepEnabled=enabled;if(!enabled&&footstepSource!=null)footstepSource.Stop();}
     public void SetMovementEnabled(bool enabled){
@@ -564,7 +564,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         nextVehicleBumpTime=Time.time+1.2f;
         pole.Bump(player!=null?player.forward:Vector3.forward);
         CurrentSpeedKmh=Mathf.Max(0f,CurrentSpeedKmh-4f);
-        Debug.Log("Diva Simulator: playful arcade bump.");
+        Debug.Log("Keko Simulator: playful arcade bump.");
     }
     void OnGUI(){if(string.IsNullOrEmpty(startupError))return;GUI.color=new Color(.08f,.08f,.1f,.96f);GUI.Box(new Rect(12,12,Screen.width-24,Screen.height-24),"");GUI.color=Color.white;GUI.Label(new Rect(28,28,Screen.width-56,Screen.height-56),startupError);}
 }
