@@ -148,13 +148,19 @@ public sealed class DivaRiggedCharacter : MonoBehaviour
         accessory.transform.localScale = scale;
         Collider accessoryCollider = accessory.GetComponent<Collider>();
         if (accessoryCollider != null) Destroy(accessoryCollider);
-        Shader shader = Shader.Find("Standard");
+        Shader shader = Resources.Load<Shader>("DivaFallback");
+        if (shader == null) shader = Shader.Find("Standard");
         if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Unlit/Color");
         if (shader != null)
         {
             Material material = new Material(shader);
             material.color = color;
             accessory.GetComponent<Renderer>().sharedMaterial = material;
+        }
+        else
+        {
+            Debug.LogError("DivaFallback shader could not be loaded for character accessory.");
         }
     }
 
