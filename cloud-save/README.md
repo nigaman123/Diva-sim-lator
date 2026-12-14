@@ -3,10 +3,11 @@
 The Unity project now contains a local-first save adapter and a Cloudflare Worker API.
 
 ## Current behavior
-- Money, inventory, fame, story chapter and defeated-rival progress are saved immediately to Android/Unity PlayerPrefs.
+- Money, total inventory, fame, story chapter, defeated-rival progress and separate water/snack/bag counts are saved immediately to Android/Unity PlayerPrefs.
 - The game continues to work offline using the local save.
 - Cloud synchronization is **not active yet**. The Unity constant `WorkerUrl` in `UnityProject/Assets/Scripts/DivaCloudSave.cs` is intentionally blank until the Worker is deployed and its real HTTPS URL is configured.
-- The Worker stores money, inventory, fame, story chapter and defeated-rival progress in one record per randomly generated player UUID in Cloudflare KV.
+- The Worker stores money, total inventory, fame, story chapter, defeated-rival progress and separate water/snack/bag counts in one record per randomly generated player UUID in Cloudflare KV.
+- Run the local Worker tests with `npm test` from this directory. GitHub Actions runs these tests automatically when `cloud-save/**` changes.
 
 ## Deploy the Worker
 1. Create a Cloudflare KV namespace for Diva saves.
@@ -16,7 +17,7 @@ The Unity project now contains a local-first save adapter and a Cloudflare Worke
 5. Set that exact URL as `WorkerUrl` in `DivaCloudSave.cs`, then commit and rebuild the Unity Android app.
 
 ## Important limitations
-- A Cloudflare account and KV namespace are required; neither can be created from this GitHub connection.
+- A Cloudflare account and KV namespace are required; neither can be created from this GitHub connection. The repository still has a placeholder KV namespace ID and the Unity `WorkerUrl` remains blank, so live cloud sync is not enabled.
 - The UUID acts as an unguessable save key, not a full account/login system. Do not treat this as secure account authentication or competitive-game anti-cheat.
 - Cloud sync must be tested on a real Android device with network access before claiming it works.
 - The local save is the fallback if the cloud is unavailable.
