@@ -57,6 +57,12 @@ public class DivaWorldBootstrap : MonoBehaviour
         GameObject o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.name=n;o.transform.SetParent(parent,false);
         o.transform.position=p;o.transform.localScale=s;o.GetComponent<Renderer>().sharedMaterial=m;return o;
     }
+    GameObject BVisual(string n,Vector3 p,Vector3 s,Material m){
+        GameObject o=B(n,p,s,m);
+        Collider collider=o.GetComponent<Collider>();
+        if(collider!=null)Destroy(collider);
+        return o;
+    }
     GameObject S(string n,Vector3 p,Vector3 s,Material m){
         GameObject o=GameObject.CreatePrimitive(PrimitiveType.Sphere);o.name=n;o.transform.position=p;o.transform.localScale=s;o.GetComponent<Renderer>().sharedMaterial=m;return o;
     }
@@ -188,26 +194,28 @@ public class DivaWorldBootstrap : MonoBehaviour
         float frontZ=center.z-side*4.3f;
         B("Outer apartment block "+number,center+Vector3.up*5.25f,new Vector3(9.2f,10.5f,8.6f),facade);
         B("Apartment ground floor plinth "+number,center+new Vector3(0,.42f,0),new Vector3(9.35f,.84f,8.72f),stone);
-        B("Apartment roof trim "+number,center+Vector3.up*10.62f,new Vector3(9.55f,.25f,8.95f),roof);
+        BVisual("Apartment roof trim "+number,center+Vector3.up*10.62f,new Vector3(9.55f,.25f,8.95f),roof);
         B("Apartment entrance door "+number,new Vector3(center.x,1.25f,frontZ),new Vector3(1.35f,2.45f,.12f),wood);
-        B("Apartment door glass "+number,new Vector3(center.x,1.72f,frontZ-side*.07f),new Vector3(.62f,1.1f,.025f),glass);
+        BVisual("Apartment door glass "+number,new Vector3(center.x,1.72f,frontZ-side*.07f),new Vector3(.62f,1.1f,.025f),glass);
         B("Apartment door step "+number,new Vector3(center.x,.12f,frontZ-side*.48f),new Vector3(2.1f,.24f,.9f),stone);
         for(int floor=0;floor<3;floor++){
             float y=3.1f+floor*3.05f;
             for(int window=-1;window<=1;window+=2){
                 float wx=center.x+window*2.65f;
-                B("Apartment window frame "+number,new Vector3(wx,y,frontZ),new Vector3(1.72f,1.55f,.13f),metal);
-                B("Apartment window glass "+number,new Vector3(wx,y,frontZ-side*.08f),new Vector3(1.48f,1.3f,.035f),glass);
-                B("Apartment balcony slab "+number,new Vector3(wx,y-.95f,frontZ-side*.58f),new Vector3(2.05f,.14f,1.15f),stone);
-                B("Apartment balcony rail "+number,new Vector3(wx,y-.43f,frontZ-side*1.12f),new Vector3(2.05f,.78f,.1f),metal);
-                B("Apartment balcony side rail "+number,new Vector3(wx-window*.98f,y-.43f,frontZ-side*.58f),new Vector3(.1f,.78f,1.1f),metal);
-                B("Apartment flower box "+number,new Vector3(wx,y-.79f,frontZ-side*.8f),new Vector3(.8f,.22f,.25f),wood);
-                S("Apartment balcony plant "+number,new Vector3(wx,y-.62f,frontZ-side*.8f),new Vector3(.42f,.38f,.4f),green);
+                BVisual("Apartment window frame "+number,new Vector3(wx,y,frontZ),new Vector3(1.72f,1.55f,.13f),metal);
+                BVisual("Apartment window glass "+number,new Vector3(wx,y,frontZ-side*.08f),new Vector3(1.48f,1.3f,.035f),glass);
+                BVisual("Apartment balcony slab "+number,new Vector3(wx,y-.95f,frontZ-side*.58f),new Vector3(2.05f,.14f,1.15f),stone);
+                BVisual("Apartment balcony rail "+number,new Vector3(wx,y-.43f,frontZ-side*1.12f),new Vector3(2.05f,.78f,.1f),metal);
+                BVisual("Apartment balcony side rail "+number,new Vector3(wx-window*.98f,y-.43f,frontZ-side*.58f),new Vector3(.1f,.78f,1.1f),metal);
+                BVisual("Apartment flower box "+number,new Vector3(wx,y-.79f,frontZ-side*.8f),new Vector3(.8f,.22f,.25f),wood);
+                GameObject plant=S("Apartment balcony plant "+number,new Vector3(wx,y-.62f,frontZ-side*.8f),new Vector3(.42f,.38f,.4f),green);
+                Collider plantCollider=plant.GetComponent<Collider>();if(plantCollider!=null)Destroy(plantCollider);
             }
         }
-        B("Apartment rooftop water tank "+number,center+new Vector3(2.8f,11.35f,1.7f),new Vector3(1.65f,1.2f,1.65f),metal);
-        C("Apartment satellite dish "+number,center+new Vector3(-2.8f,11.2f,1.4f),new Vector3(1.15f,.12f,1.15f),stone,Quaternion.Euler(18f,0,0));
-        B("Apartment air conditioner "+number,new Vector3(center.x-3.4f,2.8f,frontZ-side*.3f),new Vector3(.9f,.55f,.48f),stone);
+        BVisual("Apartment rooftop water tank "+number,center+new Vector3(2.8f,11.35f,1.7f),new Vector3(1.65f,1.2f,1.65f),metal);
+        GameObject dish=C("Apartment satellite dish "+number,center+new Vector3(-2.8f,11.2f,1.4f),new Vector3(1.15f,.12f,1.15f),stone,Quaternion.Euler(18f,0,0));
+        Collider dishCollider=dish.GetComponent<Collider>();if(dishCollider!=null)Destroy(dishCollider);
+        BVisual("Apartment air conditioner "+number,new Vector3(center.x-3.4f,2.8f,frontZ-side*.3f),new Vector3(.9f,.55f,.48f),stone);
         GameObject sign=new GameObject("Apartment number sign "+number);
         sign.transform.position=new Vector3(center.x,2.45f,frontZ-side*.16f);
         sign.transform.rotation=Quaternion.Euler(0,side==1?180f:0f,0);
