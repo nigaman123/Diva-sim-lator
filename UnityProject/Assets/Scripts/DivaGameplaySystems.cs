@@ -27,14 +27,14 @@ public class DivaGameplaySystems : MonoBehaviour
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
     int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; long[] lastShopTalkTicks=new long[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
     readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Kitapçı"};
-    readonly string[] shopOwners={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Diva Pırıltı","Kontes Kestane","Kraliçe Kızıl","Misket","Papatya"};
+    readonly string[] shopOwners={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Dayı Rıza","Usta Cemil","Hakan Abi","Misket","Papatya"};
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot() { if (FindObjectOfType<DivaGameplaySystems>() == null) new GameObject("Diva Gameplay Systems").AddComponent<DivaGameplaySystems>(); }
     float messageUntil;
     string message = "";
     System.Random rng = new System.Random();
     const int NeighbourCount=12;
-    string[] names = { "Nermin", "Fıstık", "Ceviz", "Boncuk", "Karamel", "Tarçın", "Zeytin", "Çıtır", "Lokum", "Pofuduk", "Köpük", "Fırfır", "Diva Pırıltı", "Kontes Kestane", "Kraliçe Kızıl" };
+    string[] names = { "Muzo", "Keko Can", "Fırat", "Tako", "Şapkalı", "Memo", "Çiko", "Berk", "Rıfkı", "Seko", "Cino", "Tufan", "Kırmızı Efe", "Kırmızı Baran", "Kırmızı Volkan" };
     string[][] lines = {
         new[]{"Bugün mahalle çok hareketli!","Sana küçük bir işim var.","Dükkâna yeni ürünler geldi."},
         new[]{"Kolay gelsin!","Bir konuda yardımına ihtiyacım var.","Bugün işler biraz yoğun."},
@@ -103,18 +103,18 @@ public class DivaGameplaySystems : MonoBehaviour
         Color trouser=new Color(.09f,.11f,.15f),shoe=new Color(.055f,.05f,.045f),white=new Color(.96f,.94f,.88f),gold=new Color(.83f,.62f,.25f);
         people=new Person[spots.Length];
         for(int i=0;i<spots.Length;i++){
-            bool rival=i>=NeighbourCount;Transform root=new GameObject((rival?"Diva rival ":"Neighbour ")+names[i]).transform;root.position=spots[i];
-            Color top=tops[i],skin=skins[i],hair=hairs[i];
+            bool rival=i>=NeighbourCount;Transform root=new GameObject((rival?"Red crew ":"Black crew ")+names[i]).transform;root.position=rival?new Vector3(-31f,0f,-18f+(i-NeighbourCount)*3.2f):spots[i];
+            Color top=rival?new Color(.68f,.035f,.045f):new Color(.025f,.03f,.035f),skin=skins[i],hair=hairs[i];
             Transform torso=new GameObject("NPC torso pivot").transform;torso.SetParent(root,false);torso.localPosition=new Vector3(0,1.02f,0);
             Part(torso,"Tailored jacket",PrimitiveType.Capsule,new Vector3(0,.08f,0),new Vector3(.32f,.43f,.22f),top);
             Part(torso,"Jacket lapel",PrimitiveType.Cube,new Vector3(0,.34f,.105f),new Vector3(.22f,.13f,.035f),white);
             Part(torso,"Jacket buttons",PrimitiveType.Sphere,new Vector3(0,.1f,.116f),new Vector3(.025f,.16f,.018f),gold);
             Part(torso,"Neck",PrimitiveType.Cylinder,new Vector3(0,.43f,0),new Vector3(.085f,.11f,.085f),skin);
             Part(torso,"Human face",PrimitiveType.Sphere,new Vector3(0,.68f,.012f),new Vector3(.285f,.34f,.27f),skin);
-            Part(torso,"Hair cap",PrimitiveType.Sphere,new Vector3(0,.81f,-.018f),new Vector3(.3f,.2f,.285f),hair);
+            Part(torso,"Close cropped buzz cut",PrimitiveType.Sphere,new Vector3(0,.81f,-.018f),new Vector3(.3f,.13f,.285f),hair);\n            Part(torso,"Black baseball cap crown",PrimitiveType.Sphere,new Vector3(0,.88f,-.018f),new Vector3(.315f,.17f,.3f),new Color(.008f,.008f,.01f));\n            Part(torso,"Black cap visor",PrimitiveType.Cylinder,new Vector3(0,.81f,.105f),new Vector3(.22f,.025f,.16f),new Color(.008f,.008f,.01f));
             Part(torso,"Hair back",PrimitiveType.Sphere,new Vector3(0,.61f,-.105f),new Vector3(.29f,.28f,.17f),hair);
             for(int side=-1;side<=1;side+=2){Part(torso,"Side hair",PrimitiveType.Sphere,new Vector3(side*.135f,.68f,.025f),new Vector3(.08f,.2f,.13f),hair);Part(torso,"Ear",PrimitiveType.Sphere,new Vector3(side*.145f,.66f,.01f),new Vector3(.055f,.085f,.06f),skin);Part(torso,"Eye",PrimitiveType.Sphere,new Vector3(side*.067f,.69f,.13f),new Vector3(.027f,.037f,.018f),new Color(.025f,.02f,.018f));Part(torso,"Eyebrow",PrimitiveType.Cube,new Vector3(side*.068f,.745f,.13f),new Vector3(.065f,.014f,.018f),hair);}
-            Part(torso,"Nose",PrimitiveType.Sphere,new Vector3(0,.625f,.15f),new Vector3(.035f,.055f,.04f),skin);
+            Part(torso,"Nose",PrimitiveType.Sphere,new Vector3(0,.625f,.15f),new Vector3(.035f,.055f,.04f),skin);\n            Part(torso,"Cheek black spots",PrimitiveType.Sphere,new Vector3(-.105f,.61f,.145f),new Vector3(.04f,.027f,.018f),new Color(.025f,.018f,.015f));\n            Part(torso,"Cheek second spot",PrimitiveType.Sphere,new Vector3(-.065f,.585f,.15f),new Vector3(.018f,.018f,.012f),new Color(.025f,.018f,.015f));
             Transform hips=new GameObject("NPC hips pivot").transform;hips.SetParent(root,false);hips.localPosition=new Vector3(0,.78f,0);
             Part(hips,"Trousers",PrimitiveType.Capsule,new Vector3(0,-.12f,0),new Vector3(.3f,.28f,.2f),trouser);
             Transform la=new GameObject("NPC left arm pivot").transform;la.SetParent(torso,false);la.localPosition=new Vector3(-.22f,.31f,0);
@@ -124,7 +124,7 @@ public class DivaGameplaySystems : MonoBehaviour
             Transform rl=new GameObject("NPC right leg pivot").transform;rl.SetParent(hips,false);rl.localPosition=new Vector3(.13f,-.02f,0);
             foreach(Transform leg in new Transform[]{ll,rl}){Part(leg,"Trouser leg",PrimitiveType.Capsule,new Vector3(0,-.22f,0),new Vector3(.12f,.27f,.13f),trouser);Part(leg,"Lower leg",PrimitiveType.Capsule,new Vector3(0,-.49f,.01f),new Vector3(.09f,.23f,.1f),trouser);Part(leg,"Sneaker",PrimitiveType.Capsule,new Vector3(0,-.69f,.07f),new Vector3(.13f,.09f,.2f),shoe);Part(leg,"Sneaker sole",PrimitiveType.Cube,new Vector3(0,-.76f,.08f),new Vector3(.25f,.035f,.34f),white);}
             Part(root,"Backpack",PrimitiveType.Cube,new Vector3(0,1.15f,-.17f),new Vector3(.34f,.4f,.13f),trouser);
-            if(rival){Part(torso,"Diva sash",PrimitiveType.Cube,new Vector3(0,.12f,.125f),new Vector3(.38f,.09f,.025f),gold);Part(torso,"Diva necklace",PrimitiveType.Sphere,new Vector3(0,.37f,.13f),new Vector3(.08f,.08f,.04f),gold);Part(torso,"Hair jewel",PrimitiveType.Sphere,new Vector3(0,.91f,.02f),new Vector3(.075f,.08f,.05f),new Color(1f,.22f,.48f));}
+            if(rival){Part(torso,"Red crew chest stripe",PrimitiveType.Cube,new Vector3(0,.12f,.125f),new Vector3(.38f,.09f,.025f),new Color(.9f,.12f,.12f));}
             else if(i%3==0)Part(torso,"Neighbour scarf",PrimitiveType.Cube,new Vector3(0,.34f,.13f),new Vector3(.27f,.07f,.035f),white);
             else if(i%3==1)Part(torso,"Neighbour badge",PrimitiveType.Sphere,new Vector3(.18f,.17f,.1f),new Vector3(.075f,.075f,.035f),gold);
             else Part(torso,"Neighbour pocket",PrimitiveType.Cube,new Vector3(-.12f,.04f,.12f),new Vector3(.09f,.1f,.025f),white);
@@ -147,7 +147,7 @@ public class DivaGameplaySystems : MonoBehaviour
         energyText=Label(go.transform,"ENERJİ: "+energy,new Vector2(0,1),new Vector2(28,-158),new Vector2(230,30),16,TextAnchor.MiddleLeft);
         BuildMinimap(go.transform);
         messageText=Label(go.transform,"",new Vector2(.5f,1),new Vector2(0,-112),new Vector2(850,56),23,TextAnchor.MiddleCenter);
-        Button(go.transform,"HİKÂYE",new Vector2(0,1),new Vector2(28,-28),new Vector2(170,58),OpenStory);
+        Button(go.transform,"DEFTER",new Vector2(0,1),new Vector2(28,-28),new Vector2(170,58),OpenNotebook);
         Button(go.transform,"MENÜ",new Vector2(1,1),new Vector2(-145,-132),new Vector2(180,54),OpenMenu);
         speedText=Label(go.transform,"",new Vector2(1,0),new Vector2(-205,295),new Vector2(260,38),20,TextAnchor.MiddleRight);
         Button(go.transform,"YOLDAN GEÇENE PARA SOR",new Vector2(1,0),new Vector2(-205,225),new Vector2(330,62),AskForMoney);
@@ -196,14 +196,14 @@ public class DivaGameplaySystems : MonoBehaviour
     void ShowMainMenu(){
         foreach(Transform child in panel.transform)Destroy(child.gameObject);
         Image panelImage=panel.GetComponent<Image>();if(panelImage)panelImage.color=new Color(.025f,.04f,.055f,.42f);
-        Label(panel.transform,"DİVA SİMÜLATÖRÜ",new Vector2(.24f,.84f),Vector2.zero,new Vector2(520,86),42,TextAnchor.MiddleCenter);
-        Label(panel.transform,"MAHALLENİN HİKÂYESİNE KATIL",new Vector2(.24f,.76f),Vector2.zero,new Vector2(520,40),19,TextAnchor.MiddleCenter);
+        Label(panel.transform,"KEKO SİMÜLATÖR",new Vector2(.24f,.84f),Vector2.zero,new Vector2(520,86),42,TextAnchor.MiddleCenter);
+        Label(panel.transform,"MAHALLEDE KENDİ YOLUNU ÇİZ",new Vector2(.24f,.76f),Vector2.zero,new Vector2(520,40),19,TextAnchor.MiddleCenter);
         Button(panel.transform,"BAŞLAT",new Vector2(.24f,.62f),Vector2.zero,new Vector2(360,58),StartGameFromMenu);
         Button(panel.transform,"MOTOR AL",new Vector2(.24f,.48f),Vector2.zero,new Vector2(360,58),OpenMotorShop);
         Button(panel.transform,"MODİFİYE",new Vector2(.24f,.34f),Vector2.zero,new Vector2(360,58),OpenMotorbikeMods);
         Button(panel.transform,"AYARLAR",new Vector2(.24f,.20f),Vector2.zero,new Vector2(360,58),OpenSettings);
         string garage=selectedBikeType>=0?"Garajındaki motor: "+bikeNames[selectedBikeType]:"Henüz motorun yok. İlk motorunu galeriden al.";
-        Label(panel.transform,garage+"\nCüzdan: "+money+" TL\n\nMahallede 10 ayrı dükkân, farklı işler, yaşayan sakinler ve DİVA YARIŞI seni bekliyor. Yoldan geçen mahalleliye yaklaşarak para isteyebilirsin.",new Vector2(.73f,.48f),Vector2.zero,new Vector2(430,220),20,TextAnchor.MiddleCenter);
+        Label(panel.transform,garage+"\nCüzdan: "+money+" TL\n\nMahallede 10 ayrı dükkân, farklı işler, yaşayan sakinler ve MOTOR YARIŞI seni bekliyor. Yoldan geçen mahalleliye yaklaşarak para isteyebilirsin.",new Vector2(.73f,.48f),Vector2.zero,new Vector2(430,220),20,TextAnchor.MiddleCenter);
         panel.SetActive(true);SetControlsLocked(true);
         CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetMenuOverview(true);
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
@@ -313,16 +313,16 @@ public class DivaGameplaySystems : MonoBehaviour
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();if(worldBootstrap!=null)worldBootstrap.SetFootstepsEnabled(footstepsEnabled);OpenSettings();
     }
     void OpenNeighborhood(){
-        OpenPanel("MAHALLE","Küçük meydan, dükkânlar, park, çeşme ve mahalle sakinleri seni bekliyor. Her dükkânda sahibiyle konuşabilir ve iş sorabilirsin.\n\nAçık dükkân sayısı: 10\nDİVA EVİ kuzey caddesinde. Yatağa yaklaşarak uyu veya kısa dinlen. Parktaki pembe motosiklete yaklaş ve ETKİLEŞİM düğmesine basarak bin.");
+        OpenPanel("MAHALLE","Küçük meydan, dükkânlar, park, çeşme ve mahalle sakinleri seni bekliyor. Her dükkânda sahibiyle konuşabilir ve iş sorabilirsin.\n\nAçık dükkân sayısı: 10\nFAKİR EV kuzey caddesinde. Yatağa yaklaşarak uyu veya kısa dinlen. Parktaki pembe motosiklete yaklaş ve ETKİLEŞİM düğmesine basarak bin.");
         Button(panel.transform,"MAHALLE HARİTASI",new Vector2(.5f,0),new Vector2(0,98),new Vector2(300,54),OpenMap);
     }
     void OpenNotebook(){
         string job=activeJob>=0?(activeJobKind==1?"Açık iş: "+jobProgress+"/"+jobRequired+" temizlik noktası.":"Açık iş: "+(jobProgress+1)+"/"+jobRequired+" teslimat."):"Açık iş yok.";
-        string text="Cüzdan: "+money+" TL\nEnerji: "+energy+"/100\nŞöhret: "+fame+"\nKazanılan diva tacı: "+defeatedRivals+"/3\nMahalle borcu: "+debt+" TL\n"+job+"\n\nDinlenmek için DİVA EVİNE git. Esnaf yakınlığı yavaş artar; sohbet ve tamamlanan işler zamanla güven kazandırır.";
+        string text="Cüzdan: "+money+" TL\nEnerji: "+energy+"/100\nŞöhret: "+fame+"\nGeçilen rakip: "+defeatedRivals+"/3\nMahalle borcu: "+debt+" TL\n"+job+"\n\nDinlenmek için FAKİR EVİNE git. Esnaf yakınlığı yavaş artar; sohbet ve tamamlanan işler zamanla güven kazandırır.";
         OpenPanel("DEFTERİM",text);
         Button(panel.transform,"300 TL BORÇ AL",new Vector2(.5f,0),new Vector2(-150,98),new Vector2(250,54),BorrowMoney);
         Button(panel.transform,"BORCU ÖDE",new Vector2(.5f,0),new Vector2(150,98),new Vector2(220,54),RepayDebt);
-        Button(panel.transform,"DİVA YARIŞI",new Vector2(.5f,0),new Vector2(305,28),new Vector2(240,50),OpenDivaRace);
+        Button(panel.transform,"MOTOR YARIŞI",new Vector2(.5f,0),new Vector2(305,28),new Vector2(240,50),OpenDivaRace);
     }
     void BorrowMoney(){
         if(debt>0){OpenPanel("BORCUN VAR","Yeni borç almadan önce mevcut "+debt+" TL borcunu ödemelisin.");return;}
@@ -335,7 +335,7 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void OpenDivaRace(){
         string body="Mahalle meydanında seninle birlikte toplam 10 yarışmacı sahneye çıkacak. Katılım bedeli 250 TL. Tarz puanın şöhretin ve sahne enerjinle artar. İlk 3 sıraya ödül verilir; birinci 1.000 TL kazanır. Önce esnaftan iş alıp para ve şöhret biriktir!";
-        OpenPanel("10 KİŞİLİK MAHALLE DİVA YARIŞI",body);
+        OpenPanel("MAHALLE MOTOR YARIŞI",body);
         Button(panel.transform,"YARIŞMAYA KATIL - 250 TL",new Vector2(.5f,0),new Vector2(0,98),new Vector2(360,58),StartDivaRace);
     }
     void StartDivaRace(){
@@ -576,7 +576,7 @@ public class DivaGameplaySystems : MonoBehaviour
         OpenPanel("MAHALLEYE DÖNDÜN","Evin artık dinlenmek için hazır. İstediğin zaman tekrar gelebilirsin.");
     }
     void OpenSleepMenu(){
-        OpenPanel("YATAK ODASI","Enerjin: "+energy+"/100\n\nTam uyku 8 saat geçirir ve enerjini tamamen doldurur. Kısa dinlenme 2 saat geçirir ve 35 enerji kazandırır.");
+        OpenPanel("EVDE DİNLEN","Enerjin: "+energy+"/100\n\nTam uyku 8 saat geçirir ve enerjini tamamen doldurur. Kısa dinlenme 2 saat geçirir ve 35 enerji kazandırır.");
         Button(panel.transform,"8 SAAT UYU",new Vector2(.5f,0),new Vector2(-155,98),new Vector2(260,54),()=>StartSleep(8f,100));
         Button(panel.transform,"2 SAAT DİNLEN",new Vector2(.5f,0),new Vector2(155,98),new Vector2(260,54),()=>StartSleep(2f,Mathf.Min(100,energy+35)));
     }
