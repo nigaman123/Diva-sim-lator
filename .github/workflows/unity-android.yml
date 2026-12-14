@@ -58,7 +58,7 @@ jobs:
         with:
           tag_name: keko-${{ github.run_number }}
           name: Keko Simulator APK #${{ github.run_number }}
-          prerelease: true
+          prerelease: false
           files: build/Android/*.apk
 
       - name: Upload APK
