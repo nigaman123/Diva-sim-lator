@@ -273,11 +273,26 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(panel.transform,"SEYİRCİYİ SELAMLA",new Vector2(.5f,.28f),Vector2.zero,new Vector2(320,54),()=>PerformRaceMove(2));
     }
     void PerformRaceMove(int move){
+        if(move<0||move>2||raceRound>=3)return;
         int bonus=rng.Next(10,18)+Mathf.Clamp(fame/45,0,5)+(move==raceRound?5:0);
         racePlayerScore=Mathf.Clamp(racePlayerScore+bonus,0,100);
         raceRound++;
-        if(raceRound<3){OpenRaceRound();return;}
-        FinishDivaRace();
+        StartCoroutine(PlayRaceAction(move));
+    }
+    IEnumerator PlayRaceAction(int move){
+        if(player==null){if(raceRound<3)OpenRaceRound();else FinishDivaRace();yield break;}
+        Quaternion originalRotation=player.rotation;Vector3 originalScale=player.localScale;
+        float elapsed=0f,duration=.85f;
+        while(elapsed<duration){
+            elapsed+=Time.unscaledDeltaTime;float t=Mathf.Clamp01(elapsed/duration);
+            float pulse=Mathf.Sin(t*Mathf.PI);
+            if(move==0)player.localScale=new Vector3(originalScale.x*(1f+.09f*pulse),originalScale.y*(1f+.14f*pulse),originalScale.z*(1f+.09f*pulse));
+            else if(move==1)player.rotation=originalRotation*Quaternion.Euler(0,360f*t,0);
+            else player.rotation=originalRotation*Quaternion.Euler(0,0,Mathf.Sin(t*Mathf.PI*2f)*13f);
+            yield return null;
+        }
+        player.rotation=originalRotation;player.localScale=originalScale;
+        if(raceRound<3)OpenRaceRound();else FinishDivaRace();
     }
     void FinishDivaRace(){
         var standings=new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string,int>>();
