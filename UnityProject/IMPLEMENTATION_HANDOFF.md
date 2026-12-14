@@ -97,3 +97,17 @@ Static source inspection is not a Unity compile. A green Godot workflow is not a
 - Added camera obstruction handling using a sphere cast so the follow camera shortens its distance rather than freely clipping through nearby geometry.
 - Shop product screen title now reflects the actual shop entered. Frame target is consistently 60 FPS across the two runtime systems.
 - Source-level checks were run before committing these edits. They are static checks only: Unity Editor compilation, an Android build, live device gameplay, camera behavior, and touch-layout validation remain unperformed in this environment.
+
+ 
+## 2026-12-14 — home, sleep, energy, motorbike and city/character pass
+
+- Added a separate original Diva home at the north end of the neighbourhood, with a door, porch, windows, roof, garden details, interior room layout, bed/mattress, bedside furniture and map marker. Home interaction is proximity-based through the existing ETKİLEŞİM control.
+- Added sleep choices: an eight-hour sleep restores energy to 100; a two-hour rest restores up to 35 energy. Both advance the saved in-game clock. Walking drains energy over time; at low energy the character moves more slowly. Energy is stored in PlayerPrefs.
+- The world clock is now a saved day/minute value used by the daylight and night lighting transition, with validation for non-finite saved time and bounded day count. The HUD reads the same shared clock rather than calculating a second independent clock.
+- Added a stylized procedural pink motorbike near the starting area. The player can mount/dismount with ETKİLEŞİM, steer/move with the existing joystick, see km/h while riding, and use a wider camera follow distance. A short post-interaction cooldown avoids immediate remount loops.
+- Added upper-storey balconies, railings, flower boxes and street bins; refined the home floor/entry geometry and added shell/face accents to the player and neighbourhood models. Shopkeeper models gained store-specific headwear/accessories and subtle idle motion.
+- Corrected the contest standings so the printed nine NPC names are drawn from the actual displayed contestant models instead of a mismatched hard-coded list. Updated the neighbourhood tutorial with the home and motorbike locations.
+- Added/updated `UnityProject/Tools/audit_unity_source.py` and `.github/workflows/unity-source-audit.yml`. The latest GitHub Actions run for commit `beddd10f0f6ab9b575eb82f9f34b4d8f3a17a165` passed **26/26** static source checks.
+- Static checks do not compile or execute Unity C#. The Unity Editor, Unity Build Automation, Unity Android APK build and physical-device test have not been run here. Home/bed collision layout, the sleep transition, motorcycle mounting/steering, camera framing, touch layout and Android performance still need validation in Unity on a real device.
+- Remaining art limitation: characters, house, balconies, shops and motorcycle are still procedural low-poly primitive-based models. They are more detailed than the earliest placeholder pass, but are not complete professionally modelled/rigged assets or imported animation clips. Separate throttle/brake touch controls, vehicle collision/fall behaviour, traffic AI and live Cloudflare sync also remain unfinished.
+- This section supersedes earlier status notes in this handoff that said there was no loan, no sleep/home or no vehicle. Earlier five-minute affinity/+2 notes are superseded by the current rule: no first-chat points, at most +1 chat point per ten-minute per-store cooldown, and +1 per completed shop job.
