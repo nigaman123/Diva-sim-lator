@@ -132,7 +132,7 @@ def main():
     results.append(require("camera uses obstruction checks and a vehicle framing mode", "Physics.SphereCastAll" in world and "ResolveCameraPosition" in world and "SetRideMode" in world))
     results.append(require("landscape orientation and mobile joystick exist", "Screen.orientation=ScreenOrientation.LandscapeLeft" in world and "TouchStick" in world))
 
-    results.append(require("Diva house and furnished bedroom exist", all(x in world for x in ("void BuildHome()", "BuildHome();", "HomeDoorPosition", "HomeBedPosition", "DIVA EVİ", "Bedroom mattress"))))
+    results.append(require("Diva house and furnished bedroom exist", all(x in world for x in ("void BuildHome()", "BuildHome();", "HomeDoorPosition", "HomeBedPosition", "FAKİR EV", "Bedroom mattress"))))
     results.append(require("sleep enters/exits home and advances the clock", all(x in game for x in ("void EnterHome()", "void ExitHome()", "void OpenSleepMenu()", "IEnumerator SleepRoutine", "AdvanceWorldTimeHours(hours)"))))
     results.append(require("energy drains while moving, persists and slows tired movement", all(x in game for x in ('PlayerPrefs.GetInt("diva_energy",100)', 'PlayerPrefs.SetInt("diva_energy",energy)', "energyDrainTimer>=30f", "SetMovementMultiplier(energy<=15?.72f:1f)")) and "SetMovementMultiplier" in world))
     results.append(require("sleep restores energy and supports short rest", "StartSleep(8f,100)" in game and "StartSleep(2f,Mathf.Min(100,energy+35))" in game))
@@ -147,7 +147,7 @@ def main():
     results.append(require("plaza paving and trees have denser visual detail", all(x in world for x in ("z+=2", "x+=2", "Mature tree trunk", "Rounded leaf cluster", "Tree upper foliage"))))
     results.append(require("race standings use the actual displayed contestant names", "contestantName=people!=null&&i<people.Length?people[i].name" in game and "string[] rivals={" not in game))
     results.append(require("the home is marked on the map", 'new Vector2(.5f,.94f)' in game))
-    results.append(require("Android scene, landscape, app name and splash settings are configured", "Assets/Scenes/Main.unity" in editor_build and "PlayerSettings.productName = \"Diva Simulator\"" in android_settings and "UIOrientation.LandscapeLeft" in android_settings and "PlayerSettings.SplashScreen.showUnityLogo = false" in android_settings))
+    results.append(require("Android scene, landscape, app name and splash settings are configured", "Assets/Scenes/Main.unity" in editor_build and "PlayerSettings.productName = \"Keko Simülatör\"" in android_settings and "UIOrientation.LandscapeLeft" in android_settings and "PlayerSettings.SplashScreen.showUnityLogo = false" in android_settings))
 
     results.append(require("rigged runtime loads the FBX and includes all six named animation states", all(x in rig for x in ('Resources.Load<GameObject>("Characters/DivaRoach")', 'Play("Idle")', 'Play("Fall")', 'Play("GetUp")', 'Play(running ? "Run" : "Walk")', 'Play("Ride")'))))
     results.append(require("Unity importer uses Legacy clips and configures animation takes", all(x in importer for x in ("ModelImporterAnimationType.Legacy", "OnPreprocessAnimation", "defaultClipAnimations", "clips[i].loop = loops"))))
