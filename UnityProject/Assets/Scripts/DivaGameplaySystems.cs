@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -16,7 +17,10 @@ public class DivaGameplaySystems : MonoBehaviour
     GameObject panel;
     int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
     bool insideShop, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
-    GameObject jobMarker;
+    GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
+    int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; float[] lastShopTalkAt=new float[10]; bool footstepsEnabled=true;
+    readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Kitapçı"};
+    readonly string[] shopOwners={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Diva Pırıltı","Kontes Kestane","Kraliçe Kızıl","Misket","Papatya"};
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot() { if (FindObjectOfType<DivaGameplaySystems>() == null) new GameObject("Diva Gameplay Systems").AddComponent<DivaGameplaySystems>(); }
     float messageUntil;
@@ -43,10 +47,14 @@ public class DivaGameplaySystems : MonoBehaviour
         worldBootstrap = FindObjectOfType<DivaWorldBootstrap>();
         var saved = DivaCloudSave.LoadLocal();
         money = Mathf.Max(0,saved.money); inventory = Mathf.Max(0,saved.inventory); waterCount=Mathf.Max(0,saved.waterCount); snackCount=Mathf.Max(0,saved.snackCount); bagCount=Mathf.Max(0,saved.bagCount); fame=Mathf.Max(0,saved.fame); storyChapter=Mathf.Clamp(saved.storyChapter,0,6); defeatedRivals=Mathf.Clamp(saved.defeatedRivals,0,3);
-        BuildPeople(); BuildHud(); initialized = true;
+        if(saved.shopAffinity!=null&&saved.shopAffinity.Length==10)shopAffinity=(int[])saved.shopAffinity.Clone();
+        footstepsEnabled=PlayerPrefs.GetInt("diva_footsteps_enabled",1)==1;
+        if(worldBootstrap!=null)worldBootstrap.SetFootstepsEnabled(footstepsEnabled);
+        BuildPeople(); BuildHud(); initialized = true; ShowMainMenu();
         DivaCloudSave.SyncFromCloud(data => {
             if (data == null) return;
             money = Mathf.Max(0,data.money); inventory = Mathf.Max(0,data.inventory); waterCount=Mathf.Max(0,data.waterCount); snackCount=Mathf.Max(0,data.snackCount); bagCount=Mathf.Max(0,data.bagCount); fame=Mathf.Max(0,data.fame); storyChapter=Mathf.Clamp(data.storyChapter,0,6); defeatedRivals=Mathf.Clamp(data.defeatedRivals,0,3);
+            if(data.shopAffinity!=null&&data.shopAffinity.Length==10)shopAffinity=(int[])data.shopAffinity.Clone();
             if(people!=null)foreach(var person in people)if(person!=null&&person.rival)person.defeated=person.rivalLevel<=defeatedRivals;
             RefreshHud();
         });
@@ -161,11 +169,129 @@ public class DivaGameplaySystems : MonoBehaviour
         fameText=Label(go.transform,"Şöhret: "+fame,new Vector2(1,1),new Vector2(-28,-78),new Vector2(240,42),22,TextAnchor.MiddleRight);
         messageText=Label(go.transform,"",new Vector2(.5f,1),new Vector2(0,-112),new Vector2(850,56),23,TextAnchor.MiddleCenter);
         Button(go.transform,"HİKÂYE",new Vector2(0,1),new Vector2(28,-28),new Vector2(170,58),OpenStory);
+        Button(go.transform,"MENÜ",new Vector2(1,1),new Vector2(-145,-132),new Vector2(180,54),OpenMenu);
         Button(go.transform,"BEN DİVAYIM, PARA VER!",new Vector2(1,0),new Vector2(-205,225),new Vector2(330,62),AskForMoney);
         Button(go.transform,"ETKİLEŞİM",new Vector2(1,0),new Vector2(-130,135),new Vector2(210,76),Interact);
+        Button(go.transform,"HARİTA",new Vector2(1,0),new Vector2(-130,48),new Vector2(210,58),OpenMap);
         panel=new GameObject("Dialog panel");panel.transform.SetParent(go.transform,false);var img=panel.AddComponent<Image>();img.color=new Color(.055f,.06f,.09f,.65f);
         var rt=panel.GetComponent<RectTransform>();rt.anchorMin=Vector2.zero;rt.anchorMax=Vector2.one;rt.offsetMin=Vector2.zero;rt.offsetMax=Vector2.zero;
         panel.SetActive(false);RefreshHud();
+    }
+    void ShowMainMenu(){
+        foreach(Transform child in panel.transform)Destroy(child.gameObject);
+        Label(panel.transform,"DİVA SİMÜLATÖRÜ",new Vector2(.5f,1),new Vector2(0,-92),new Vector2(720,78),42,TextAnchor.MiddleCenter);
+        Label(panel.transform,"MAHALLENİN EN DİVASI OL!",new Vector2(.5f,1),new Vector2(0,-148),new Vector2(640,42),21,TextAnchor.MiddleCenter);
+        Button(panel.transform,"MAHALLEYE GİR / DEVAM ET",new Vector2(.5f,.67f),Vector2.zero,new Vector2(380,68),ClosePanel);
+        Button(panel.transform,"AYARLAR",new Vector2(.5f,.51f),Vector2.zero,new Vector2(310,58),OpenSettings);
+        Button(panel.transform,"MAHALLE",new Vector2(.5f,.37f),Vector2.zero,new Vector2(310,58),OpenNeighborhood);
+        Button(panel.transform,"DİVA YARIŞI",new Vector2(.5f,.23f),Vector2.zero,new Vector2(310,58),OpenDivaRace);
+        Button(panel.transform,"DEFTERİM / BORCUM",new Vector2(.5f,.09f),new Vector2(0,20),new Vector2(310,54),OpenNotebook);
+        panel.SetActive(true);SetControlsLocked(true);
+    }
+    void OpenMenu(){ShowMainMenu();}
+    void OpenSettings(){
+        foreach(Transform child in panel.transform)Destroy(child.gameObject);
+        int quality=Mathf.Clamp(PlayerPrefs.GetInt("diva_quality",1),0,Mathf.Max(0,QualitySettings.names.Length-1));
+        string qualityName=QualitySettings.names.Length>0?QualitySettings.names[quality]:"Varsayılan";
+        Label(panel.transform,"AYARLAR",new Vector2(.5f,1),new Vector2(0,-55),new Vector2(560,60),32,TextAnchor.MiddleCenter);
+        Label(panel.transform,"Grafik düzeyi: "+qualityName,new Vector2(.5f,.76f),Vector2.zero,new Vector2(600,45),23,TextAnchor.MiddleCenter);
+        int count=Mathf.Max(1,QualitySettings.names.Length);
+        Button(panel.transform,"DÜŞÜK",new Vector2(.5f,.63f),new Vector2(-185,0),new Vector2(160,54),()=>SetGraphics(0));
+        Button(panel.transform,"ORTA",new Vector2(.5f,.63f),Vector2.zero,new Vector2(160,54),()=>SetGraphics(Mathf.Min(1,count-1)));
+        Button(panel.transform,"YÜKSEK",new Vector2(.5f,.63f),new Vector2(185,0),new Vector2(160,54),()=>SetGraphics(count-1));
+        Button(panel.transform,footstepsEnabled?"YÜRÜME SESİ: AÇIK":"YÜRÜME SESİ: KAPALI",new Vector2(.5f,.43f),Vector2.zero,new Vector2(330,58),ToggleFootsteps);
+        Button(panel.transform,"ANA MENÜ",new Vector2(.5f,0),new Vector2(0,28),new Vector2(220,54),ShowMainMenu);
+        panel.SetActive(true);SetControlsLocked(true);
+    }
+    void SetGraphics(int level){
+        int max=Mathf.Max(0,QualitySettings.names.Length-1);level=Mathf.Clamp(level,0,max);
+        QualitySettings.SetQualityLevel(level,true);PlayerPrefs.SetInt("diva_quality",level);PlayerPrefs.Save();OpenSettings();
+    }
+    void ToggleFootsteps(){
+        footstepsEnabled=!footstepsEnabled;PlayerPrefs.SetInt("diva_footsteps_enabled",footstepsEnabled?1:0);PlayerPrefs.Save();
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();if(worldBootstrap!=null)worldBootstrap.SetFootstepsEnabled(footstepsEnabled);OpenSettings();
+    }
+    void OpenNeighborhood(){
+        OpenPanel("MAHALLE","Küçük meydan, dükkânlar, park, çeşme ve mahalle sakinleri seni bekliyor. Her dükkânda sahibiyle konuşabilir, iş sorabilir ve yakınlığını artırabilirsin.\n\nAçık dükkân sayısı: 10");
+        Button(panel.transform,"MAHALLE HARİTASI",new Vector2(.5f,0),new Vector2(0,98),new Vector2(300,54),OpenMap);
+    }
+    void OpenNotebook(){
+        string job=activeJob>=0&&jobTarget>=0&&people!=null?"Açık iş: "+people[jobTarget].name+" kişisine teslimat.":"Açık iş yok.";
+        string text="Cüzdan: "+money+" TL\nŞöhret: "+fame+"\nKazanılan diva tacı: "+defeatedRivals+"/3\nMahalle borcu: 0 TL (şu anda borcun yok)\n"+job+"\n\nDükkân yakınlıkları kayıtlı tutulur.";
+        OpenPanel("DEFTERİM",text);
+        Button(panel.transform,"DİVA YARIŞI",new Vector2(.5f,0),new Vector2(0,98),new Vector2(260,54),OpenDivaRace);
+    }
+    void OpenDivaRace(){
+        string body="Mahalle meydanında seninle birlikte toplam 10 yarışmacı sahneye çıkacak. Katılım bedeli 250 TL. Tarz puanın şöhretin ve sahne enerjinle artar. İlk 3 sıraya ödül verilir; birinci 1.000 TL kazanır. Önce esnaftan iş alıp para ve şöhret biriktir!";
+        OpenPanel("10 KİŞİLİK MAHALLE DİVA YARIŞI",body);
+        Button(panel.transform,"YARIŞMAYA KATIL - 250 TL",new Vector2(.5f,0),new Vector2(0,98),new Vector2(360,58),StartDivaRace);
+    }
+    void StartDivaRace(){
+        const int entryFee=250;
+        if(money<entryFee){OpenPanel("ÖNCE PARA BİRİKTİR","Yarışmaya katılmak için 250 TL gerekiyor. Her dükkândan iş isteyebilir, tamamladığında 150 TL kazanabilirsin.");return;}
+        money-=entryFee;
+        var standings=new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string,int>>();
+        int playerScore=Mathf.Clamp(42+fame/4+rng.Next(0,31),0,100);
+        standings.Add(new System.Collections.Generic.KeyValuePair<string,int>("SEN - DİVA",playerScore));
+        string[] rivals={"Diva Pırıltı","Kontes Kestane","Kraliçe Kızıl","Fıstık","Boncuk","Karamel","Misket","Papatya","Limon"};
+        for(int i=0;i<rivals.Length;i++){
+            int score=Mathf.Clamp(43+i*2+rng.Next(0,34),0,100);
+            standings.Add(new System.Collections.Generic.KeyValuePair<string,int>(rivals[i],score));
+        }
+        standings.Sort((a,b)=>b.Value.CompareTo(a.Value));
+        int rank=10;string board="Sıralama:\n";
+        for(int i=0;i<standings.Count;i++){
+            board+=(i+1)+". "+standings[i].Key+" — "+standings[i].Value+" puan\n";
+            if(standings[i].Key=="SEN - DİVA")rank=i+1;
+        }
+        if(rank==1){money+=1000;fame+=35;board+="\nBirincilik ödülü: 1.000 TL + 35 şöhret!";}
+        else if(rank<=3){money+=250;fame+=12;board+="\nİlk üç ödülü: 250 TL + 12 şöhret.";}
+        else board+="\nBu kez dereceye giremedin. İş yapıp şöhretini yükselt, yeniden katılabilirsin.";
+        SaveProgress();StartCoroutine(RaceCinematic(board,rank));
+    }
+    IEnumerator RaceCinematic(string board,int rank){
+        CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.PlayCinematic(4.8f);
+        OpenPanel("SAHNE IŞIKLARI YANIYOR!","Sunucu seni ve diğer 9 yarışmacıyı sahneye çağırıyor. Jüri tarzını, enerjini ve özgüvenini değerlendiriyor...");
+        yield return new WaitForSecondsRealtime(1.8f);
+        OpenPanel(rank==1?"ŞAMPİYON SENSİN!":"YARIŞMA SONUÇLARI",board);
+    }
+    void OpenMap(){
+        foreach(Transform child in panel.transform)Destroy(child.gameObject);
+        Label(panel.transform,"MAHALLE HARİTASI",new Vector2(.5f,1),new Vector2(0,-42),new Vector2(600,58),31,TextAnchor.MiddleCenter);
+        GameObject map=new GameObject("Clickable neighbourhood map",typeof(Image),typeof(DivaMapTap));map.transform.SetParent(panel.transform,false);
+        RectTransform mr=map.GetComponent<RectTransform>();mr.anchorMin=mr.anchorMax=new Vector2(.5f,.52f);mr.pivot=new Vector2(.5f,.5f);mr.anchoredPosition=Vector2.zero;mr.sizeDelta=new Vector2(700,400);
+        Image baseImage=map.GetComponent<Image>();baseImage.color=new Color(.22f,.37f,.25f,1f);baseImage.raycastTarget=true;
+        MapRect(map.transform,new Vector2(.5f,.5f),new Vector2(1f,.14f),new Color(.2f,.22f,.24f));
+        MapRect(map.transform,new Vector2(.5f,.5f),new Vector2(.14f,1f),new Color(.2f,.22f,.24f));
+        MapRect(map.transform,new Vector2(.5f,.19f),new Vector2(.82f,.035f),new Color(.2f,.22f,.24f));
+        MapRect(map.transform,new Vector2(.5f,.81f),new Vector2(.82f,.035f),new Color(.2f,.22f,.24f));
+        MapRect(map.transform,new Vector2(.18f,.5f),new Vector2(.035f,.78f),new Color(.2f,.22f,.24f));
+        MapRect(map.transform,new Vector2(.82f,.5f),new Vector2(.035f,.78f),new Color(.2f,.22f,.24f));
+        for(int x=0;x<5;x++)for(int z=0;z<2;z++)MapRect(map.transform,new Vector2(x*.12f+.2f,z==0?.11f:.89f),new Vector2(.07f,.06f),new Color(.77f,.61f,.43f));
+        MapRect(map.transform,new Vector2(.5f,.5f),new Vector2(.1f,.1f),new Color(.1f,.55f,.75f));
+        map.GetComponent<DivaMapTap>().onPicked=SetDestinationFromMap;
+        Label(panel.transform,"Haritada bir noktaya dokun: oraya hedef işareti koyulur. Karakteri joystick ile hedefe götür.",new Vector2(.5f,0),new Vector2(0,114),new Vector2(850,48),17,TextAnchor.MiddleCenter);
+        Button(panel.transform,"İŞARETİ KALDIR",new Vector2(.5f,0),new Vector2(-145,40),new Vector2(250,54),()=>{ClearDestination(true);OpenMap();});
+        Button(panel.transform,"KAPAT",new Vector2(.5f,0),new Vector2(145,40),new Vector2(180,54),ClosePanel);
+        panel.SetActive(true);SetControlsLocked(true);
+    }
+    void MapRect(Transform parent,Vector2 anchor,Vector2 size,Color color){
+        GameObject g=new GameObject("Map detail",typeof(Image));g.transform.SetParent(parent,false);RectTransform r=g.GetComponent<RectTransform>();
+        r.anchorMin=r.anchorMax=anchor;r.pivot=new Vector2(.5f,.5f);r.anchoredPosition=Vector2.zero;r.sizeDelta=new Vector2(700*size.x,400*size.y);
+        Image image=g.GetComponent<Image>();image.color=color;image.raycastTarget=false;
+    }
+    void SetDestinationFromMap(Vector2 uv){
+        if(insideShop){Show("Dükkân içindeyken haritada hedef seçemezsin.");return;}
+        destinationTarget=new Vector3(Mathf.Lerp(-54f,54f,uv.x),0,Mathf.Lerp(-54f,54f,uv.y));destinationActive=true;
+        if(destinationMarker!=null)Destroy(destinationMarker);
+        destinationMarker=new GameObject("Player map destination marker");destinationMarker.transform.position=destinationTarget+Vector3.up*.04f;
+        GameObject ring=GameObject.CreatePrimitive(PrimitiveType.Cylinder);ring.name="Destination ring";ring.transform.SetParent(destinationMarker.transform,false);ring.transform.localPosition=new Vector3(0,.08f,0);ring.transform.localScale=new Vector3(.62f,.055f,.62f);ring.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.72f,.08f));Destroy(ring.GetComponent<Collider>());
+        GameObject beacon=GameObject.CreatePrimitive(PrimitiveType.Sphere);beacon.name="Destination beacon";beacon.transform.SetParent(destinationMarker.transform,false);beacon.transform.localPosition=new Vector3(0,1.6f,0);beacon.transform.localScale=Vector3.one*.42f;beacon.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.25f,.12f));Destroy(beacon.GetComponent<Collider>());
+        Show("HEDEF HARİTADA İŞARETLENDİ! Joystick ile oraya ilerle.");ClosePanel();
+    }
+    void ClearDestination(bool notify){
+        destinationActive=false;if(destinationMarker!=null){Destroy(destinationMarker);destinationMarker=null;}
+        if(notify)Show("Harita hedefi kaldırıldı.");
     }
     Text Label(Transform parent,string value,Vector2 anchor,Vector2 pos,Vector2 size,int font,TextAnchor align)
     {
@@ -204,7 +330,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(fameText)fameText.text="Şöhret: "+fame;
         if(inventoryLabel)inventoryLabel.text=InventorySummary();
     }
-    void SaveProgress(){DivaCloudSave.Save(money,inventory,fame,storyChapter,defeatedRivals,waterCount,snackCount,bagCount);RefreshHud();if(inventoryLabel)inventoryLabel.text=InventorySummary();}
+    void SaveProgress(){DivaCloudSave.Save(money,inventory,fame,storyChapter,defeatedRivals,waterCount,snackCount,bagCount,shopAffinity);RefreshHud();if(inventoryLabel)inventoryLabel.text=InventorySummary();}
     void Interact()
     {
         if(player==null)return;
