@@ -446,7 +446,7 @@ public class DivaGameplaySystems : MonoBehaviour
         Show("Bir mahalleliye veya dükkân kapısına yaklaş.");
     }
     void TryCleanJob(){
-        int found=-1;float best=3.5f;
+        int found=-1;float best=1.15f;
         for(int i=0;i<jobCleanupItems.Length;i++){
             GameObject item=jobCleanupItems[i];if(item==null)continue;
             float d=Vector3.Distance(player.position,item.transform.position);
@@ -724,7 +724,7 @@ public class DivaGameplaySystems : MonoBehaviour
         }
         for(int i=0;i<required;i++){
             float x=-currentShopSide*(.25f+(i%2)*.55f);
-            float z=-1.35f+(i/2)*1.35f+(shopIndex%3-.9f)*.18f;
+            float z=-1.8f+i*1.2f+(shopIndex%3-.9f)*.12f;
             GameObject trash=GameObject.CreatePrimitive(PrimitiveType.Cube);
             trash.name="Cleanup task debris "+i;
             trash.transform.position=origin+new Vector3(x,.12f,z);
