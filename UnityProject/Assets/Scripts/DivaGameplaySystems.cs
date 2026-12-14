@@ -18,7 +18,7 @@ public class DivaGameplaySystems : MonoBehaviour
     int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
     bool insideShop, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
-    int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; float[] lastShopTalkAt=new float[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0;
+    int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; float[] lastShopTalkAt=new float[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; GameObject raceStageRoot; Vector3 raceReturnPosition;
     readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Kitapçı"};
     readonly string[] shopOwners={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Diva Pırıltı","Kontes Kestane","Kraliçe Kızıl","Misket","Papatya"};
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -230,7 +230,41 @@ public class DivaGameplaySystems : MonoBehaviour
         const int entryFee=250;
         if(money<entryFee){OpenPanel("ÖNCE PARA BİRİKTİR","Yarışmaya katılmak için 250 TL gerekiyor. Her dükkândan iş isteyebilir, tamamladığında 150 TL kazanabilirsin.");return;}
         money-=entryFee;raceRound=0;racePlayerScore=Mathf.Clamp(28+fame/5+rng.Next(0,9),0,65);
+        BuildRaceStage();
         OpenRaceRound();
+    }
+    void BuildRaceStage(){
+        if(raceStageRoot!=null)Destroy(raceStageRoot);
+        raceReturnPosition=player.position;
+        raceStageRoot=new GameObject("Diva contest stage");
+        Vector3 center=player.position+Vector3.forward*2.6f;
+        GameObject platform=GameObject.CreatePrimitive(PrimitiveType.Cube);
+        platform.name="Pink contest runway";platform.transform.SetParent(raceStageRoot.transform,false);
+        platform.transform.position=center+Vector3.down*.23f;platform.transform.localScale=new Vector3(14f,.42f,9f);
+        platform.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.48f,.12f,.3f));
+        GameObject trim=GameObject.CreatePrimitive(PrimitiveType.Cube);
+        trim.name="Gold stage trim";trim.transform.SetParent(raceStageRoot.transform,false);
+        trim.transform.position=center+new Vector3(0,.02f,0);trim.transform.localScale=new Vector3(14.2f,.08f,9.2f);
+        trim.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.9f,.65f,.17f));
+        for(int side=-1;side<=1;side+=2){
+            GameObject post=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            post.name="Stage light column";post.transform.SetParent(raceStageRoot.transform,false);
+            post.transform.position=center+new Vector3(side*6.1f,2f,2f);post.transform.localScale=new Vector3(.22f,2f,.22f);
+            post.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.84f,.78f,.53f));
+            GameObject lamp=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            lamp.name="Warm stage lamp";lamp.transform.SetParent(raceStageRoot.transform,false);
+            lamp.transform.position=center+new Vector3(side*6.1f,4.1f,2f);lamp.transform.localScale=Vector3.one*.55f;
+            lamp.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.78f,.3f));
+        }
+        // Nine original neighbourhood roaches appear beside the player for the ten-person contest.
+        for(int i=0;i<9;i++){
+            Person source=people[i%people.Length];
+            GameObject copy=Instantiate(source.root.gameObject);
+            copy.name="Contestant "+(i+1)+" — "+source.name;
+            copy.transform.position=center+new Vector3(-5.6f+i*1.4f,.12f,2.45f);
+            copy.transform.rotation=Quaternion.Euler(0,180,0);
+            copy.transform.SetParent(raceStageRoot.transform,true);
+        }
     }
     void OpenRaceRound(){
         OpenPanel("SAHNE TURU "+(raceRound+1)+"/3","Toplam 10 yarışmacı sahnede. Şimdi kendi performans hamleni seç. Doğru sıradaki hamle ekstra jüri puanı kazandırır.\n\nSahne hamleni seç:");
@@ -269,6 +303,9 @@ public class DivaGameplaySystems : MonoBehaviour
         OpenPanel("SAHNE IŞIKLARI YANIYOR!","Sunucu seni ve diğer 9 yarışmacıyı sahneye çağırıyor. Jüri tarzını, enerjini ve özgüvenini değerlendiriyor...");
         yield return new WaitForSecondsRealtime(1.8f);
         OpenPanel(rank==1?"ŞAMPİYON SENSİN!":"YARIŞMA SONUÇLARI",board);
+        yield return new WaitForSecondsRealtime(5f);
+        if(raceStageRoot!=null){Destroy(raceStageRoot);raceStageRoot=null;}
+        if(player!=null)player.position=raceReturnPosition;
     }
     void OpenMap(){
         foreach(Transform child in panel.transform)Destroy(child.gameObject);
