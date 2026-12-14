@@ -6,8 +6,8 @@ using UnityEngine.EventSystems;
 public class DivaWorldBootstrap : MonoBehaviour
 {
     Transform player; CharacterController controller; Camera cam; TouchStick stick;
-    string startupError; float ySpeed; Transform leftArm,rightArm,leftLeg,rightLeg; float walkClock;
-    Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,skin,hair,metal,gold,shopPoster;
+    string startupError; float ySpeed; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; float walkClock;
+    Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,skin,hair,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot(){ if(FindObjectOfType<DivaWorldBootstrap>()==null) new GameObject("Diva Runtime").AddComponent<DivaWorldBootstrap>(); }
@@ -21,6 +21,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             wall3=M(new Color(.49f,.57f,.47f)); roof=M(new Color(.29f,.22f,.19f)); wood=M(new Color(.24f,.12f,.07f));
             green=M(new Color(.12f,.29f,.13f)); bark=M(new Color(.25f,.15f,.09f)); pink=M(new Color(.83f,.13f,.4f));
             skin=M(new Color(.78f,.55f,.4f)); hair=M(new Color(.09f,.055f,.045f)); metal=M(new Color(.13f,.15f,.17f),.55f); gold=M(new Color(.84f,.64f,.29f));
+            roachShell=M(new Color(.36f,.12f,.055f),.78f); roachUnder=M(new Color(.18f,.07f,.035f),.35f); roachLeg=M(new Color(.12f,.055f,.03f),.35f); roachGold=M(new Color(1f,.62f,.08f),.65f); shopPoster=MakeShopPoster();
             BuildCity(); BuildPlayer(); BuildCamera(); BuildUI();
         }catch(Exception e){startupError=e.GetType().Name+": "+e.Message;Debug.LogError(startupError+"\n"+e.StackTrace);}
     }
@@ -147,24 +148,55 @@ public class DivaWorldBootstrap : MonoBehaviour
         B("Bicycle saddle",p+new Vector3(0,1.15f,-.05f),new Vector3(.48f,.12f,.25f),wood);
         C("Bicycle handlebar",p+new Vector3(0,1.55f,.82f),new Vector3(.08f,.65f,.08f),metal,Quaternion.identity);
     }
+    GameObject RoachPart(Transform parent,string n,PrimitiveType type,Vector3 pos,Vector3 scale,Material material)
+    {
+        GameObject o=GameObject.CreatePrimitive(type);o.name=n;o.transform.SetParent(parent,false);
+        o.transform.localPosition=pos;o.transform.localScale=scale;
+        Renderer r=o.GetComponent<Renderer>();if(r)r.sharedMaterial=material;
+        Collider col=o.GetComponent<Collider>();if(col)Destroy(col);return o;
+    }
+    Transform RoachRod(Transform parent,string n,Vector3 a,Vector3 b,float radius,Material material)
+    {
+        Vector3 delta=b-a;GameObject rod=RoachPart(parent,n,PrimitiveType.Cylinder,(a+b)*.5f,new Vector3(radius,delta.magnitude*.5f,radius),material);
+        rod.transform.localRotation=Quaternion.FromToRotation(Vector3.up,delta.normalized);return rod.transform;
+    }
     void BuildPlayer(){
         GameObject root=new GameObject("Diva character");root.transform.position=new Vector3(0,.12f,-9);player=root.transform;
-        controller=root.AddComponent<CharacterController>();controller.height=1.8f;controller.radius=.32f;
-        controller.center=new Vector3(0,.9f,0);controller.stepOffset=.28f;controller.skinWidth=.06f;controller.minMoveDistance=0;
-        GameObject body=GameObject.CreatePrimitive(PrimitiveType.Capsule);body.name="Diva outfit";
-        body.transform.SetParent(root.transform,false);body.transform.localPosition=new Vector3(0,1.02f,0);
-        body.transform.localScale=new Vector3(.58f,.57f,.38f);body.GetComponent<Renderer>().sharedMaterial=pink;Destroy(body.GetComponent<Collider>());
-        GameObject head=S("Diva head",root.position+Vector3.up*1.78f,new Vector3(.43f,.48f,.42f),skin);
-        head.transform.SetParent(root.transform,true);Destroy(head.GetComponent<Collider>());
-        GameObject hairObj=S("Diva hair",root.position+Vector3.up*1.98f,new Vector3(.47f,.34f,.46f),hair);
-        hairObj.transform.SetParent(root.transform,true);Destroy(hairObj.GetComponent<Collider>());
+        controller=root.AddComponent<CharacterController>();controller.height=1.45f;controller.radius=.38f;
+        controller.center=new Vector3(0,.73f,0);controller.stepOffset=.22f;controller.skinWidth=.045f;controller.minMoveDistance=0;
+        // Main cockroach silhouette: tapered abdomen, thorax, head and glossy wing covers.
+        RoachPart(root.transform,"Diva roach abdomen",PrimitiveType.Sphere,new Vector3(0,.68f,-.27f),new Vector3(.78f,.55f,1.12f),roachShell);
+        RoachPart(root.transform,"Diva roach thorax",PrimitiveType.Sphere,new Vector3(0,.83f,.25f),new Vector3(.65f,.39f,.62f),roachUnder);
+        RoachPart(root.transform,"Diva roach head",PrimitiveType.Sphere,new Vector3(0,.91f,.67f),new Vector3(.48f,.42f,.47f),roachShell);
+        RoachPart(root.transform,"Diva pronotum",PrimitiveType.Sphere,new Vector3(0,1.08f,.39f),new Vector3(.68f,.17f,.47f),roachGold);
+        RoachPart(root.transform,"Left wing cover",PrimitiveType.Sphere,new Vector3(-.19f,.78f,-.22f),new Vector3(.39f,.17f,.92f),roachShell);
+        RoachPart(root.transform,"Right wing cover",PrimitiveType.Sphere,new Vector3(.19f,.78f,-.22f),new Vector3(.39f,.17f,.92f),roachShell);
         for(int side=-1;side<=1;side+=2){
-            GameObject arm=GameObject.CreatePrimitive(PrimitiveType.Capsule);arm.name=side<0?"Diva arm L":"Diva arm R";arm.transform.SetParent(root.transform,false);
-            arm.transform.localPosition=new Vector3(side*.38f,1.02f,0);arm.transform.localScale=new Vector3(.16f,.42f,.16f);
-            arm.GetComponent<Renderer>().sharedMaterial=skin;Destroy(arm.GetComponent<Collider>());if(side<0)leftArm=arm.transform;else rightArm=arm.transform;
-            GameObject leg=GameObject.CreatePrimitive(PrimitiveType.Capsule);leg.name=side<0?"Diva leg L":"Diva leg R";leg.transform.SetParent(root.transform,false);
-            leg.transform.localPosition=new Vector3(side*.16f,.38f,0);leg.transform.localScale=new Vector3(.19f,.43f,.19f);
-            leg.GetComponent<Renderer>().sharedMaterial=metal;Destroy(leg.GetComponent<Collider>());if(side<0)leftLeg=leg.transform;else rightLeg=leg.transform;
+            RoachPart(root.transform,"Compound eye",PrimitiveType.Sphere,new Vector3(side*.205f,1.0f,.83f),new Vector3(.15f,.2f,.13f),metal);
+            RoachPart(root.transform,"Eye sparkle",PrimitiveType.Sphere,new Vector3(side*.235f,1.04f,.94f),new Vector3(.045f,.05f,.025f),Color.white);
+            RoachPart(root.transform,"Mandible",PrimitiveType.Sphere,new Vector3(side*.075f,.73f,1.0f),new Vector3(.09f,.11f,.12f),roachLeg);
+        }
+        // Two expressive antennae and a small diva crown.
+        leftAntenna=RoachRod(root.transform,"Left antenna lower",new Vector3(-.11f,1.12f,.84f),new Vector3(-.25f,1.43f,1.13f),.025f,roachLeg);
+        RoachRod(root.transform,"Left antenna tip",new Vector3(-.25f,1.43f,1.13f),new Vector3(-.43f,1.57f,1.38f),.018f,roachLeg);
+        rightAntenna=RoachRod(root.transform,"Right antenna lower",new Vector3(.11f,1.12f,.84f),new Vector3(.25f,1.43f,1.13f),.025f,roachLeg);
+        RoachRod(root.transform,"Right antenna tip",new Vector3(.25f,1.43f,1.13f),new Vector3(.43f,1.57f,1.38f),.018f,roachLeg);
+        RoachPart(root.transform,"Diva crown base",PrimitiveType.Cylinder,new Vector3(0,1.31f,.66f),new Vector3(.24f,.055f,.24f),roachGold);
+        for(int i=-1;i<=1;i++)RoachPart(root.transform,"Crown jewel",PrimitiveType.Sphere,new Vector3(i*.13f,1.43f,.66f),new Vector3(.085f,.16f,.085f),pink);
+        RoachPart(root.transform,"Diva chest jewel",PrimitiveType.Sphere,new Vector3(0,.96f,.56f),new Vector3(.11f,.11f,.07f),pink);
+        // Six articulated legs, three on each side.
+        int legIndex=0;
+        for(int side=-1;side<=1;side+=2)for(int pair=0;pair<3;pair++){
+            float z=.37f-pair*.34f;
+            GameObject pivot=new GameObject("Diva leg pivot "+legIndex);pivot.transform.SetParent(root.transform,false);
+            pivot.transform.localPosition=new Vector3(side*.25f,.68f,z);
+            Vector3 knee=new Vector3(side*.29f,-.12f,(pair-1)*.08f);
+            Vector3 foot=new Vector3(side*.52f,-.48f,(pair-1)*.18f);
+            RoachRod(pivot.transform,"Leg upper "+legIndex,Vector3.zero,knee,.065f,roachLeg);
+            RoachPart(pivot.transform,"Leg joint "+legIndex,PrimitiveType.Sphere,knee,new Vector3(.12f,.12f,.12f),roachGold);
+            RoachRod(pivot.transform,"Leg lower "+legIndex,knee,foot,.045f,roachLeg);
+            RoachPart(pivot.transform,"Leg foot "+legIndex,PrimitiveType.Sphere,foot,new Vector3(.08f,.07f,.12f),roachLeg);
+            roachLegs[legIndex++]=pivot.transform;
         }
     }
     void BuildCamera(){
@@ -196,13 +228,13 @@ public class DivaWorldBootstrap : MonoBehaviour
         Vector2 v=stick.Value;Vector3 f=cam.transform.forward;f.y=0;f.Normalize();
         Vector3 r=cam.transform.right;r.y=0;r.Normalize();Vector3 move=r*v.x+f*v.y;if(move.sqrMagnitude>1)move.Normalize();
         bool walking=move.sqrMagnitude>.025f;
-        if(walking){player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(move),Time.deltaTime*11);walkClock+=Time.deltaTime*9f;}
+        if(walking){player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(move),Time.deltaTime*11);walkClock+=Time.deltaTime*10f;}
         else walkClock=Mathf.Lerp(walkClock,0,Time.deltaTime*5f);
-        float swing=walking?Mathf.Sin(walkClock)*32f:0f;
-        if(leftLeg)leftLeg.localRotation=Quaternion.Euler(swing,0,0);
-        if(rightLeg)rightLeg.localRotation=Quaternion.Euler(-swing,0,0);
-        if(leftArm)leftArm.localRotation=Quaternion.Euler(-swing*.65f,0,0);
-        if(rightArm)rightArm.localRotation=Quaternion.Euler(swing*.65f,0,0);
+        for(int i=0;i<roachLegs.Length;i++){
+            if(roachLegs[i]){float phase=walkClock+(i%2==0?0:Mathf.PI);float swing=walking?Mathf.Sin(phase)*22f:Mathf.Sin(Time.time*1.8f+i)*2f;roachLegs[i].localRotation=Quaternion.Euler(0,0,(i<3?-1:1)*swing);}
+        }
+        if(leftAntenna)leftAntenna.localRotation=Quaternion.Euler(Mathf.Sin(Time.time*2f)*4f,0,Mathf.Sin(Time.time*1.4f)*3f);
+        if(rightAntenna)rightAntenna.localRotation=Quaternion.Euler(Mathf.Sin(Time.time*2f+1f)*4f,0,Mathf.Sin(Time.time*1.4f+1f)*3f);
         if(controller.isGrounded)ySpeed=-1.5f;else ySpeed-=22*Time.deltaTime;
         controller.Move((move*4.6f+Vector3.up*ySpeed)*Time.deltaTime);
     }
@@ -210,8 +242,8 @@ public class DivaWorldBootstrap : MonoBehaviour
 }
 public class CameraFollow:MonoBehaviour{
     public Transform target;Vector3 offset=new Vector3(0,5,-7.8f);
-    public void Snap(){if(target==null)return;transform.position=target.position+offset;transform.LookAt(target.position+Vector3.up*1.1f);}
-    void LateUpdate(){if(target==null)return;transform.position=Vector3.Lerp(transform.position,target.position+offset,Time.deltaTime*6);transform.LookAt(target.position+Vector3.up*1.05f);}
+    public void Snap(){if(target==null)return;transform.position=target.position+offset;transform.LookAt(target.position+Vector3.up*.72f);}
+    void LateUpdate(){if(target==null)return;transform.position=Vector3.Lerp(transform.position,target.position+offset,Time.deltaTime*6);transform.LookAt(target.position+Vector3.up*.72f);}
 }
 public class TouchStick:MonoBehaviour,IPointerDownHandler,IDragHandler,IPointerUpHandler{
     public RectTransform handle;public Vector2 Value{get;private set;}RectTransform rect;int pointer=int.MinValue;const float Radius=51;
