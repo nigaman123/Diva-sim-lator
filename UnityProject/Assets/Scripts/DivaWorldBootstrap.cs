@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.Events;
 
 public class DivaWorldBootstrap : MonoBehaviour
 {
@@ -9,7 +10,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
-    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike;
+    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike; bool vehicleThrottle,vehicleBrake; GameObject throttleButton,brakeButton;
     public bool IsMoving { get; private set; } public bool IsRiding { get; private set; } public float CurrentSpeedKmh { get; private set; }
     public Vector3 HomeCenter { get; private set; }
     public Vector3 HomeDoorPosition { get; private set; }
@@ -407,6 +408,23 @@ public class DivaWorldBootstrap : MonoBehaviour
         hr.pivot=new Vector2(.5f,.5f);hr.sizeDelta=new Vector2(64,64);
         Image hi=h.GetComponent<Image>();hi.sprite=circle;hi.color=new Color(.92f,.92f,.96f,.9f);
         stick=b.AddComponent<TouchStick>();stick.handle=hr;
+        throttleButton=CreatePedal(co.transform,"GAZ",new Vector2(1,0),new Vector2(-132,142),new Color(.18f,.62f,.34f));
+        brakeButton=CreatePedal(co.transform,"FREN",new Vector2(1,0),new Vector2(-132,62),new Color(.78f,.24f,.28f));
+        throttleButton.SetActive(false);brakeButton.SetActive(false);
+    }
+    GameObject CreatePedal(Transform parent,string label,Vector2 anchor,Vector2 position,Color color){
+        GameObject button=new GameObject(label+" pedal",typeof(Image));button.transform.SetParent(parent,false);
+        RectTransform rect=button.GetComponent<RectTransform>();rect.anchorMin=rect.anchorMax=anchor;rect.pivot=new Vector2(.5f,.5f);rect.anchoredPosition=position;rect.sizeDelta=new Vector2(118,82);
+        Image image=button.GetComponent<Image>();image.color=new Color(color.r,color.g,color.b,.88f);
+        GameObject textObject=new GameObject(label+" label",typeof(Text));textObject.transform.SetParent(button.transform,false);
+        RectTransform textRect=textObject.GetComponent<RectTransform>();textRect.anchorMin=Vector2.zero;textRect.anchorMax=Vector2.one;textRect.offsetMin=Vector2.zero;textRect.offsetMax=Vector2.zero;
+        Text text=textObject.GetComponent<Text>();text.text=label;text.alignment=TextAnchor.MiddleCenter;text.font=Resources.GetBuiltinResource<Font>("Arial.ttf");text.fontSize=24;text.fontStyle=FontStyle.Bold;text.color=Color.white;text.raycastTarget=false;
+        VehiclePedalButton pedal=button.AddComponent<VehiclePedalButton>();pedal.onPressed=value=>{if(label=="GAZ")vehicleThrottle=value;else vehicleBrake=value;};
+        return button;
+    }
+    public void SetVehiclePedalsVisible(bool visible){
+        if(throttleButton)throttleButton.SetActive(visible);if(brakeButton)brakeButton.SetActive(visible);
+        if(!visible){vehicleThrottle=false;vehicleBrake=false;}
     }
     void UpdateDayNight(){
         if(sunLight==null)return;
@@ -440,9 +458,15 @@ public class DivaWorldBootstrap : MonoBehaviour
         }
         Vector2 v=stick.Value;Vector3 f=cam.transform.forward;f.y=0;f.Normalize();
         Vector3 r=cam.transform.right;r.y=0;r.Normalize();Vector3 move=r*v.x+f*v.y;if(move.sqrMagnitude>1)move.Normalize();
+        float baseSpeed=4.6f;
+        if(IsRiding){
+            baseSpeed=10f;
+            if(vehicleThrottle&&!vehicleBrake){player.Rotate(0f,v.x*92f*Time.deltaTime,0f);move=player.forward;}
+            else move=Vector3.zero;
+            if(vehicleBrake)baseSpeed=0f;
+            CurrentSpeedKmh=vehicleThrottle&&!vehicleBrake?baseSpeed*3.6f:0f;
+        }else CurrentSpeedKmh=0f;
         bool walking=move.sqrMagnitude>.025f;IsMoving=walking;
-        float baseSpeed=IsRiding?8.2f:4.6f;
-        CurrentSpeedKmh=IsRiding?move.magnitude*baseSpeed*3.6f:0f;
         if(walking){player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(move),Time.deltaTime*11);walkClock+=Time.deltaTime*10f;
             if(footstepEnabled&&footstepSource!=null&&footstepClip!=null&&Time.time>=nextFootstep){footstepSource.pitch=.94f+Mathf.PingPong(Time.time*.13f,.12f);footstepSource.PlayOneShot(footstepClip);nextFootstep=Time.time+.38f;}
         }
@@ -539,4 +563,10 @@ public class TouchStick:MonoBehaviour,IPointerDownHandler,IDragHandler,IPointerU
     }
     public void ResetInput(){pointer=int.MinValue;Value=Vector2.zero;if(handle)handle.anchoredPosition=Vector2.zero;}
     public void OnPointerUp(PointerEventData e){if(e.pointerId!=pointer)return;ResetInput();}
+}
+public class VehiclePedalButton:MonoBehaviour,IPointerDownHandler,IPointerUpHandler,IPointerExitHandler{
+    public System.Action<bool> onPressed;
+    public void OnPointerDown(PointerEventData eventData){if(onPressed!=null)onPressed(true);}
+    public void OnPointerUp(PointerEventData eventData){if(onPressed!=null)onPressed(false);}
+    public void OnPointerExit(PointerEventData eventData){if(onPressed!=null)onPressed(false);}
 }
