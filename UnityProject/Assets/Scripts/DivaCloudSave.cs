@@ -44,7 +44,13 @@ public class DivaCloudSave : MonoBehaviour
         catch { return new SaveData(); }
     }
 
-    public static void Save(int money, int inventory, int fame = 0, int storyChapter = 0, int defeatedRivals = 0)
+    public static void Save(int money, int inventory)
+    {
+        SaveData existing = LoadLocal();
+        Save(money, inventory, existing.fame, existing.storyChapter, existing.defeatedRivals);
+    }
+
+    public static void Save(int money, int inventory, int fame, int storyChapter, int defeatedRivals)
     {
         if (instance == null) Boot();
         var data = new SaveData { found = true, money = Mathf.Max(0, money), inventory = Mathf.Max(0, inventory), fame = Mathf.Max(0, fame), storyChapter = Mathf.Max(0, storyChapter), defeatedRivals = Mathf.Clamp(defeatedRivals, 0, 3), revision = ++instance.revision };
