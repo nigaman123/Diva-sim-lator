@@ -13,7 +13,8 @@ public class DivaGameplaySystems : MonoBehaviour
     Transform player;
     DivaWorldBootstrap worldBootstrap;
     Canvas canvas;
-    Text walletText, fameText, messageText, inventoryLabel;
+    Text walletText, fameText, messageText, inventoryLabel, clockText, areaText;
+    RectTransform minimapPlayerMarker;
     GameObject panel;
     int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, debt = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
     int activeJobKind=0,activeJobReward=150,jobProgress=0,jobRequired=1; GameObject[] jobCleanupItems=new GameObject[4];
@@ -27,7 +28,8 @@ public class DivaGameplaySystems : MonoBehaviour
     float messageUntil;
     string message = "";
     System.Random rng = new System.Random();
-    string[] names = { "Nermin", "Fıstık", "Ceviz", "Boncuk", "Karamel", "Diva Pırıltı", "Kontes Kestane", "Kraliçe Kızıl" };
+    const int NeighbourCount=8;
+    string[] names = { "Nermin", "Fıstık", "Ceviz", "Boncuk", "Karamel", "Tarçın", "Zeytin", "Çıtır", "Diva Pırıltı", "Kontes Kestane", "Kraliçe Kızıl" };
     string[][] lines = {
         new[]{"Bugün mahalle çok hareketli!","Sana küçük bir işim var.","Dükkâna yeni ürünler geldi."},
         new[]{"Kolay gelsin!","Bir konuda yardımına ihtiyacım var.","Bugün işler biraz yoğun."},
@@ -37,7 +39,7 @@ public class DivaGameplaySystems : MonoBehaviour
     };
     void Start()
     {
-        Application.targetFrameRate = 45;
+        Application.targetFrameRate = 60;
         QualitySettings.vSyncCount = 0;
         TryInitialize();
     }
@@ -81,19 +83,22 @@ public class DivaGameplaySystems : MonoBehaviour
     {
         Vector3[] spots={
             new Vector3(-14,0,-18),new Vector3(14,0,-4),new Vector3(-14,0,19),new Vector3(14,0,26),new Vector3(0,0,-25),
+            new Vector3(-6,0,-4),new Vector3(6,0,17),new Vector3(0,0,-31),
             new Vector3(-8,0,7),new Vector3(9,0,5),new Vector3(0,0,28)
         };
         Color[] shells={
             new Color(.48f,.17f,.07f),new Color(.22f,.09f,.045f),new Color(.62f,.28f,.08f),new Color(.35f,.12f,.09f),
-            new Color(.72f,.34f,.08f),new Color(.56f,.08f,.22f),new Color(.22f,.18f,.12f),new Color(.32f,.035f,.025f)
+            new Color(.72f,.34f,.08f),new Color(.34f,.22f,.12f),new Color(.18f,.27f,.36f),new Color(.57f,.25f,.04f),
+            new Color(.56f,.08f,.22f),new Color(.22f,.18f,.12f),new Color(.32f,.035f,.025f)
         };
         Color[] shirts={
             new Color(.96f,.95f,.9f),new Color(.25f,.7f,.32f),new Color(.68f,.7f,.74f),new Color(.95f,.34f,.62f),
-            new Color(.95f,.64f,.18f),new Color(.9f,.3f,.62f),new Color(.85f,.72f,.35f),new Color(.82f,.12f,.12f)
+            new Color(.95f,.64f,.18f),new Color(.18f,.62f,.78f),new Color(.9f,.8f,.2f),new Color(.32f,.76f,.56f),
+            new Color(.9f,.3f,.62f),new Color(.85f,.72f,.35f),new Color(.82f,.12f,.12f)
         };
         people=new Person[spots.Length];
         for(int i=0;i<spots.Length;i++){
-            bool isRival=i>=5;var root=new GameObject((isRival?"Rival roach ":"Neighbour roach ")+names[i]).transform;root.position=spots[i];
+            bool isRival=i>=NeighbourCount;var root=new GameObject((isRival?"Rival roach ":"Neighbour roach ")+names[i]).transform;root.position=spots[i];
             Color shell=shells[i],under=Color.Lerp(shell,new Color(.08f,.035f,.02f),.45f),legColor=new Color(.12f,.055f,.03f);
             Part(root,"Roach abdomen",PrimitiveType.Sphere,new Vector3(0,.68f,-.22f),new Vector3(.68f,.48f,1.02f),shell);
             Part(root,"Roach thorax",PrimitiveType.Sphere,new Vector3(0,.81f,.22f),new Vector3(.57f,.34f,.58f),under);
@@ -148,6 +153,10 @@ public class DivaGameplaySystems : MonoBehaviour
             else if(i==2)Part(root,"Ceviz glasses",PrimitiveType.Cube,new Vector3(0,1.0f,.88f),new Vector3(.42f,.09f,.08f),new Color(.05f,.05f,.06f));
             else if(i==3)Part(root,"Boncuk star",PrimitiveType.Sphere,new Vector3(.25f,.86f,.38f),new Vector3(.16f,.16f,.1f),Color.yellow);
             else if(i==4)Part(root,"Karamel flower",PrimitiveType.Sphere,new Vector3(0,1.22f,.64f),new Vector3(.17f,.17f,.12f),new Color(1f,.35f,.55f));
+            else if(i<NeighbourCount){
+                Color accessory=shirts[i];
+                Part(root,"Neighbour style pin",PrimitiveType.Sphere,new Vector3(.24f,.91f,.45f),new Vector3(.13f,.13f,.08f),Color.Lerp(accessory,Color.white,.35f));
+            }
             else {
                 Part(root,"Rival diva crown",PrimitiveType.Cylinder,new Vector3(0,1.25f,.62f),new Vector3(.25f,.055f,.25f),new Color(1f,.68f,.08f));
                 for(int jewel=-1;jewel<=1;jewel++)Part(root,"Rival crown jewel",PrimitiveType.Sphere,new Vector3(jewel*.13f,1.36f,.62f),new Vector3(.075f,.14f,.075f),new Color(1f,.22f,.5f));
@@ -158,7 +167,8 @@ public class DivaGameplaySystems : MonoBehaviour
                 spots[i]+new Vector3(1.35f,0,0),spots[i]+new Vector3(1.35f,0,1.35f),
                 spots[i]+new Vector3(-1.35f,0,1.35f),spots[i]+new Vector3(-1.35f,0,0),spots[i]
             };
-            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,legs=legs,legRest=legRest,leftAntenna=leftAnt,rightAntenna=rightAnt,patrolPoints=patrol,patrolIndex=0,moveSpeed=.8f+(i%3)*.12f,rival=isRival,rivalLevel=isRival?i-4:0,defeated=isRival&&(i-4)<=defeatedRivals};
+            int rivalLevel=isRival?i-(NeighbourCount-1):0;
+            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,legs=legs,legRest=legRest,leftAntenna=leftAnt,rightAntenna=rightAnt,patrolPoints=patrol,patrolIndex=0,moveSpeed=.8f+(i%3)*.12f,rival=isRival,rivalLevel=rivalLevel,defeated=isRival&&rivalLevel<=defeatedRivals};
         }
     }
     void BuildHud()
@@ -169,6 +179,9 @@ public class DivaGameplaySystems : MonoBehaviour
         var scaler=go.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1280,720);
         walletText=Label(go.transform,"₺ "+money,new Vector2(1,1),new Vector2(-28,-28),new Vector2(240,52),30,TextAnchor.MiddleRight);
         fameText=Label(go.transform,"Şöhret: "+fame,new Vector2(1,1),new Vector2(-28,-78),new Vector2(240,42),22,TextAnchor.MiddleRight);
+        areaText=Label(go.transform,"MEYDAN",new Vector2(0,1),new Vector2(28,-94),new Vector2(220,34),18,TextAnchor.MiddleLeft);
+        clockText=Label(go.transform,"GÜN 1 • 08:00",new Vector2(0,1),new Vector2(28,-126),new Vector2(230,30),16,TextAnchor.MiddleLeft);
+        BuildMinimap(go.transform);
         messageText=Label(go.transform,"",new Vector2(.5f,1),new Vector2(0,-112),new Vector2(850,56),23,TextAnchor.MiddleCenter);
         Button(go.transform,"HİKÂYE",new Vector2(0,1),new Vector2(28,-28),new Vector2(170,58),OpenStory);
         Button(go.transform,"MENÜ",new Vector2(1,1),new Vector2(-145,-132),new Vector2(180,54),OpenMenu);
@@ -178,6 +191,40 @@ public class DivaGameplaySystems : MonoBehaviour
         panel=new GameObject("Dialog panel");panel.transform.SetParent(go.transform,false);var img=panel.AddComponent<Image>();img.color=new Color(.055f,.06f,.09f,.65f);
         var rt=panel.GetComponent<RectTransform>();rt.anchorMin=Vector2.zero;rt.anchorMax=Vector2.one;rt.offsetMin=Vector2.zero;rt.offsetMax=Vector2.zero;
         panel.SetActive(false);RefreshHud();
+    }
+    void BuildMinimap(Transform parent){
+        const int size=128;Texture2D texture=new Texture2D(size,size,TextureFormat.RGBA32,false);
+        Color grass=new Color(.2f,.39f,.24f),road=new Color(.2f,.22f,.24f),plaza=new Color(.66f,.59f,.48f),shop=new Color(.87f,.62f,.27f);
+        for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+            float dx=x-63.5f,dy=y-63.5f;Color color=dx*dx+dy*dy<=60f*60f?grass:Color.clear;
+            if(color.a>0){
+                bool roadBand=Mathf.Abs(x-31)<3||Mathf.Abs(x-97)<3||Mathf.Abs(y-24)<3||Mathf.Abs(y-104)<3;
+                bool centerRoad=Mathf.Abs(x-63.5f)<3||Mathf.Abs(y-63.5f)<3;
+                if(roadBand||centerRoad)color=road;
+                else if(Mathf.Abs(x-63.5f)<25&&Mathf.Abs(y-63.5f)<34)color=plaza;
+            }
+            texture.SetPixel(x,y,color);
+        }
+        for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++){
+            int cx=64+side*48,cy=64+Mathf.RoundToInt((-26+i*13)*1.02f);
+            for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)if(x*x+y*y<=5)texture.SetPixel(Mathf.Clamp(cx+x,0,127),Mathf.Clamp(cy+y,0,127),shop);
+        }
+        texture.Apply(false,true);
+        GameObject map=new GameObject("Round neighbourhood minimap",typeof(Image));map.transform.SetParent(parent,false);
+        RectTransform mapRect=map.GetComponent<RectTransform>();mapRect.anchorMin=mapRect.anchorMax=new Vector2(0,1);mapRect.pivot=new Vector2(.5f,.5f);mapRect.anchoredPosition=new Vector2(96,-230);mapRect.sizeDelta=new Vector2(132,132);
+        Image mapImage=map.GetComponent<Image>();mapImage.sprite=Sprite.Create(texture,new Rect(0,0,size,size),new Vector2(.5f,.5f),100);mapImage.color=Color.white;mapImage.raycastTarget=false;
+        Text arrow=Label(map.transform,"▲",new Vector2(.5f,.5f),Vector2.zero,new Vector2(30,30),23,TextAnchor.MiddleCenter);arrow.color=new Color(1f,.94f,.62f);minimapPlayerMarker=arrow.rectTransform;
+    }
+    void UpdateHudLocation(){
+        if(player==null)return;
+        float totalMinutes=480f+Time.time*4f;int wholeMinutes=Mathf.FloorToInt(totalMinutes);
+        int day=1+wholeMinutes/1440;int dayMinute=wholeMinutes%1440;
+        if(clockText)clockText.text="GÜN "+day+" • "+(dayMinute/60).ToString("00")+":"+(dayMinute%60).ToString("00");
+        if(areaText){string area=Mathf.Abs(player.position.x)>35f?"ÇARŞI":player.position.z>17f?"MEYDAN":player.position.z< -17f?"MAHALLE":"MEYDAN";areaText.text=area;}
+        if(minimapPlayerMarker){
+            minimapPlayerMarker.anchoredPosition=new Vector2(Mathf.Clamp(player.position.x/55f,-1f,1f)*53f,Mathf.Clamp(player.position.z/55f,-1f,1f)*53f);
+            minimapPlayerMarker.localRotation=Quaternion.Euler(0,0,-player.eulerAngles.y);
+        }
     }
     void ShowMainMenu(){
         foreach(Transform child in panel.transform)Destroy(child.gameObject);
@@ -411,6 +458,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(walletText)walletText.text="₺ "+money;
         if(fameText)fameText.text="Şöhret: "+fame;
         if(inventoryLabel)inventoryLabel.text=InventorySummary();
+        UpdateHudLocation();
     }
     void SaveProgress(){DivaCloudSave.Save(money,inventory,fame,storyChapter,defeatedRivals,waterCount,snackCount,bagCount,shopAffinity,debt);RefreshHud();if(inventoryLabel)inventoryLabel.text=InventorySummary();}
     void Interact()
@@ -422,7 +470,7 @@ public class DivaGameplaySystems : MonoBehaviour
             if(jobTarget>=0&&people!=null&&jobTarget<people.Length&&people[jobTarget]!=null&&Vector3.Distance(player.position,people[jobTarget].root.position)<3.8f){
                 jobProgress++;
                 if(jobProgress>=jobRequired){CompleteActiveJob();return;}
-                int previous=jobTarget;do{jobTarget=rng.Next(0,5);}while(jobTarget==previous);
+                int previous=jobTarget;do{jobTarget=rng.Next(0,NeighbourCount);}while(jobTarget==previous);
                 if(jobMarker!=null)jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.2f;
                 OpenPanel("TESLİMAT TAMAM!","Bir teslimatı daha tamamlamalısın. İlerleme: "+jobProgress+"/"+jobRequired+". Yeni hedef: "+people[jobTarget].name+".");
                 return;
@@ -462,7 +510,7 @@ public class DivaGameplaySystems : MonoBehaviour
         bool storyJob=shopIndex<0;
         money+=reward;fame+=8+chapter*3+Mathf.Min(8,jobRequired*2);
         if(!storyJob&&shopIndex>=0&&shopIndex<shopAffinity.Length)
-            shopAffinity[shopIndex]=Mathf.Clamp(shopAffinity[shopIndex]+2,0,100);
+            shopAffinity[shopIndex]=Mathf.Clamp(shopAffinity[shopIndex]+1,0,100);
         if(storyJob&&storyChapter<3)storyChapter++;
         for(int i=0;i<jobCleanupItems.Length;i++){if(jobCleanupItems[i]!=null)Destroy(jobCleanupItems[i]);jobCleanupItems[i]=null;}
         if(jobMarker!=null){Destroy(jobMarker);jobMarker=null;}
@@ -487,7 +535,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(activeJob>=0)return;
         activeJob=1;activeJobKind=0;activeJobChapter=storyChapter;activeJobShopIndex=-1;
         jobProgress=0;jobRequired=1;activeJobReward=rng.Next(140,161);
-        int offset=1+rng.Next(0,4);jobTarget=(giver.index+offset)%5;
+        int offset=1+rng.Next(0,NeighbourCount-1);jobTarget=(giver.index+offset)%NeighbourCount;
         string[] jobNames={"İlk Işıltı","Mahallede Tanınma","Büyük Şenlik Hazırlığı"};
         string task=storyChapter==0?"ışıltılı toka paketini":storyChapter==1?"şenlik davetiyelerini":storyChapter==2?"sahne süslerini":"mahalle siparişini";
         OpenPanel("YENİ GÖREV: "+jobNames[Mathf.Min(storyChapter,2)],people[jobTarget].name+" adlı mahalleliye "+task+" götür. Ona yaklaş ve ETKİLEŞİM düğmesine bas.\n\nÖdül: "+activeJobReward+" TL + şöhret.");
@@ -667,7 +715,7 @@ public class DivaGameplaySystems : MonoBehaviour
     void TalkToShopkeeper(){
         int index=Mathf.Clamp(currentShopIndex,0,9);
         long now=DateTime.UtcNow.Ticks;
-        long cooldownTicks=TimeSpan.FromMinutes(5).Ticks;
+        long cooldownTicks=TimeSpan.FromMinutes(10).Ticks;
         bool firstConversation=lastShopTalkTicks[index]<=0;
         if(!firstConversation&&now-lastShopTalkTicks[index]<cooldownTicks){
             double remainingMinutes=TimeSpan.FromTicks(cooldownTicks-(now-lastShopTalkTicks[index])).TotalMinutes;
@@ -712,7 +760,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(jobMarker!=null){Destroy(jobMarker);jobMarker=null;}
         if(activeJobKind==1)SpawnCleanupTargets(index);
         else{
-            jobTarget=rng.Next(0,5);
+            jobTarget=rng.Next(0,NeighbourCount);
             jobMarker=GameObject.CreatePrimitive(PrimitiveType.Sphere);jobMarker.name="Shop delivery destination";jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.2f;jobMarker.transform.localScale=Vector3.one*.48f;jobMarker.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.78f,.12f));Destroy(jobMarker.GetComponent<Collider>());
         }
         string objective=activeJobKind==1?jobRequired+" noktayı temizle. Her noktaya yaklaş ve ETKİLEŞİM'e bas.":jobRequired+" teslimat yap. Her hedefe yaklaş ve ETKİLEŞİM'e bas.";
@@ -760,7 +808,7 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void OpenShopProducts(){
         foreach(Transform c in panel.transform)Destroy(c.gameObject);
-        Label(panel.transform,"MARKET ÜRÜNLERİ",new Vector2(.5f,1),new Vector2(0,-45),new Vector2(600,58),30,TextAnchor.MiddleCenter);
+        Label(panel.transform,shopNames[Mathf.Clamp(currentShopIndex,0,9)].ToUpper()+" ÜRÜNLERİ",new Vector2(.5f,1),new Vector2(0,-45),new Vector2(600,58),30,TextAnchor.MiddleCenter);
         Label(panel.transform,InventorySummary(),new Vector2(.5f,.79f),Vector2.zero,new Vector2(700,42),18,TextAnchor.MiddleCenter);
         Button(panel.transform,"SU AL - 15 TL",new Vector2(.5f,.62f),Vector2.zero,new Vector2(250,54),()=>Buy(15,"Su"));
         Button(panel.transform,"ATIŞTIRMALIK AL - 25 TL",new Vector2(.5f,.46f),Vector2.zero,new Vector2(300,54),()=>Buy(25,"Atıştırmalık"));
@@ -821,6 +869,7 @@ public class DivaGameplaySystems : MonoBehaviour
         }
         if(!initialized)TryInitialize();
         if(player==null)return;
+        UpdateHudLocation();
         if(jobMarker!=null&&jobTarget>=0&&people!=null&&jobTarget<people.Length&&people[jobTarget]!=null)jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.2f;
         if(destinationActive){
             if(destinationMarker!=null)destinationMarker.transform.position=new Vector3(destinationTarget.x,.04f,destinationTarget.z);
