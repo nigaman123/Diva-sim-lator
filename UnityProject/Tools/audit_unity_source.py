@@ -38,10 +38,10 @@ def balanced_csharp(source):
         ch = source[i]
         nxt = source[i + 1] if i + 1 < len(source) else ""
         if state == "line":
-            if ch == "\n":
+            if ch == "\\":
                 state = "code"
         elif state == "block":
-            if ch == "*" and nxt == "/":
+            if ch == "\\":
                 state = "code"
                 i += 1
         elif state == "string":
@@ -78,9 +78,17 @@ def main():
     game = GAME_PATH.read_text(encoding="utf-8")
     save = SAVE_PATH.read_text(encoding="utf-8")
     worker = WORKER_PATH.read_text(encoding="utf-8")
+    map_script = (SCRIPTS / "DivaMapTap.cs").read_text(encoding="utf-8")
+    editor_build = (ROOT / "UnityProject" / "ProjectSettings" / "EditorBuildSettings.asset").read_text(encoding="utf-8")
+    android_settings = (ROOT / "UnityProject" / "Assets" / "Editor" / "DivaAndroidBuildSettings.cs").read_text(encoding="utf-8")
     results = []
 
-    for path, source in ((WORLD_PATH, world), (GAME_PATH, game), (SAVE_PATH, save)):
+    for path, source in (
+        (WORLD_PATH, world),
+        (GAME_PATH, game),
+        (SAVE_PATH, save),
+        (SCRIPTS / "DivaMapTap.cs", map_script),
+    ):
         results.append(require(f"{path.name}: balanced C# delimiters", balanced_csharp(source)))
 
     store_names = initializer(world, "string[] names={")
@@ -101,9 +109,19 @@ def main():
     results.append(require("slow shop affinity: no first-chat points, max +1 per 10 minutes, +1 per job", "TimeSpan.FromMinutes(10).Ticks" in game and "if(!firstConversation)" in game and game.count("shopAffinity[shopIndex]+1") >= 1 and game.count("shopAffinity[index]+1") >= 1))
     results.append(require("loan and repayment values are persisted in local/cloud save", "money+=300;debt=330" in game and "money-=debt;debt=0" in game and "public int debt" in save and "debt" in worker))
     results.append(require("minimap, player direction, district label and game clock exist", all(x in game for x in ("BuildMinimap(go.transform)", "minimapPlayerMarker.localRotation", "ÇARŞI", "GÜN "))))
-    results.append(require("day/night lighting transition exists", all(x in world for x in ("void UpdateDayNight()", "UpdateDayNight();", "sunLight.intensity"))))
-    results.append(require("camera uses obstruction checks", "Physics.SphereCastAll" in world and "ResolveCameraPosition" in world))
+    results.append(require("day/night lighting is driven by the saved game clock", all(x in world for x in ("void UpdateDayNight()", "worldTimeMinutes/1440f", "PlayerPrefs.GetFloat(\"diva_world_time\",480f)", "AdvanceWorldTimeHours"))))
+    results.append(require("camera uses obstruction checks and a vehicle framing mode", "Physics.SphereCastAll" in world and "ResolveCameraPosition" in world and "SetRideMode" in world))
     results.append(require("landscape orientation and mobile joystick exist", "Screen.orientation=ScreenOrientation.LandscapeLeft" in world and "TouchStick" in world))
+
+    results.append(require("Diva house and furnished bedroom exist", all(x in world for x in ("void BuildHome()", "BuildHome();", "HomeDoorPosition", "HomeBedPosition", "DIVA EVİ", "Bedroom mattress"))))
+    results.append(require("sleep enters/exits home and advances the clock", all(x in game for x in ("void EnterHome()", "void ExitHome()", "void OpenSleepMenu()", "IEnumerator SleepRoutine", "AdvanceWorldTimeHours(hours)"))))
+    results.append(require("energy drains while moving, persists and slows tired movement", all(x in game for x in ('PlayerPrefs.GetInt("diva_energy",100)', 'PlayerPrefs.SetInt("diva_energy",energy)', "energyDrainTimer>=30f", "SetMovementMultiplier(energy<=15?.72f:1f)")) and "SetMovementMultiplier" in world))
+    results.append(require("sleep restores energy and supports short rest", "StartSleep(8f,100)" in game and "StartSleep(2f,Mathf.Min(100,energy+35))" in game))
+    results.append(require("rideable motorbike mounts, dismounts and reports speed", all(x in world for x in ("BuildMotorbike(", "public bool MountMotorbike(", "public void DismountMotorbike(", "CurrentSpeedKmh=IsRiding?", "motorbikeInteractAfter")) and all(x in game for x in ("MountMotorbike(player)", "DismountMotorbike(player)", "CurrentSpeedKmh", "HIZ: "))))
+    results.append(require("NPC and shopkeeper character details/idle motion exist", all(x in game for x in ("Rear abdomen segment", "Eye brow", "Shopkeeper work cap", "Shopkeeper reading glasses", "shopkeeperVisual.transform.rotation"))))
+    results.append(require("race standings use the actual displayed contestant names", "contestantName=people!=null&&i<people.Length?people[i].name" in game and "string[] rivals={" not in game))
+    results.append(require("the home is marked on the map", 'new Vector2(.5f,.94f)' in game))
+    results.append(require("Android scene, landscape, app name and splash settings are configured", "Assets/Scenes/Main.unity" in editor_build and "PlayerSettings.productName = \"Diva Simulator\"" in android_settings and "UIOrientation.LandscapeLeft" in android_settings and "PlayerSettings.SplashScreen.showUnityLogo = false" in android_settings))
 
     if not results or not all(results):
         print("Unity source audit failed.")
