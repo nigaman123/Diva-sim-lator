@@ -57,7 +57,10 @@ test("PUT stores every progress and item-count field, then GET reads them", asyn
   const get = await worker.fetch(new Request(endpoint()), env);
   assert.equal(get.status, 200);
   const loaded = await get.json();
-  for (const [key, value] of Object.entries(payload)) assert.equal(loaded[key], value);
+  for (const [key, value] of Object.entries(payload)) {
+    if (Array.isArray(value)) assert.deepEqual(loaded[key], value);
+    else assert.equal(loaded[key], value);
+  }
 });
 
 test("rejects malformed UUIDs", async () => {
