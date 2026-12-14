@@ -180,7 +180,7 @@ public class DivaGameplaySystems : MonoBehaviour
                 for(int jewel=-1;jewel<=1;jewel++)Part(root,"Rival crown jewel",PrimitiveType.Sphere,new Vector3(jewel*.13f,1.36f,.62f),new Vector3(.075f,.14f,.075f),new Color(1f,.22f,.5f));
                 Part(root,"Rival chest jewel",PrimitiveType.Sphere,new Vector3(0,.96f,.53f),new Vector3(.1f,.1f,.07f),new Color(1f,.22f,.5f));
             }
-            DivaRiggedCharacter rigged=DivaRiggedCharacter.Attach(root,shell,shirts[i],isRival?new Color(1f,.68f,.08f):new Color(.9f,.3f,.62f));
+            DivaRiggedCharacter rigged=DivaRiggedCharacter.Attach(root,shell,shirts[i],isRival?new Color(1f,.68f,.08f):new Color(.9f,.3f,.62f),i+1);
             Quaternion[] legRest=new Quaternion[legs.Length];for(int leg=0;leg<legs.Length;leg++)legRest[leg]=legs[leg].localRotation;
             Vector3[] patrol={
                 spots[i]+new Vector3(1.35f,0,0),spots[i]+new Vector3(1.35f,0,1.35f),
@@ -897,7 +897,7 @@ public class DivaGameplaySystems : MonoBehaviour
         }else{
             Part(root,"Shopkeeper reading glasses",PrimitiveType.Cube,new Vector3(0,1.01f,.82f),new Vector3(.45f,.07f,.08f),gold);
         }
-        DivaRiggedCharacter.Attach(root,shell,shirt,ShopAccent(index));
+        DivaRiggedCharacter.Attach(root,shell,shirt,ShopAccent(index),index+1);
     }
     void TalkToShopkeeper(){
         int index=Mathf.Clamp(currentShopIndex,0,9);
