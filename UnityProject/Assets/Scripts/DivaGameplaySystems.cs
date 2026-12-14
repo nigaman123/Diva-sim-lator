@@ -10,6 +10,7 @@ public class DivaGameplaySystems : MonoBehaviour
     class Person { public Transform root; public string name; public int index; public Vector3 home; public float phase; public Transform[] legs; public Quaternion[] legRest; public Transform leftAntenna,rightAntenna; public DivaHumanoidAnimator animator; public Vector3[] patrolPoints; public int patrolIndex; public float moveSpeed; public bool rival; public int rivalLevel; public bool defeated; public long lastAskedUtcTicks; public DivaRiggedCharacter rigged; public bool knockedDown; public float knockedUntil; public Quaternion uprightRotation; }
     Person[] people;
     System.Collections.Generic.Dictionary<Color,Material> materialCache=new System.Collections.Generic.Dictionary<Color,Material>();
+    System.Collections.Generic.Dictionary<string,Material> surfaceMaterialCache=new System.Collections.Generic.Dictionary<string,Material>();
     Transform player;
     DivaWorldBootstrap worldBootstrap;
     Canvas canvas;
@@ -112,10 +113,25 @@ public class DivaGameplaySystems : MonoBehaviour
         materialCache[c]=m;
         return m;
     }
+    Material SurfaceMaterial(string partName,Color color)
+    {
+        string n=partName.ToLowerInvariant();
+        DivaSurface surface;
+        if(n.Contains("sneaker")||n.Contains("shoe")||n.Contains("boot"))surface=DivaSurface.Leather;
+        else if(n.Contains("jacket")||n.Contains("coat")||n.Contains("shirt")||n.Contains("sleeve")||n.Contains("trouser")||n.Contains("pants")||n.Contains("backpack")||n.Contains("scarf")||n.Contains("cap")||n.Contains("hat")||n.Contains("cargo"))surface=DivaSurface.Fabric;
+        else return Mat(color);
+        string key=ColorUtility.ToHtmlStringRGBA(color)+"_"+(int)surface;
+        Material cached;
+        if(surfaceMaterialCache.TryGetValue(key,out cached)&&cached!=null)return cached;
+        cached=new Material(Mat(color));
+        DivaTextureFactory.Apply(cached,surface);
+        surfaceMaterialCache[key]=cached;
+        return cached;
+    }
     GameObject Part(Transform p,string n,PrimitiveType type,Vector3 pos,Vector3 scale,Color color)
     {
         var o=GameObject.CreatePrimitive(type);o.name=n;o.transform.SetParent(p,false);o.transform.localPosition=pos;o.transform.localScale=scale;
-        var r=o.GetComponent<Renderer>();if(r)r.sharedMaterial=Mat(color);var col=o.GetComponent<Collider>();if(col)Destroy(col);return o;
+        var r=o.GetComponent<Renderer>();if(r)r.sharedMaterial=SurfaceMaterial(n,color);var col=o.GetComponent<Collider>();if(col)Destroy(col);return o;
     }
     Transform Rod(Transform parent,string n,Vector3 a,Vector3 b,float radius,Color color)
     {
