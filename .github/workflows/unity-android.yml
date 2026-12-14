@@ -2,6 +2,10 @@ name: Build Unity Android APK
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "UnityProject/**"
+      - ".github/workflows/unity-android.yml"
 
 permissions:
   contents: read
