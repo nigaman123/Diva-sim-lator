@@ -1,4 +1,5 @@
 from pathlib import Path
+import ast
 import re
 import sys
 
@@ -8,6 +9,10 @@ WORLD_PATH = SCRIPTS / "DivaWorldBootstrap.cs"
 GAME_PATH = SCRIPTS / "DivaGameplaySystems.cs"
 SAVE_PATH = SCRIPTS / "DivaCloudSave.cs"
 WORKER_PATH = ROOT / "cloud-save" / "src" / "index.js"
+RIG_PATH = SCRIPTS / "DivaRiggedCharacter.cs"
+COLLISION_PATH = SCRIPTS / "DivaCollisionRelay.cs"
+IMPORTER_PATH = ROOT / "UnityProject" / "Assets" / "Editor" / "DivaRiggedModelImporter.cs"
+BLENDER_PATH = ROOT / "UnityProject" / "Tools" / "generate_rigged_roach.py"
 
 def require(label, condition):
     if not condition:
@@ -78,6 +83,10 @@ def main():
     game = GAME_PATH.read_text(encoding="utf-8")
     save = SAVE_PATH.read_text(encoding="utf-8")
     worker = WORKER_PATH.read_text(encoding="utf-8")
+    rig = RIG_PATH.read_text(encoding="utf-8")
+    collision = COLLISION_PATH.read_text(encoding="utf-8")
+    importer = IMPORTER_PATH.read_text(encoding="utf-8")
+    blender_generator = BLENDER_PATH.read_text(encoding="utf-8")
     map_script = (SCRIPTS / "DivaMapTap.cs").read_text(encoding="utf-8")
     editor_build = (ROOT / "UnityProject" / "ProjectSettings" / "EditorBuildSettings.asset").read_text(encoding="utf-8")
     android_settings = (ROOT / "UnityProject" / "Assets" / "Editor" / "DivaAndroidBuildSettings.cs").read_text(encoding="utf-8")
@@ -88,6 +97,9 @@ def main():
         (GAME_PATH, game),
         (SAVE_PATH, save),
         (SCRIPTS / "DivaMapTap.cs", map_script),
+        (RIG_PATH, rig),
+        (COLLISION_PATH, collision),
+        (IMPORTER_PATH, importer),
     ):
         results.append(require(f"{path.name}: balanced C# delimiters", balanced_csharp(source)))
 
@@ -123,6 +135,18 @@ def main():
     results.append(require("race standings use the actual displayed contestant names", "contestantName=people!=null&&i<people.Length?people[i].name" in game and "string[] rivals={" not in game))
     results.append(require("the home is marked on the map", 'new Vector2(.5f,.94f)' in game))
     results.append(require("Android scene, landscape, app name and splash settings are configured", "Assets/Scenes/Main.unity" in editor_build and "PlayerSettings.productName = \"Diva Simulator\"" in android_settings and "UIOrientation.LandscapeLeft" in android_settings and "PlayerSettings.SplashScreen.showUnityLogo = false" in android_settings))
+
+    results.append(require("rigged runtime loads the FBX and includes all six named animation states", all(x in rig for x in ('Resources.Load<GameObject>("Characters/DivaRoach")', 'Play("Idle")', 'Play("Fall")', 'Play("GetUp")', 'Play(running ? "Run" : "Walk")', 'Play("Ride")'))))
+    results.append(require("Unity importer uses Legacy clips and configures animation takes", all(x in importer for x in ("ModelImporterAnimationType.Legacy", "OnPreprocessAnimation", "defaultClipAnimations", "clips[i].loop = loops"))))
+    results.append(require("procedural Blender model contains a real armature and six animation actions", all(x in blender_generator for x in ('"LegUpper.L.F"', 'animate("Idle"', 'animate("Walk"', 'animate("Run"', 'animate("Ride"', 'animate("Fall"', 'animate("GetUp"', "bake_anim_use_all_actions=True"))))
+    results.append(require("fast running into an NPC starts a non-graphic knockdown animation", all(x in game for x in ("TryPlayerNpcCollision()", "worldBootstrap.CurrentMoveSpeed<3.7f", "p.rigged.KnockDown(1.05f)", 'Show("Koşarken "'))))
+    results.append(require("fast motorbike obstacle contact triggers fall and automatic recovery", all(x in world for x in ("DivaCollisionRelay collisionRelay", "HandleControllerCollision(ControllerColliderHit hit)", "CurrentSpeedKmh<24f", "riggedPlayer.KnockDown(1.15f)", "crashRecoverAt=Time.time+2.15f")) and "OnControllerColliderHit" in collision))
+    try:
+        ast.parse(blender_generator)
+        generator_syntax_ok = True
+    except SyntaxError:
+        generator_syntax_ok = False
+    results.append(require("Blender character generator has valid Python syntax", generator_syntax_ok))
 
     if not results or not all(results):
         print("Unity source audit failed.")
