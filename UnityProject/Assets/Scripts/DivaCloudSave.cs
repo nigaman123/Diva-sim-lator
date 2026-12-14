@@ -6,7 +6,7 @@ using UnityEngine.Networking;
 // Local-first save with optional Cloudflare Worker synchronization.
 public class DivaCloudSave : MonoBehaviour
 {
-    [Serializable] public class SaveData { public bool found = true; public int money = 120; public int inventory = 0; public int fame = 0; public int storyChapter = 0; public int defeatedRivals = 0; public int revision = 0; }
+    [Serializable] public class SaveData { public bool found = true; public int money = 120; public int inventory = 0; public int fame = 0; public int storyChapter = 0; public int defeatedRivals = 0; public int waterCount = 0; public int snackCount = 0; public int bagCount = 0; public int revision = 0; }
     const string WorkerUrl = ""; // Set to the deployed HTTPS Worker URL ending in /save.
     const string IdKey = "diva_save_id";
     const string DataKey = "diva_save_data";
@@ -52,8 +52,14 @@ public class DivaCloudSave : MonoBehaviour
 
     public static void Save(int money, int inventory, int fame, int storyChapter, int defeatedRivals)
     {
+        SaveData existing=LoadLocal();
+        Save(money,inventory,fame,storyChapter,defeatedRivals,existing.waterCount,existing.snackCount,existing.bagCount);
+    }
+
+    public static void Save(int money, int inventory, int fame, int storyChapter, int defeatedRivals, int waterCount, int snackCount, int bagCount)
+    {
         if (instance == null) Boot();
-        var data = new SaveData { found = true, money = Mathf.Max(0, money), inventory = Mathf.Max(0, inventory), fame = Mathf.Max(0, fame), storyChapter = Mathf.Max(0, storyChapter), defeatedRivals = Mathf.Clamp(defeatedRivals, 0, 3), revision = ++instance.revision };
+        var data = new SaveData { found = true, money = Mathf.Max(0, money), inventory = Mathf.Max(0, inventory), fame = Mathf.Max(0, fame), storyChapter = Mathf.Clamp(storyChapter,0,6), defeatedRivals = Mathf.Clamp(defeatedRivals, 0, 3), waterCount=Mathf.Max(0,waterCount), snackCount=Mathf.Max(0,snackCount), bagCount=Mathf.Max(0,bagCount), revision = ++instance.revision };
         PlayerPrefs.SetString(DataKey, JsonUtility.ToJson(data));
         PlayerPrefs.Save();
         if (!string.IsNullOrWhiteSpace(WorkerUrl)) instance.StartCoroutine(instance.Upload(data));
