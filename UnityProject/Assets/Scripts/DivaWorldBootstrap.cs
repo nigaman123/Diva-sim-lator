@@ -552,11 +552,22 @@ public class CameraFollow:MonoBehaviour{
     public Transform target;
     float yaw=0f,pitch=32f,distance=9.3f;
     float savedYaw,savedPitch,savedDistance,cinematicUntil;
-    bool indoor,cinematic,mouseOrbit;
+    bool indoor,cinematic,mouseOrbit,menuOverview;
     int orbitFinger=int.MinValue;Vector2 lastPointer;
+    public void SetMenuOverview(bool enabled){
+        menuOverview=enabled;
+        cinematic=false;
+        if(enabled){
+            transform.position=new Vector3(0f,54f,-72f);
+            transform.rotation=Quaternion.LookRotation(new Vector3(0f,1f,0f)-transform.position,Vector3.up);
+        }else{
+            yaw=0f;pitch=32f;distance=9.3f;
+            Snap();
+        }
+    }
     void Update(){
         if(cinematic&&Time.time>=cinematicUntil){cinematic=false;yaw=savedYaw;pitch=savedPitch;distance=savedDistance;}
-        if(indoor||cinematic)return;
+        if(indoor||cinematic||menuOverview)return;
         if(Input.touchCount>0){
             for(int i=0;i<Input.touchCount;i++){
                 Touch touch=Input.GetTouch(i);
@@ -610,6 +621,13 @@ public class CameraFollow:MonoBehaviour{
     }
     void LateUpdate(){
         if(target==null)return;
+        if(menuOverview){
+            Vector3 menuPosition=new Vector3(0f,54f,-72f);
+            Quaternion menuRotation=Quaternion.LookRotation(new Vector3(0f,1f,0f)-menuPosition,Vector3.up);
+            transform.position=Vector3.Lerp(transform.position,menuPosition,Time.deltaTime*1.6f);
+            transform.rotation=Quaternion.Slerp(transform.rotation,menuRotation,Time.deltaTime*1.6f);
+            return;
+        }
         if(cinematic){yaw+=Time.deltaTime*17f;pitch=Mathf.Lerp(pitch,25f,Time.deltaTime*1.8f);}
         Vector3 look=target.position+Vector3.up*.72f;
         Vector3 safePosition=ResolveCameraPosition(look,GetDesiredPosition());
