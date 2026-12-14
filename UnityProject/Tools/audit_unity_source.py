@@ -143,6 +143,9 @@ def main():
     results.append(require("fountain-side public bench has 2-hour rest and 8-hour sleep", all(x in world for x in ("PublicBenchPosition", "IsNearPublicBench")) and all(x in game for x in ("OpenBenchSleepMenu()", "BenchSleepRoutine", "StartBenchSleep(2f", "StartBenchSleep(8f", "AdvanceWorldTimeHours(hours)"))))
     results.append(require("clothing shop includes exactly 5 tops, 5 pants, 5 shoes, 5 hats and 3 glasses", all(x in game for x in ('new[]{"Siyah parlak mont"', 'new[]{"Siyah bol pantolon"', 'new[]{"Siyah spor ayakkabı"', 'new[]{"Siyah kep"', 'new[]{"Siyah çerçeve gözlük"')) and all(x in game for x in ("KIYAFET DENE / SATIN AL", "BuyOrWearWardrobeItem()", "SaveWardrobeLook()", "keko_wardrobe_owned_"))))
     results.append(require("player wardrobe selections visibly update all pants, both shoes, hat and glasses", all(x in world for x in ("ApplyPlayerLook(int top,int pants,int shoes,int hat,int glasses)", "playerPantsRenderers", "playerShoesRenderers", "playerHatRenderer", "playerGlasses[i].SetActive"))))
+    results.append(require("hunger and thirst drain over time, persist, and affect movement", all(x in game for x in ('PlayerPrefs.GetInt("keko_hunger",100)', 'PlayerPrefs.GetInt("keko_thirst",100)', 'PlayerPrefs.SetInt("keko_hunger",hunger)', 'PlayerPrefs.SetInt("keko_thirst",thirst)', "survivalDrainTimer>=45f", "hunger<=10||thirst<=10"))))
+    results.append(require("food, bottled water and fountain hydration can restore needs", all(x in game for x in ("void DrinkWater()", "void EatSnack()", "void DrinkFromFountain()", "waterCount--", "snackCount--", "thirst+40", "hunger+35", "thirst+20"))))
+
 
     results.append(require("NPC and shopkeeper character details/idle motion exist", all(x in game for x in ("Human face", "Shopkeeper head", "Shopkeeper work cap", "Shopkeeper reading glasses", "shopkeeperVisual.transform.rotation")) and "Human head" in world))
     results.append(require(
