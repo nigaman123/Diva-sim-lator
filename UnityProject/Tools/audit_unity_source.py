@@ -166,6 +166,11 @@ def main():
     results.append(require("plaza paving and trees have denser visual detail", all(x in world for x in ("z+=2", "x+=2", "Mature tree trunk", "Rounded leaf cluster", "Tree upper foliage"))))
     results.append(require("expanded city has two residential roads and ten apartment blocks", all(x in world for x in ("BuildOuterDistrict();", "void BuildOuterDistrict()", "void BuildResidentialBlock(", "Outer north residential road", "Outer south residential road", "Apartment rooftop water tank", "Apartment balcony rail"))))
     results.append(require("player and all 15 neighbourhood NPCs have extra keko face marks", all(x in world for x in ("Thick left keko eyebrow", "Right cheek black mark 1", "Chin stubble 1")) and all(x in game for x in ("Right cheek black spot 1", "Uneven keko eyebrow left", "Crooked keko mouth"))))
+
+    # Regression guards for the Android compiler failure and user-owned player model slot.
+    results.append(require("shoe sole material is declared before it is textured", world.find("Material sole=M(") >= 0 and world.find("Material sole=M(") < world.find("DivaTextureFactory.Apply(sole,")))
+    results.append(require("optional user FBX player model overrides only the visual mesh and keeps a procedural fallback", all(x in world for x in ('Resources.Load<GameObject>("Characters/KekoPlayer")', "TryLoadCustomPlayerModel(root.transform);", "The built-in character remains active", "controller=root.AddComponent<CharacterController>()"))))
+
     results.append(require("runtime materials always request the Resources shader fallback before Shader.Find", all(x in world for x in ('Resources.Load<Shader>("DivaFallback")', 'new Material(ResolveDivaShader())')) and all(x in game for x in ('Resources.Load<Shader>("DivaFallback")', 'new Material(ResolveDivaShader())'))))
     results.append(require("race standings use the actual displayed contestant names", "contestantName=people!=null&&i<people.Length?people[i].name" in game and "string[] rivals={" not in game))
     results.append(require("the home is marked on the map", 'new Vector2(.5f,.94f)' in game))
