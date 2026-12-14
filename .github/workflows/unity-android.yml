@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -52,6 +52,14 @@ jobs:
           buildName: KekoSimulator
           buildsPath: build
           allowDirtyBuild: true
+
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: keko-${{ github.run_number }}
+          name: Keko Simulator APK #${{ github.run_number }}
+          prerelease: true
+          files: build/Android/*.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
