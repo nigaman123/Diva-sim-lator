@@ -9,6 +9,13 @@ public class DivaWorldBootstrap : MonoBehaviour
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
+    float worldTimeMinutes=480f; int worldDay=1; public bool IsMoving { get; private set; }
+    public Vector3 HomeCenter { get; private set; }
+    public Vector3 HomeDoorPosition { get; private set; }
+    public Vector3 HomeBedPosition { get; private set; }
+    public int CurrentDay { get { return worldDay; } }
+    public int CurrentHour { get { return Mathf.FloorToInt(worldTimeMinutes/60f); } }
+    public int CurrentMinute { get { return Mathf.FloorToInt(worldTimeMinutes%60f); } }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot(){ if(FindObjectOfType<DivaWorldBootstrap>()==null) new GameObject("Diva Runtime").AddComponent<DivaWorldBootstrap>(); }
@@ -16,6 +23,8 @@ public class DivaWorldBootstrap : MonoBehaviour
     void Start(){
         try{
             Application.targetFrameRate=60; Screen.orientation=ScreenOrientation.LandscapeLeft;
+            worldDay=Mathf.Max(1,PlayerPrefs.GetInt("diva_world_day",1));
+            worldTimeMinutes=Mathf.Repeat(PlayerPrefs.GetFloat("diva_world_time",480f),1440f);
             grass=M(new Color(.28f,.4f,.25f)); road=M(new Color(.16f,.17f,.18f));
             tile=M(new Color(.67f,.61f,.53f)); tile2=M(new Color(.76f,.69f,.6f)); stone=M(new Color(.84f,.8f,.7f));
             glass=M(new Color(.18f,.37f,.43f),.4f); wall1=M(new Color(.8f,.68f,.53f)); wall2=M(new Color(.78f,.48f,.34f));
@@ -69,12 +78,57 @@ public class DivaWorldBootstrap : MonoBehaviour
             Bench(new Vector3(-11,0,z+3),0);Bench(new Vector3(11,0,z-2),180);
             Lamp(new Vector3(-21,0,z-3));Lamp(new Vector3(21,0,z+2));
         }
-        Fountain(new Vector3(0,0,13)); Bicycle(new Vector3(5,0,-5));
+        Fountain(new Vector3(0,0,13)); Bicycle(new Vector3(5,0,-5)); BuildHome();
         RenderSettings.ambientLight=new Color(.72f,.73f,.76f);RenderSettings.fog=true;
         RenderSettings.fogColor=new Color(.55f,.68f,.78f);RenderSettings.fogMode=FogMode.Linear;
         RenderSettings.fogStartDistance=70;RenderSettings.fogEndDistance=145;
         GameObject sun=new GameObject("Afternoon sun");sunLight=sun.AddComponent<Light>();
         sunLight.type=LightType.Directional;sunLight.intensity=1.25f;sun.transform.rotation=Quaternion.Euler(48,-32,0);
+    }
+    void BuildHome(){
+        HomeCenter=new Vector3(0,0,53f);
+        HomeDoorPosition=HomeCenter+new Vector3(0,.12f,-7.35f);
+        HomeBedPosition=HomeCenter+new Vector3(-3f,.12f,.25f);
+        B("Diva home garden patio",HomeCenter+new Vector3(0,.02f,-8.1f),new Vector3(19,.12f,4.2f),tile2);
+        B("Diva home foundation",HomeCenter+new Vector3(0,-.04f,0),new Vector3(15.4f,.3f,13.8f),stone);
+        B("Diva home floor",HomeCenter+new Vector3(0,.13f,0),new Vector3(14.2f,.18f,12.8f),wood);
+        Material homeWall=M(new Color(.83f,.72f,.59f));Material trim=M(new Color(.39f,.23f,.17f));
+        B("Home left wall",HomeCenter+new Vector3(-7.05f,2.75f,0),new Vector3(.35f,5.5f,13.4f),homeWall);
+        B("Home right wall",HomeCenter+new Vector3(7.05f,2.75f,0),new Vector3(.35f,5.5f,13.4f),homeWall);
+        B("Home rear wall",HomeCenter+new Vector3(0,2.75f,6.55f),new Vector3(14.4f,5.5f,.35f),homeWall);
+        B("Home front left wall",HomeCenter+new Vector3(-4.9f,2.75f,-6.55f),new Vector3(4.3f,5.5f,.35f),homeWall);
+        B("Home front right wall",HomeCenter+new Vector3(4.9f,2.75f,-6.55f),new Vector3(4.3f,5.5f,.35f),homeWall);
+        B("Home entrance lintel",HomeCenter+new Vector3(0,5.05f,-6.55f),new Vector3(5.5f,.55f,.4f),trim);
+        B("Home roof",HomeCenter+new Vector3(0,5.65f,0),new Vector3(15.3f,.55f,14f),roof);
+        B("Home front porch",HomeCenter+new Vector3(0,.16f,-7.65f),new Vector3(6.4f,.22f,2.2f),stone);
+        B("Home welcome mat",HomeCenter+new Vector3(0,.29f,-7.35f),new Vector3(2.4f,.08f,1.3f),pink);
+        B("Home door left frame",HomeCenter+new Vector3(-2.45f,1.55f,-6.45f),new Vector3(.22f,3.1f,.22f),trim);
+        B("Home door right frame",HomeCenter+new Vector3(2.45f,1.55f,-6.45f),new Vector3(.22f,3.1f,.22f),trim);
+        B("Home door panel",HomeCenter+new Vector3(1.9f,1.35f,-6.42f),new Vector3(.12f,2.65f,1f),wood);
+        S("Home door handle",HomeCenter+new Vector3(1.55f,1.45f,-6.3f),new Vector3(.13f,.13f,.13f),gold);
+        for(int side=-1;side<=1;side+=2){
+            B("Home front window",HomeCenter+new Vector3(side*4.7f,2.9f,-6.32f),new Vector3(2.3f,1.7f,.08f),glass);
+            B("Home window crossbar",HomeCenter+new Vector3(side*4.7f,2.9f,-6.22f),new Vector3(.09f,1.8f,.08f),trim);
+            B("Home window sill",HomeCenter+new Vector3(side*4.7f,2.0f,-6.25f),new Vector3(2.55f,.14f,.3f),stone);
+            B("Home side window",HomeCenter+new Vector3(side*6.83f,2.8f,1.7f),new Vector3(.08f,1.7f,2.2f),glass);
+        }
+        B("Diva home sign",HomeCenter+new Vector3(0,4.55f,-6.78f),new Vector3(3.8f,.62f,.12f),pink);
+        GameObject sign=new GameObject("DIVA EVİ sign");sign.transform.position=HomeCenter+new Vector3(0,4.55f,-6.68f);
+        TextMesh signText=sign.AddComponent<TextMesh>();signText.text="DİVA EVİ";signText.font=Resources.GetBuiltinResource<Font>("Arial.ttf");signText.fontSize=40;signText.characterSize=.22f;signText.anchor=TextAnchor.MiddleCenter;signText.alignment=TextAlignment.Center;signText.color=Color.white;
+        B("Bedroom bed frame",HomeBedPosition+new Vector3(0,.28f,0),new Vector3(3.2f,.42f,2.4f),trim);
+        B("Bedroom mattress",HomeBedPosition+new Vector3(0,.62f,0),new Vector3(3.05f,.36f,2.25f),roachWhite);
+        B("Bedroom blanket",HomeBedPosition+new Vector3(0,.83f,-.45f),new Vector3(3.08f,.12f,1.35f),pink);
+        B("Bedroom pillow",HomeBedPosition+new Vector3(0,.86f,.78f),new Vector3(1.15f,.22f,.58f),stone);
+        B("Bedroom bedside table",HomeCenter+new Vector3(-5f,.62f,1.4f),new Vector3(1.4f,1.2f,1.1f),wood);
+        B("Bedroom dresser",HomeCenter+new Vector3(5f,1.1f,3.2f),new Vector3(1.5f,2.2f,1.4f),trim);
+        B("Home wall picture frame",HomeCenter+new Vector3(0,3.2f,6.31f),new Vector3(2.7f,1.6f,.12f),gold);
+        B("Home wall picture",HomeCenter+new Vector3(0,3.2f,6.22f),new Vector3(2.45f,1.35f,.08f),green);
+        for(int side=-1;side<=1;side+=2){
+            S("Home garden bush",HomeCenter+new Vector3(side*7.8f,.85f,-8.8f),new Vector3(1.6f,1.45f,1.5f),green);
+            C("Home porch column",HomeCenter+new Vector3(side*2.9f,1.55f,-8.05f),new Vector3(.2f,1.55f,.2f),stone,Quaternion.identity);
+        }
+        B("Home mailbox post",HomeCenter+new Vector3(6.2f,.65f,-9.2f),new Vector3(.18f,1.3f,.18f),metal);
+        B("Home mailbox",HomeCenter+new Vector3(6.2f,1.25f,-9.2f),new Vector3(.75f,.48f,.52f),pink);
     }
     void RoadMark(Vector3 p,Vector3 scale){var mark=B("Road marking",p,scale,stone);Destroy(mark.GetComponent<Collider>());}
     void Shop(Vector3 p,int side,Material wall,int index){
@@ -291,7 +345,9 @@ public class DivaWorldBootstrap : MonoBehaviour
     }
     void UpdateDayNight(){
         if(sunLight==null)return;
-        float cycle=Mathf.Repeat((480f+Time.time*4f)/1440f,1f);
+        worldTimeMinutes+=Time.deltaTime*4f;
+        while(worldTimeMinutes>=1440f){worldTimeMinutes-=1440f;worldDay++;SaveWorldClock();}
+        float cycle=worldTimeMinutes/1440f;
         float sunHeight=Mathf.Sin((cycle-.25f)*Mathf.PI*2f);
         float daylight=Mathf.Clamp01((sunHeight+.08f)/.95f);
         sunLight.intensity=Mathf.Lerp(.12f,1.25f,daylight);
@@ -299,17 +355,27 @@ public class DivaWorldBootstrap : MonoBehaviour
         RenderSettings.ambientLight=Color.Lerp(new Color(.16f,.18f,.28f),new Color(.72f,.73f,.76f),daylight);
         RenderSettings.fogColor=Color.Lerp(new Color(.1f,.13f,.22f),new Color(.55f,.68f,.78f),daylight);
     }
+    void SaveWorldClock(){PlayerPrefs.SetInt("diva_world_day",worldDay);PlayerPrefs.SetFloat("diva_world_time",worldTimeMinutes);PlayerPrefs.Save();}
+    public void AdvanceWorldTimeHours(float hours){
+        if(float.IsNaN(hours)||float.IsInfinity(hours)||hours<=0f)return;
+        float total=worldTimeMinutes+Mathf.Clamp(hours,0f,24f)*60f;
+        int days=Mathf.FloorToInt(total/1440f);worldDay+=days;worldTimeMinutes=Mathf.Repeat(total,1440f);
+        SaveWorldClock();UpdateDayNight();
+    }
+    void OnApplicationPause(bool paused){if(paused)SaveWorldClock();}
+    void OnApplicationQuit(){SaveWorldClock();}
     void Update(){
         UpdateDayNight();
         if(controller==null||stick==null||cam==null)return;
         if(!movementEnabled){
+            IsMoving=false;
             if(controller.isGrounded)ySpeed=-1.5f;else ySpeed-=22*Time.deltaTime;
             controller.Move(Vector3.up*ySpeed*Time.deltaTime);
             return;
         }
         Vector2 v=stick.Value;Vector3 f=cam.transform.forward;f.y=0;f.Normalize();
         Vector3 r=cam.transform.right;r.y=0;r.Normalize();Vector3 move=r*v.x+f*v.y;if(move.sqrMagnitude>1)move.Normalize();
-        bool walking=move.sqrMagnitude>.025f;
+        bool walking=move.sqrMagnitude>.025f;IsMoving=walking;
         if(walking){player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(move),Time.deltaTime*11);walkClock+=Time.deltaTime*10f;
             if(footstepEnabled&&footstepSource!=null&&footstepClip!=null&&Time.time>=nextFootstep){footstepSource.pitch=.94f+Mathf.PingPong(Time.time*.13f,.12f);footstepSource.PlayOneShot(footstepClip);nextFootstep=Time.time+.38f;}
         }
