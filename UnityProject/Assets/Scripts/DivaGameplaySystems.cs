@@ -6,13 +6,14 @@ using UnityEngine.EventSystems;
 // Lightweight mobile gameplay layer: shops, NPC dialogue, repeatable jobs and wallet.
 public class DivaGameplaySystems : MonoBehaviour
 {
-    class Person { public Transform root; public string name; public int index; public Vector3 home; public float phase; public Transform leftArm,rightArm,leftLeg,rightLeg; }
+    class Person { public Transform root; public string name; public int index; public Vector3 home; public float phase; public Transform[] legs; public Transform leftAntenna,rightAntenna; public bool rival; public int rivalLevel; public bool defeated; public float lastAskedAt=-1000f; }
     Person[] people;
+    System.Collections.Generic.Dictionary<Color,Material> materialCache=new System.Collections.Generic.Dictionary<Color,Material>();
     Transform player;
     Canvas canvas;
-    Text walletText, messageText;
+    Text walletText, fameText, messageText;
     GameObject panel;
-    int money = 120, inventory = 0, activeJob = -1, jobTarget = -1;
+    int money = 120, inventory = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
     bool insideShop, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
     GameObject jobMarker;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -20,7 +21,7 @@ public class DivaGameplaySystems : MonoBehaviour
     float messageUntil;
     string message = "";
     System.Random rng = new System.Random();
-    string[] names = { "Aylin", "Mert", "Nermin", "Cem", "Ece" };
+    string[] names = { "Nermin", "Fıstık", "Ceviz", "Boncuk", "Karamel", "Diva Pırıltı", "Kontes Kestane", "Kraliçe Kızıl" };
     string[][] lines = {
         new[]{"Bugün mahalle çok hareketli!","Sana küçük bir işim var.","Dükkâna yeni ürünler geldi."},
         new[]{"Kolay gelsin!","Bir konuda yardımına ihtiyacım var.","Bugün işler biraz yoğun."},
@@ -39,53 +40,76 @@ public class DivaGameplaySystems : MonoBehaviour
         player = GameObject.Find("Diva character")?.transform;
         if (player == null) return;
         var saved = DivaCloudSave.LoadLocal();
-        money = saved.money; inventory = saved.inventory;
-        AddCharacterDetails(); BuildPeople(); BuildHud(); initialized = true;
+        money = Mathf.Max(0,saved.money); inventory = Mathf.Max(0,saved.inventory); fame=Mathf.Max(0,saved.fame); storyChapter=Mathf.Max(0,saved.storyChapter); defeatedRivals=Mathf.Clamp(saved.defeatedRivals,0,3);
+        BuildPeople(); BuildHud(); initialized = true;
         DivaCloudSave.SyncFromCloud(data => {
             if (data == null) return;
-            money = data.money; inventory = data.inventory;
-            if (walletText) walletText.text = "₺ " + money;
+            money = Mathf.Max(0,data.money); inventory = Mathf.Max(0,data.inventory); fame=Mathf.Max(fame,data.fame); storyChapter=Mathf.Max(storyChapter,data.storyChapter); defeatedRivals=Mathf.Max(defeatedRivals,Mathf.Clamp(data.defeatedRivals,0,3));
+            RefreshHud();
         });
     }
-    Material Mat(Color c) { var s=Shader.Find("Standard"); if(s==null)s=Shader.Find("Universal Render Pipeline/Lit"); if(s==null)s=Shader.Find("Unlit/Color"); var m=new Material(s); m.color=c; return m; }
+    Material Mat(Color c) {
+        Material cached;
+        if(materialCache.TryGetValue(c,out cached) && cached!=null) return cached;
+        var s=Shader.Find("Standard");if(s==null)s=Shader.Find("Universal Render Pipeline/Lit");if(s==null)s=Shader.Find("Unlit/Color");
+        var m=new Material(s);m.color=c;materialCache[c]=m;return m;
+    }
     GameObject Part(Transform p,string n,PrimitiveType type,Vector3 pos,Vector3 scale,Color color)
     {
         var o=GameObject.CreatePrimitive(type);o.name=n;o.transform.SetParent(p,false);o.transform.localPosition=pos;o.transform.localScale=scale;
-        var r=o.GetComponent<Renderer>();if(r)r.sharedMaterial=Mat(color);var c=o.GetComponent<Collider>();if(c)Destroy(c);return o;
+        var r=o.GetComponent<Renderer>();if(r)r.sharedMaterial=Mat(color);var col=o.GetComponent<Collider>();if(col)Destroy(col);return o;
     }
-    void AddCharacterDetails()
+    Transform Rod(Transform parent,string n,Vector3 a,Vector3 b,float radius,Color color)
     {
-        var p=player;
-        // Facial features, hair bun, layered clothes, shoes and a small shoulder bag.
-        Part(p,"Hair fringe",PrimitiveType.Sphere,new Vector3(0,2.02f,.17f),new Vector3(.43f,.19f,.27f),new Color(.055f,.035f,.03f));
-        Part(p,"Hair bun",PrimitiveType.Sphere,new Vector3(0,2.16f,-.13f),new Vector3(.23f,.24f,.23f),new Color(.055f,.035f,.03f));
-        foreach(float x in new[]{-.105f,.105f}) {
-            Part(p,"Eye",PrimitiveType.Sphere,new Vector3(x,1.83f,.195f),new Vector3(.055f,.07f,.035f),new Color(.12f,.07f,.05f));
-            Part(p,"Eye shine",PrimitiveType.Sphere,new Vector3(x-.012f,1.85f,.222f),new Vector3(.018f,.022f,.012f),Color.white);
-        }
-        Part(p,"Nose",PrimitiveType.Sphere,new Vector3(0,1.75f,.22f),new Vector3(.055f,.075f,.05f),new Color(.7f,.43f,.32f));
-        Part(p,"Smile",PrimitiveType.Sphere,new Vector3(0,1.66f,.205f),new Vector3(.075f,.025f,.02f),new Color(.45f,.08f,.12f));
-        Part(p,"Jacket",PrimitiveType.Capsule,new Vector3(0,1.08f,-.015f),new Vector3(.64f,.45f,.42f),new Color(.9f,.16f,.43f));
-        Part(p,"Jacket zip",PrimitiveType.Cube,new Vector3(0,1.08f,.205f),new Vector3(.018f,.48f,.012f),new Color(1f,.78f,.3f));
-        Part(p,"Trousers",PrimitiveType.Capsule,new Vector3(0,.43f,0),new Vector3(.43f,.42f,.32f),new Color(.12f,.16f,.24f));
-        foreach(float x in new[]{-.16f,.16f}) Part(p,"Sneaker",PrimitiveType.Cube,new Vector3(x,.09f,.09f),new Vector3(.22f,.14f,.36f),new Color(.95f,.91f,.86f));
-        Part(p,"Shoulder bag",PrimitiveType.Cube,new Vector3(.42f,1.0f,-.13f),new Vector3(.22f,.3f,.16f),new Color(.68f,.43f,.12f));
+        Vector3 delta=b-a;var rod=Part(parent,n,PrimitiveType.Cylinder,(a+b)*.5f,new Vector3(radius,delta.magnitude*.5f,radius),color);
+        rod.transform.localRotation=Quaternion.FromToRotation(Vector3.up,delta.normalized);return rod.transform;
     }
     void BuildPeople()
     {
-        Vector3[] spots={new Vector3(-18,0,-15),new Vector3(18,0,-3),new Vector3(-18,0,20),new Vector3(18,0,24),new Vector3(0,0,-25)};
+        Vector3[] spots={
+            new Vector3(-18,0,-15),new Vector3(18,0,-3),new Vector3(-18,0,20),new Vector3(18,0,24),new Vector3(0,0,-25),
+            new Vector3(-12,0,8),new Vector3(12,0,8),new Vector3(0,0,27)
+        };
+        Color[] shells={
+            new Color(.48f,.17f,.07f),new Color(.22f,.09f,.045f),new Color(.62f,.28f,.08f),new Color(.35f,.12f,.09f),
+            new Color(.72f,.34f,.08f),new Color(.56f,.08f,.22f),new Color(.22f,.18f,.12f),new Color(.32f,.035f,.025f)
+        };
         people=new Person[spots.Length];
         for(int i=0;i<spots.Length;i++){
-            var root=new GameObject("Neighbour "+names[i]).transform;root.position=spots[i];
-            Part(root,"Body",PrimitiveType.Capsule,new Vector3(0,1,0),new Vector3(.55f,.55f,.42f),new Color(.2f+.12f*i,.35f,.58f));
-            Part(root,"Head",PrimitiveType.Sphere,new Vector3(0,1.78f,0),new Vector3(.42f,.46f,.4f),new Color(.72f,.5f,.37f));
-            Part(root,"Hair",PrimitiveType.Sphere,new Vector3(0,1.98f,-.04f),new Vector3(.44f,.23f,.42f),new Color(.09f,.055f,.04f));
-            foreach(float x in new[]{-.1f,.1f}) Part(root,"Eye",PrimitiveType.Sphere,new Vector3(x,1.8f,.19f),new Vector3(.045f,.06f,.025f),Color.black);
-            var la=Part(root,"NPC arm L",PrimitiveType.Capsule,new Vector3(-.34f,1.0f,0),new Vector3(.14f,.38f,.14f),new Color(.72f,.5f,.37f)).transform;
-            var ra=Part(root,"NPC arm R",PrimitiveType.Capsule,new Vector3(.34f,1.0f,0),new Vector3(.14f,.38f,.14f),new Color(.72f,.5f,.37f)).transform;
-            var ll=Part(root,"NPC leg L",PrimitiveType.Capsule,new Vector3(-.14f,.35f,0),new Vector3(.17f,.36f,.17f),new Color(.12f,.15f,.22f)).transform;
-            var rl=Part(root,"NPC leg R",PrimitiveType.Capsule,new Vector3(.14f,.35f,0),new Vector3(.17f,.36f,.17f),new Color(.12f,.15f,.22f)).transform;
-            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,leftArm=la,rightArm=ra,leftLeg=ll,rightLeg=rl};
+            bool isRival=i>=5;var root=new GameObject((isRival?"Rival roach ":"Neighbour roach ")+names[i]).transform;root.position=spots[i];
+            Color shell=shells[i],under=Color.Lerp(shell,new Color(.08f,.035f,.02f),.45f),legColor=new Color(.12f,.055f,.03f);
+            Part(root,"Roach abdomen",PrimitiveType.Sphere,new Vector3(0,.68f,-.22f),new Vector3(.68f,.48f,1.02f),shell);
+            Part(root,"Roach thorax",PrimitiveType.Sphere,new Vector3(0,.81f,.22f),new Vector3(.57f,.34f,.58f),under);
+            Part(root,"Roach head",PrimitiveType.Sphere,new Vector3(0,.91f,.62f),new Vector3(.43f,.38f,.42f),shell);
+            Part(root,"Roach wing left",PrimitiveType.Sphere,new Vector3(-.16f,.79f,-.18f),new Vector3(.34f,.14f,.82f),Color.Lerp(shell,Color.white,.12f));
+            Part(root,"Roach wing right",PrimitiveType.Sphere,new Vector3(.16f,.79f,-.18f),new Vector3(.34f,.14f,.82f),Color.Lerp(shell,Color.white,.12f));
+            Part(root,"Roach neck shield",PrimitiveType.Sphere,new Vector3(0,1.05f,.36f),new Vector3(.59f,.14f,.38f),Color.Lerp(shell,Color.yellow,.2f));
+            for(int side=-1;side<=1;side+=2){
+                Part(root,"Compound eye",PrimitiveType.Sphere,new Vector3(side*.19f,1.0f,.77f),new Vector3(.13f,.17f,.12f),new Color(.08f,.025f,.02f));
+                Part(root,"Eye glint",PrimitiveType.Sphere,new Vector3(side*.22f,1.04f,.86f),new Vector3(.035f,.04f,.025f),Color.white);
+            }
+            var leftAnt=Part(root,"Antenna left",PrimitiveType.Capsule,new Vector3(-.12f,1.2f,.84f),new Vector3(.035f,.34f,.035f),legColor).transform;
+            leftAnt.localRotation=Quaternion.Euler(-32,0,-24);
+            var rightAnt=Part(root,"Antenna right",PrimitiveType.Capsule,new Vector3(.12f,1.2f,.84f),new Vector3(.035f,.34f,.035f),legColor).transform;
+            rightAnt.localRotation=Quaternion.Euler(-32,0,24);
+            Transform[] legs=new Transform[6];int legIndex=0;
+            for(int side=-1;side<=1;side+=2)for(int pair=0;pair<3;pair++){
+                float z=.34f-pair*.32f;
+                var leg=Part(root,"Roach leg "+legIndex,PrimitiveType.Capsule,new Vector3(side*.32f,.65f,z),new Vector3(.085f,.32f,.085f),legColor).transform;
+                leg.localRotation=Quaternion.Euler(0,0,side*(pair==1?15:35));legs[legIndex++]=leg;
+            }
+            // Every neighbour has a distinct little fashion detail; rivals have crowns or luxury ornaments.
+            if(i==0)Part(root,"Nermin pearl",PrimitiveType.Sphere,new Vector3(0,1.19f,.66f),new Vector3(.14f,.1f,.14f),Color.white);
+            else if(i==1)Part(root,"Fistik green bow",PrimitiveType.Sphere,new Vector3(0,1.19f,.67f),new Vector3(.24f,.11f,.12f),new Color(.2f,.8f,.18f));
+            else if(i==2)Part(root,"Ceviz glasses",PrimitiveType.Cube,new Vector3(0,1.0f,.88f),new Vector3(.42f,.09f,.08f),new Color(.05f,.05f,.06f));
+            else if(i==3)Part(root,"Boncuk star",PrimitiveType.Sphere,new Vector3(.25f,.86f,.38f),new Vector3(.16f,.16f,.1f),Color.yellow);
+            else if(i==4)Part(root,"Karamel flower",PrimitiveType.Sphere,new Vector3(0,1.22f,.64f),new Vector3(.17f,.17f,.12f),new Color(1f,.35f,.55f));
+            else {
+                Part(root,"Rival diva crown",PrimitiveType.Cylinder,new Vector3(0,1.25f,.62f),new Vector3(.25f,.055f,.25f),new Color(1f,.68f,.08f));
+                for(int jewel=-1;jewel<=1;jewel++)Part(root,"Rival crown jewel",PrimitiveType.Sphere,new Vector3(jewel*.13f,1.36f,.62f),new Vector3(.075f,.14f,.075f),new Color(1f,.22f,.5f));
+                Part(root,"Rival chest jewel",PrimitiveType.Sphere,new Vector3(0,.96f,.53f),new Vector3(.1f,.1f,.07f),new Color(1f,.22f,.5f));
+            }
+            people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,legs=legs,leftAntenna=leftAnt,rightAntenna=rightAnt,rival=isRival,rivalLevel=isRival?i-4:0,defeated=isRival&&(i-4)<=defeatedRivals};
         }
     }
     void BuildHud()
@@ -94,16 +118,19 @@ public class DivaGameplaySystems : MonoBehaviour
         var go=new GameObject("Diva Gameplay HUD",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
         canvas=go.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;
         var scaler=go.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1280,720);
-        walletText=Label(go.transform,"₺ "+money, new Vector2(1,1),new Vector2(-28,-28),new Vector2(240,60),32,TextAnchor.MiddleRight);
-        messageText=Label(go.transform,"",new Vector2(.5f,1),new Vector2(0,-92),new Vector2(850,64),25,TextAnchor.MiddleCenter);
-        Button(go.transform,"ETKİLEŞİM",new Vector2(1,0),new Vector2(-130,125),new Vector2(210,82),Interact);
-        panel=new GameObject("Dialog panel");panel.transform.SetParent(go.transform,false);var img=panel.AddComponent<Image>();img.color=new Color(.055f,.06f,.09f,.96f);
-        var rt=panel.GetComponent<RectTransform>();rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);rt.sizeDelta=new Vector2(650,400);rt.anchoredPosition=Vector2.zero;
-        panel.SetActive(false);
+        walletText=Label(go.transform,"₺ "+money,new Vector2(1,1),new Vector2(-28,-28),new Vector2(240,52),30,TextAnchor.MiddleRight);
+        fameText=Label(go.transform,"Şöhret: "+fame,new Vector2(1,1),new Vector2(-28,-78),new Vector2(240,42),22,TextAnchor.MiddleRight);
+        messageText=Label(go.transform,"",new Vector2(.5f,1),new Vector2(0,-112),new Vector2(850,56),23,TextAnchor.MiddleCenter);
+        Button(go.transform,"HİKÂYE",new Vector2(0,1),new Vector2(28,-28),new Vector2(170,58),OpenStory);
+        Button(go.transform,"BEN DİVAYIM, PARA VER!",new Vector2(1,0),new Vector2(-205,225),new Vector2(330,62),AskForMoney);
+        Button(go.transform,"ETKİLEŞİM",new Vector2(1,0),new Vector2(-130,135),new Vector2(210,76),Interact);
+        panel=new GameObject("Dialog panel");panel.transform.SetParent(go.transform,false);var img=panel.AddComponent<Image>();img.color=new Color(.055f,.06f,.09f,.97f);
+        var rt=panel.GetComponent<RectTransform>();rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);rt.sizeDelta=new Vector2(740,500);rt.anchoredPosition=Vector2.zero;
+        panel.SetActive(false);RefreshHud();
     }
     Text Label(Transform parent,string value,Vector2 anchor,Vector2 pos,Vector2 size,int font,TextAnchor align)
     {
-        var g=new GameObject("Text",typeof(Text));g.transform.SetParent(parent,false);var t=g.GetComponent<Text>();t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");t.text=value;t.fontSize=font;t.alignment=align;t.color=Color.white;
+        var g=new GameObject("Text",typeof(Text));g.transform.SetParent(parent,false);var t=g.GetComponent<Text>();t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");t.text=value;t.fontSize=font;t.alignment=align;t.color=Color.white;t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Truncate;
         var r=t.rectTransform;r.anchorMin=r.anchorMax=anchor;r.pivot=anchor;r.anchoredPosition=pos;r.sizeDelta=size;return t;
     }
     void Button(Transform parent,string caption,Vector2 anchor,Vector2 pos,Vector2 size,UnityEngine.Events.UnityAction action)
@@ -115,44 +142,110 @@ public class DivaGameplaySystems : MonoBehaviour
     void Show(string s){message=s;messageUntil=Time.time+4f;if(messageText)messageText.text=s;}
     void OpenPanel(string title,string body)
     {
-        foreach(Transform c in panel.transform)Destroy(c.gameObject);
-        Label(panel.transform,title,new Vector2(.5f,1),new Vector2(0,-42),new Vector2(600,60),30,TextAnchor.MiddleCenter);
-        Label(panel.transform,body,new Vector2(.5f,.68f),new Vector2(0,-20),new Vector2(580,100),22,TextAnchor.MiddleCenter);
-        Button(panel.transform,"KAPAT",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,58),()=>panel.SetActive(false));
+        foreach(Transform child in panel.transform)Destroy(child.gameObject);
+        Label(panel.transform,title,new Vector2(.5f,1),new Vector2(0,-42),new Vector2(680,60),29,TextAnchor.MiddleCenter);
+        Label(panel.transform,body,new Vector2(.5f,.58f),new Vector2(0,-5),new Vector2(680,300),19,TextAnchor.MiddleCenter);
+        Button(panel.transform,"KAPAT",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,56),()=>panel.SetActive(false));
         panel.SetActive(true);
     }
+    void RefreshHud()
+    {
+        if(walletText)walletText.text="₺ "+money;
+        if(fameText)fameText.text="Şöhret: "+fame;
+    }
+    void SaveProgress(){DivaCloudSave.Save(money,inventory,fame,storyChapter,defeatedRivals);RefreshHud();}
     void Interact()
     {
         if(player==null)return;
         if(insideShop){ExitShop();return;}
-        if(activeJob>=0 && Vector3.Distance(player.position,people[jobTarget].root.position)<3.4f){
-            money+=75;activeJob=-1;jobTarget=-1;if(jobMarker!=null)Destroy(jobMarker);walletText.text="₺ "+money;DivaCloudSave.Save(money,inventory);OpenPanel("İŞ TAMAMLANDI","Teslimatı yaptın. 75 TL kazandın!");return;
+        if(activeJob>=0 && jobTarget>=0 && Vector3.Distance(player.position,people[jobTarget].root.position)<3.8f){
+            int completedAct=activeJobChapter;money+=150;fame+=12+completedAct*4;activeJob=-1;jobTarget=-1;
+            if(jobMarker!=null){Destroy(jobMarker);jobMarker=null;}
+            if(storyChapter<3)storyChapter++;
+            SaveProgress();
+            string next=storyChapter<3?"Bir sonraki hikâye görevi açıldı. HİKÂYE düğmesinden yeni bölümü okuyabilirsin.":"Mahalle şenliği başladı! Artık ilk rakip diva ile kapışabilirsin.";
+            OpenPanel("GÖREV TAMAMLANDI!","Görevi başarıyla bitirdin ve 150 TL kazandın. Şöhretin arttı!\n\n"+next);return;
         }
-        float best=4.5f;Person nearest=null;
-        foreach(var p in people){float d=Vector3.Distance(player.position,p.root.position);if(d<best){best=d;nearest=p;}}
+        float best=4.7f;Person nearest=null;
+        foreach(var p in people){if(p==null||p.root==null)continue;float d=Vector3.Distance(player.position,p.root.position);if(d<best){best=d;nearest=p;}}
         if(nearest!=null){Talk(nearest);return;}
-        // Shop fronts: enter a simple interior room and allow purchases.
         int shop=-1;float[] sx={-29,29};
         for(int side=0;side<2;side++)for(int z=-26;z<=26;z+=13){
             Vector3 door=new Vector3(sx[side]+(side==0?4.56f:-4.56f),0,z);
             if(Vector3.Distance(player.position,door)<5.2f){shop=side*5+(z+26)/13;currentShopSide=side==0?-1:1;currentShopZ=z;shopExitPosition=new Vector3(door.x-currentShopSide*1.5f,.12f,z);}
         }
         if(shop>=0){EnterShop();return;}
-        Show("Yaklaşmak için bir dükkânın veya mahallelinin yanına git.");
+        Show("Bir hamam böceği mahalleliye veya dükkân kapısına yaklaş.");
     }
     void Talk(Person p)
     {
-        int line=rng.Next(lines[p.index].Length);
-        string extra=activeJob>=0?"Önce teslimatı tamamla.":"Sana bir iş verebilirim.";
-        OpenPanel(p.name,lines[p.index][line]+"\n"+extra);
-        if(activeJob<0)Button(panel.transform,"İŞİ KABUL ET",new Vector2(.5f,0),new Vector2(0,95),new Vector2(240,58),()=>GiveJob(p));
+        if(p.rival){TalkToRival(p);return;}
+        int line=rng.Next(lines[Mathf.Min(p.index,lines.Length-1)].Length);
+        string body=lines[Mathf.Min(p.index,lines.Length-1)][line];
+        if(activeJob>=0)body+="\n\nÖnce açık görevi tamamla. Hedefin üzerindeki sarı işareti takip et.";
+        else if(storyChapter<3)body+="\n\nMahallenin en tanınan divası olmak istiyorsan günlük görevleri tamamla. Her görev 150 TL kazandırır.";
+        else body+="\n\nMahallede küçük işler bitmez. İstersen tekrar görev alıp her seferinde 150 TL kazanabilirsin.";
+        OpenPanel(p.name,body);
+        if(activeJob<0)Button(panel.transform,"GÖREVİ KABUL ET - 150 TL",new Vector2(.5f,0),new Vector2(0,98),new Vector2(300,56),()=>GiveJob(p));
     }
-    void GiveJob(Person p)
+    void GiveJob(Person giver)
     {
-        activeJob=1;jobTarget=(p.index+2)%people.Length;
-        OpenPanel("YENİ GÖREV","Bir paketi "+people[jobTarget].name+" adlı mahalleliye götür. Yanına gidip ETKİLEŞİM'e bas. Ödül: 75 TL.");
+        if(activeJob>=0)return;
+        activeJob=1;activeJobChapter=storyChapter;
+        int offset=1+rng.Next(0,4);jobTarget=(giver.index+offset)%5;
+        string[] jobNames={"İlk Işıltı","Mahallede Tanınma","Büyük Şenlik Hazırlığı"};
+        string task=storyChapter==0?"ışıltılı toka paketini":storyChapter==1?"şenlik davetiyelerini":storyChapter==2?"sahne süslerini":"mahalle siparişini";
+        OpenPanel("YENİ GÖREV: "+jobNames[Mathf.Min(storyChapter,2)],people[jobTarget].name+" adlı mahalleliye "+task+" götür. Ona yaklaş ve ETKİLEŞİM düğmesine bas.\n\nÖdül: 150 TL + şöhret.");
         if(jobMarker!=null)Destroy(jobMarker);
-        jobMarker=GameObject.CreatePrimitive(PrimitiveType.Sphere);jobMarker.name="Job destination";jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.6f;jobMarker.transform.localScale=Vector3.one*.65f;jobMarker.GetComponent<Renderer>().sharedMaterial=Mat(Color.yellow);Destroy(jobMarker.GetComponent<Collider>());
+        jobMarker=GameObject.CreatePrimitive(PrimitiveType.Sphere);jobMarker.name="Job destination";jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.2f;jobMarker.transform.localScale=Vector3.one*.48f;jobMarker.GetComponent<Renderer>().sharedMaterial=Mat(Color.yellow);Destroy(jobMarker.GetComponent<Collider>());
+    }
+    void AskForMoney()
+    {
+        if(insideShop){Show("Önce dükkândan çık.");return;}
+        float best=8f;Person nearest=null;
+        if(people!=null)foreach(var p in people){if(p==null||p.root==null||p.rival)continue;float d=Vector3.Distance(player.position,p.root.position);if(d<best){best=d;nearest=p;}}
+        if(nearest==null){Show("Para isteyebilmek için bir mahalleli hamam böceğine yaklaş.");return;}
+        if(Time.time-nearest.lastAskedAt<22f){OpenPanel(nearest.name,"Az önce benden para istedin! Biraz bekle, sonra tekrar sor.");return;}
+        nearest.lastAskedAt=Time.time;
+        if(rng.NextDouble()<.55){
+            int tip=(new int[]{25,50,75})[rng.Next(0,3)];money+=tip;SaveProgress();
+            OpenPanel(nearest.name,"“Bugün çok divasın, al bakalım!” dedi ve sana "+tip+" TL verdi. Bazen mahalle böyle cömerttir!");
+        }else{
+            OpenPanel(nearest.name,"“Kusura bakma, bugün bende de para yok.” dedi. Bir başkasına sorabilirsin; herkes vermek zorunda değil.");
+        }
+    }
+    void OpenStory()
+    {
+        string[] chapters={
+            "BÖLÜM 1 — YENİ BİR DİVA\n\nMahalleye yeni taşınan küçük ama iddialı bir hamam böceğisin. Her sokakta başka bir diva kendini mahallenin yıldızı sanıyor. Senin hayalin kavga çıkarmak değil; tarzın, cesaretin, zekân ve yaptığın iyiliklerle herkesin tanıdığı isim olmak. İlk gün Nermin seni görüyor ve “Burada parlamak istiyorsan önce mahalleliyi tanı” diyor. İlk görevi kabul et ve 150 TL kazan.",
+            "BÖLÜM 2 — ADINI DUYUR\n\nİlk işi bitirince mahallede adın duyulmaya başlıyor. Fıstık, Ceviz ve Boncuk seninle arkadaş oluyor. Ama bazıları yeni gelen birinin bu kadar ilgi görmesini kıskanıyor. Şimdi şenlik davetiyelerini ulaştır, komşuların güvenini kazan ve şöhretini yükselt. Her tamamlanan görev sana 150 TL verir.",
+            "BÖLÜM 3 — IŞILTILI ŞENLİK\n\nMahallenin büyük şenliği yaklaşıyor. Sahne süsleri kayıp, dükkânlar hazırlanıyor ve herkes kimin en gösterişli olacağını konuşuyor. Son hazırlıkları tamamla. Şenlikte ilk rakibin Diva Pırıltı seni sahne kapışmasına çağıracak. En iyi tarzını göster ve onun önüne geç.",
+            "BÖLÜM 4 — İLK TAÇ: DİVA PIRILTI\n\nDiva Pırıltı yıllardır mahallenin en popüler böceği. Herkes onun ışıl ışıl kanatlarını ve gösterişli tacını konuşuyor. Sen ise görevlerden kazandığın şöhretle sahneye çıkıyorsun. Işıklar yanıyor, mahalleli tezahürat ediyor ve jüri tarz, özgüven ve yaratıcılığı puanlıyor. Onu sahne yarışmasında geçersen ilk rakip tacını kazanırsın.",
+            "BÖLÜM 5 — KONTES KESTANE'NİN DAVETİ\n\nİlk zaferinden sonra şehrin en şık sokağındaki davete çağrılıyorsun. Kontes Kestane pahalı aksesuarları ve kusursuz görünüşüyle övünüyor. Onun meydan okuması daha zorlu, ama artık mahalle seni tanıyor. Görevlerden para biriktir, tarzını geliştir ve ikinci sahne kapışmasında kazan.",
+            "BÖLÜM 6 — KRALİÇE KIZIL'IN FİNALİ\n\nSon rakibin Kraliçe Kızıl. Mahallede yıllardır tek diva olarak anılıyor ve kimsenin tahtına yaklaşmasına izin vermiyor. Final günü bütün mahalle meydanda toplanıyor. Sen artık yalnızca para kazanmış biri değilsin; komşularına yardım etmiş, dostlar edinmiş ve kendi tarzını yaratmış bir divasın. Final kapışmasını kazan ve mahalle tacını al.",
+            "FİNAL — MAHALLENİN EN DİVASI!\n\nÜç rakibini de sahne yarışmalarında geçtin. Mahalle meydanında adın anons ediliyor, Nermin sana altın tacı takdim ediyor. Artık mahallenin en divası sensin! Ama macera bitmedi: günlük görevler yapabilir, 150 TL kazanabilir, mahalleliye para sorabilir, dükkânlardan alışveriş yapabilir ve şöhretini artırabilirsin. Bu mahallenin yeni efsanesi sensin."
+        };
+        int page=storyChapter<3?storyChapter:Mathf.Min(6,3+defeatedRivals);
+        OpenPanel(chapters[page].Split('\n')[0],chapters[page].Substring(chapters[page].IndexOf("\n\n")+2));
+    }
+    void TalkToRival(Person p)
+    {
+        if(p.defeated){OpenPanel(p.name,"Bu sahne kapışmasını zaten kazandın. Mahallede senin adın konuşuluyor!");return;}
+        if(storyChapter<3){OpenPanel(p.name,"Önce mahallenin üç hazırlık görevini tamamla. Şenlik başlamadan diva kapışması yapılamaz.");return;}
+        if(p.rivalLevel>defeatedRivals+1){OpenPanel(p.name,"Sıram henüz gelmedi. Önce senden önceki diva rakibini sahne yarışmasında geç.");return;}
+        OpenPanel(p.name,"“Bu mahallenin en divası benim!” diye meydan okudu. Tarzını ve şöhretini sahnede göster. Bu bir sahne ve stil yarışmasıdır; kaybedersen para kaybetmezsin, tekrar deneyebilirsin.");
+        Button(panel.transform,"DİVA KAPIŞMASI!",new Vector2(.5f,0),new Vector2(0,98),new Vector2(260,56),()=>StartShowdown(p));
+    }
+    void StartShowdown(Person p)
+    {
+        int playerScore=fame+20+rng.Next(0,16);
+        int rivalScore=p.rivalLevel*18+rng.Next(0,12);
+        if(playerScore>=rivalScore){
+            p.defeated=true;defeatedRivals=Mathf.Max(defeatedRivals,p.rivalLevel);fame+=25;money+=150;storyChapter=3+defeatedRivals;SaveProgress();
+            OpenPanel("SAHNE KAPANIŞI: SEN KAZANDIN!","Jüri tarzını, enerjini ve mahalleye kattığın neşeyi çok beğendi. "+p.name+" seni tebrik etti. Bir rakip daha geride kaldı!\n\n150 TL ödül ve 25 şöhret kazandın. Sıradaki diva seni bekliyor.");
+        }else{
+            OpenPanel("BU KEZ O KAZANDI","Rakibin bugün biraz daha yüksek puan aldı. Hiç para kaybetmedin. Birkaç görev yapıp şöhretini artır, sonra yeniden dene.");
+        }
     }
     void EnterShop()
     {
@@ -221,20 +314,24 @@ public class DivaGameplaySystems : MonoBehaviour
     {
         if(people!=null) {
             for(int i=0;i<people.Length;i++) {
-                var p=people[i]; if(p==null||p.root==null)continue;
-                float wave=Time.time*1.35f+p.phase;
-                Vector3 drift=new Vector3(Mathf.Sin(wave)*.55f,0,Mathf.Cos(wave*.7f)*.45f);
+                var p=people[i];if(p==null||p.root==null)continue;
+                float wave=Time.time*1.25f+p.phase;
+                Vector3 drift=p.rival?new Vector3(Mathf.Sin(wave)*.18f,0,Mathf.Cos(wave*.7f)*.15f):new Vector3(Mathf.Sin(wave)*.55f,0,Mathf.Cos(wave*.7f)*.45f);
                 p.root.position=Vector3.Lerp(p.root.position,p.home+drift,Time.deltaTime*.45f);
-                float step=Mathf.Sin(wave*2f)*9f;
-                if(p.leftArm)p.leftArm.localRotation=Quaternion.Euler(-step,0,0);
-                if(p.rightArm)p.rightArm.localRotation=Quaternion.Euler(step,0,0);
-                if(p.leftLeg)p.leftLeg.localRotation=Quaternion.Euler(step*.7f,0,0);
-                if(p.rightLeg)p.rightLeg.localRotation=Quaternion.Euler(-step*.7f,0,0);
+                float step=Mathf.Sin(wave*2f)*12f;
+                if(p.legs!=null)for(int leg=0;leg<p.legs.Length;leg++)if(p.legs[leg]){
+                    float swing=step*((leg%2==0)?1f:-1f);
+                    p.legs[leg].localRotation=Quaternion.Euler(0,0,(leg<3?-1f:1f)*(18f+swing));
+                }
+                if(p.leftAntenna)p.leftAntenna.localRotation=Quaternion.Euler(-32+Mathf.Sin(wave)*4f,0,-20+Mathf.Sin(wave*.8f)*4f);
+                if(p.rightAntenna)p.rightAntenna.localRotation=Quaternion.Euler(-32+Mathf.Sin(wave+1f)*4f,0,20+Mathf.Sin(wave*.8f+1f)*4f);
             }
         }
         if(!initialized)TryInitialize();
         if(player==null)return;
-        if(walletText)walletText.text="₺ "+money;
-        if(messageText && Time.time>messageUntil && !panel.activeSelf)messageText.text="";
+        if(jobMarker!=null&&jobTarget>=0&&people!=null&&jobTarget<people.Length&&people[jobTarget]!=null)jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.2f;
+        RefreshHud();
+        if(messageText && Time.time>messageUntil && panel!=null && !panel.activeSelf)messageText.text="";
     }
+
 }
