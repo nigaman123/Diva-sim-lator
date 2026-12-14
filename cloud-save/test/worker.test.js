@@ -36,6 +36,7 @@ test("GET returns complete empty save schema", async () => {
   assert.equal(data.bagCount, 0);
   assert.equal(data.shopAffinity.length, 10);
   assert.deepEqual(data.shopAffinity, Array(10).fill(0));
+  assert.equal(data.debt, 0);
 });
 
 test("PUT stores every progress and item-count field, then GET reads them", async () => {
@@ -43,7 +44,7 @@ test("PUT stores every progress and item-count field, then GET reads them", asyn
   const payload = {
     money: 840, inventory: 7, fame: 96, storyChapter: 4,
     defeatedRivals: 1, waterCount: 2, snackCount: 3, bagCount: 2,
-    shopAffinity: [5,10,15,20,25,30,35,40,45,50], revision: 8
+    shopAffinity: [5,10,15,20,25,30,35,40,45,50], debt: 330, revision: 8
   };
   const put = await worker.fetch(jsonRequest("PUT", payload), env);
   assert.equal(put.status, 200);
@@ -72,6 +73,14 @@ test("rejects fractional or out-of-range progress values", async () => {
   const response = await worker.fetch(jsonRequest("PUT", {
     money: 12.5, inventory: 0, fame: 0, storyChapter: 0,
     defeatedRivals: 0, waterCount: 0, snackCount: 0, bagCount: 0, revision: 0
+  }), makeEnv());
+  assert.equal(response.status, 400);
+});
+
+test("rejects invalid debt values", async () => {
+  const response = await worker.fetch(jsonRequest("PUT", {
+    money: 120, inventory: 0, fame: 0, storyChapter: 0, defeatedRivals: 0,
+    waterCount: 0, snackCount: 0, bagCount: 0, debt: 1000001, revision: 0
   }), makeEnv());
   assert.equal(response.status, 400);
 });
