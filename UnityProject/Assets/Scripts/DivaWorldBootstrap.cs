@@ -10,8 +10,8 @@ public class DivaWorldBootstrap : MonoBehaviour
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
-    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike; bool vehicleThrottle,vehicleBrake; GameObject throttleButton,brakeButton;
-    public bool IsMoving { get; private set; } public bool IsRiding { get; private set; } public float CurrentSpeedKmh { get; private set; } public float CurrentMoveSpeed { get; private set; }
+    float worldTimeMinutes=480f; int worldDay=1; float movementMultiplier=1f; float motorbikeInteractAfter; Transform parkedMotorbike; bool vehicleThrottle,vehicleBrake; GameObject throttleButton,brakeButton; int motorbikeType,motorbikePaint,motorbikeUpgrade; bool motorbikeOwned;
+    public bool IsMoving { get; private set; } public bool IsRiding { get; private set; } public float CurrentSpeedKmh { get; private set; } public float CurrentMoveSpeed { get; private set; } public bool HasMotorbikeOwned { get { return motorbikeOwned; } } public int CurrentMotorbikeType { get { return motorbikeType; } } public int CurrentMotorbikePaint { get { return motorbikePaint; } } public int CurrentMotorbikeUpgrade { get { return motorbikeUpgrade; } }
     public Vector3 HomeCenter { get; private set; }
     public Vector3 HomeDoorPosition { get; private set; }
     public Vector3 HomeBedPosition { get; private set; }
@@ -81,7 +81,13 @@ public class DivaWorldBootstrap : MonoBehaviour
             Bench(new Vector3(-11,0,z+3),0);Bench(new Vector3(11,0,z-2),180);
             Lamp(new Vector3(-21,0,z-3));Lamp(new Vector3(21,0,z+2));
         }
-        Fountain(new Vector3(0,0,13)); Bicycle(new Vector3(5,0,-5)); BuildMotorbike(new Vector3(9,.12f,-9));
+        Fountain(new Vector3(0,0,13)); Bicycle(new Vector3(5,0,-5));
+        int savedBike=PlayerPrefs.GetInt("diva_bike_selected",-1);
+        motorbikeType=Mathf.Clamp(savedBike,0,4);
+        motorbikePaint=Mathf.Clamp(PlayerPrefs.GetInt("diva_bike_paint",0),0,5);
+        motorbikeUpgrade=Mathf.Clamp(PlayerPrefs.GetInt("diva_bike_upgrade",0),0,3);
+        motorbikeOwned=savedBike>=0&&PlayerPrefs.GetInt("diva_bike_owned_"+savedBike,0)==1;
+        BuildMotorbike(new Vector3(9,.12f,-9),motorbikeType,motorbikePaint,motorbikeUpgrade,motorbikeOwned,motorbikeOwned);
         StreetBin(new Vector3(-19,0,-29));StreetBin(new Vector3(19,0,29));StreetBin(new Vector3(19,0,-29));
         BuildHome();
         RenderSettings.ambientLight=new Color(.72f,.73f,.76f);RenderSettings.fog=true;
