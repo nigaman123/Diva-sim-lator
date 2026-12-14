@@ -1,23 +1,33 @@
 # Diva Simulator Cloud Save Setup
 
-The Unity project now contains a local-first save adapter and a Cloudflare Worker API.
+The Unity project uses local-first PlayerPrefs storage and an optional Cloudflare Worker + KV cloud endpoint.
 
-## Current behavior
-- Money, total inventory, fame, story chapter, defeated-rival progress and separate water/snack/bag counts and ten individual shopkeeper-affinity levels are saved immediately to Android/Unity PlayerPrefs.
-- The game continues to work offline using the local save.
-- Cloud synchronization is **not active yet**. The Unity constant `WorkerUrl` in `UnityProject/Assets/Scripts/DivaCloudSave.cs` is intentionally blank until the Worker is deployed and its real HTTPS URL is configured. The ten shopkeeper relationship values are saved with the rest of the progress.
-- The Worker stores money, total inventory, fame, story chapter, defeated-rival progress and separate water/snack/bag counts in one record per randomly generated player UUID in Cloudflare KV.
-- Run the local Worker tests with `npm test` from this directory. GitHub Actions runs these tests automatically when `cloud-save/**` changes.
+## Saved progress
+- Wallet, total inventory, fame, story chapter, defeated rival count and separate water/snack/bag counts.
+- Ten separate shopkeeper-affinity values (0–100).
+- Local saves continue to work offline.
 
-## Deploy the Worker
-1. Create a Cloudflare KV namespace for Diva saves.
-2. Replace `REPLACE_WITH_CLOUDFLARE_KV_NAMESPACE_ID` in `wrangler.toml` with that namespace ID.
-3. From the `cloud-save` directory, deploy with Wrangler using the Cloudflare account you control.
-4. Copy the deployed Worker HTTPS URL and append `/save`.
-5. Set that exact URL as `WorkerUrl` in `DivaCloudSave.cs`, then commit and rebuild the Unity Android app.
+## Current deployment status
+Cloud sync is **not live yet**. The Worker code and a manual GitHub Actions deployment workflow are prepared, but they need a Cloudflare account configuration supplied through repository Actions secrets. The Unity constant `WorkerUrl` stays blank until the deployment workflow is run successfully.
 
-## Important limitations
-- A Cloudflare account and KV namespace are required; neither can be created from this GitHub connection. The repository still has a placeholder KV namespace ID and the Unity `WorkerUrl` remains blank, so live cloud sync is not enabled.
-- The UUID acts as an unguessable save key, not a full account/login system. Do not treat this as secure account authentication or competitive-game anti-cheat.
-- Cloud sync must be tested on a real Android device with network access before claiming it works.
-- The local save is the fallback if the cloud is unavailable.
+## One-time setup (GitHub mobile app/browser)
+1. In Cloudflare, create a KV namespace for Diva saves. Keep the namespace ID private.
+2. In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**. Add these four secrets:
+   - `CLOUDFLARE_API_TOKEN`: a Cloudflare API token with permission to deploy Workers and manage the selected KV namespace.
+   - `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID.
+   - `CLOUDFLARE_KV_NAMESPACE_ID`: the 32-character KV namespace ID.
+   - `DIVA_WORKER_URL`: the deployed Worker HTTPS endpoint ending exactly in `/save` (for example, `https://your-worker.your-subdomain.workers.dev/save`).
+3. Open **Actions → Deploy Diva cloud save → Run workflow**.
+4. Confirm the workflow succeeds. It deploys the Worker, replaces the KV placeholder, and commits the HTTPS endpoint into `DivaCloudSave.cs`.
+5. Rebuild the Unity Android app so the non-empty Worker URL is included, then test save/load on a real device with internet access.
+
+Never paste Cloudflare API tokens or account secrets into a chat, issue, or public repository file. A trusted adult can help with the Cloudflare account and secret setup.
+
+## Automated checks
+Run `npm test` from this directory. GitHub Actions runs the Worker syntax check and tests whenever `cloud-save/**` changes. These tests validate the Worker in a simulated KV environment; they do not prove that the user's Cloudflare account is deployed.
+
+## Limitations
+- A Cloudflare account, real KV namespace and HTTPS Worker deployment are required; this GitHub connection cannot create those resources inside the user's Cloudflare account.
+- The UUID is a save-key identifier, not a full login/authentication system or competitive-game anti-cheat.
+- The new deploy workflow requires the four repository secrets above and must be manually started once.
+- The local save remains the fallback when cloud access is unavailable.
