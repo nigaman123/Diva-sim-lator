@@ -108,8 +108,8 @@ public class DivaWorldBootstrap : MonoBehaviour
         HomeDoorPosition=HomeCenter+new Vector3(0,.12f,-7.35f);
         HomeBedPosition=HomeCenter+new Vector3(-3f,.12f,.25f);
         B("Fakir home garden patio",HomeCenter+new Vector3(0,.02f,-8.1f),new Vector3(19,.12f,4.2f),tile2);
-        B("Diva home foundation",HomeCenter+new Vector3(0,-.1f,0),new Vector3(15.4f,.16f,13.8f),stone);
-        B("Diva home floor",HomeCenter+new Vector3(0,.02f,0),new Vector3(14.2f,.12f,12.8f),wood);
+        B("Fakir home foundation",HomeCenter+new Vector3(0,-.1f,0),new Vector3(15.4f,.16f,13.8f),stone);
+        B("Fakir home floor",HomeCenter+new Vector3(0,.02f,0),new Vector3(14.2f,.12f,12.8f),wood);
         Material homeWall=M(new Color(.83f,.72f,.59f));Material trim=M(new Color(.39f,.23f,.17f));
         B("Home left wall",HomeCenter+new Vector3(-7.05f,2.75f,0),new Vector3(.35f,5.5f,13.4f),homeWall);
         B("Home right wall",HomeCenter+new Vector3(7.05f,2.75f,0),new Vector3(.35f,5.5f,13.4f),homeWall);
@@ -130,7 +130,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             B("Home window sill",HomeCenter+new Vector3(side*4.7f,2.0f,-6.25f),new Vector3(2.55f,.14f,.3f),stone);
             B("Home side window",HomeCenter+new Vector3(side*6.83f,2.8f,1.7f),new Vector3(.08f,1.7f,2.2f),glass);
         }
-        B("Diva home sign",HomeCenter+new Vector3(0,4.55f,-6.78f),new Vector3(3.8f,.62f,.12f),pink);
+        B("Fakir home sign",HomeCenter+new Vector3(0,4.55f,-6.78f),new Vector3(3.8f,.62f,.12f),pink);
         GameObject sign=new GameObject("FAKİR EV sign");sign.transform.position=HomeCenter+new Vector3(0,4.55f,-6.68f);
         TextMesh signText=sign.AddComponent<TextMesh>();signText.text="FAKİR EV";signText.font=Resources.GetBuiltinResource<Font>("Arial.ttf");signText.fontSize=40;signText.characterSize=.22f;signText.anchor=TextAnchor.MiddleCenter;signText.alignment=TextAlignment.Center;signText.color=Color.white;
         B("Bedroom bed frame",HomeBedPosition+new Vector3(0,.28f,0),new Vector3(3.2f,.42f,2.4f),trim);
@@ -218,14 +218,14 @@ public class DivaWorldBootstrap : MonoBehaviour
         var material=new Material(shader);if(material.HasProperty("_MainTex"))material.mainTexture=tex;return material;
     }
     void BuildMotorbike(Vector3 position,int type,int paint,int upgrade,bool owned,bool preview){
-        GameObject root=new GameObject("Diva rideable motorbike");
+        GameObject root=new GameObject("Keko rideable motorbike");
         root.transform.position=position;
         parkedMotorbike=root.transform;
         Color[] paints={new Color(.88f,.12f,.24f),new Color(.12f,.36f,.85f),new Color(.95f,.66f,.12f),new Color(.12f,.62f,.38f),new Color(.12f,.12f,.15f),new Color(.91f,.91f,.9f)};
         Material bikePaint=M(paints[Mathf.Clamp(paint,0,5)],.48f);
         float wheelRadius=type==1?.52f:type==0?.36f:type==3?.48f:.43f;
         float forkHeight=type==3?1.12f:type==1?1.02f:.68f;
-        string[] bikeNames={"Diva Scooter","Diva Enduro","Diva Naked","Diva Chopper","Diva Sport"};
+        string[] bikeNames={"Keko Scooter","Keko Enduro","Keko Naked","Keko Chopper","Keko Sport"};
         root.name=bikeNames[Mathf.Clamp(type,0,4)];
         root.SetActive(owned||preview);
 
