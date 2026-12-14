@@ -28,6 +28,6 @@ Run `npm test` from this directory. GitHub Actions runs the Worker syntax check 
 ## Limitations
 - A Cloudflare account, API token and enabled workers.dev subdomain are required. This GitHub connection cannot create or access resources inside the user's Cloudflare account without those credentials.
 - The UUID is a save-key identifier, not a full login/authentication system or competitive-game anti-cheat.
-- Storekeeper relationship gains are intentionally slow: at most +1 for a conversation every five minutes per shop, and +2 for completing that shop's job. Conversation cooldown timestamps are stored locally on the device.
+- Storekeeper relationship gains are intentionally slow: the first conversation gives no affinity; after that, at most +1 is awarded every five minutes per shop, and +2 for completing that shop's job. Conversation cooldown timestamps are stored locally on the device.
 - The deploy workflow must be manually started once and its success confirmed.
 - The local save remains the fallback when cloud access is unavailable.
