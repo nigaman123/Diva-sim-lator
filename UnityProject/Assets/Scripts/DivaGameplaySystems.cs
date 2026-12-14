@@ -196,6 +196,14 @@ public class DivaGameplaySystems : MonoBehaviour
             Part(torso,"Nose",PrimitiveType.Sphere,new Vector3(0,.625f,.15f),new Vector3(.035f,.055f,.04f),skin);
             Part(torso,"Cheek black spots",PrimitiveType.Sphere,new Vector3(-.105f,.61f,.145f),new Vector3(.04f,.027f,.018f),new Color(.025f,.018f,.015f));
             Part(torso,"Cheek second spot",PrimitiveType.Sphere,new Vector3(-.065f,.585f,.15f),new Vector3(.018f,.018f,.012f),new Color(.025f,.018f,.015f));
+            // Extra face marks make the whole crew read as the same rough, shaved-head keko gang.
+            Part(torso,"Right cheek black spot 1",PrimitiveType.Sphere,new Vector3(.105f,.61f,.145f),new Vector3(.026f,.023f,.016f),new Color(.025f,.018f,.015f));
+            Part(torso,"Right cheek black spot 2",PrimitiveType.Sphere,new Vector3(.145f,.582f,.135f),new Vector3(.018f,.018f,.014f),new Color(.025f,.018f,.015f));
+            Part(torso,"Left cheek black spot 3",PrimitiveType.Sphere,new Vector3(-.145f,.575f,.14f),new Vector3(.018f,.02f,.014f),new Color(.025f,.018f,.015f));
+            Part(torso,"Chin stubble",PrimitiveType.Sphere,new Vector3(.035f,.535f,.135f),new Vector3(.045f,.018f,.012f),new Color(.025f,.018f,.015f));
+            Part(torso,"Uneven keko eyebrow left",PrimitiveType.Cube,new Vector3(-.067f,.75f,.14f),new Vector3(.085f,.024f,.025f),hair);
+            Part(torso,"Uneven keko eyebrow right",PrimitiveType.Cube,new Vector3(.07f,.745f,.14f),new Vector3(.095f,.03f,.025f),hair);
+            Part(torso,"Crooked keko mouth",PrimitiveType.Cube,new Vector3(.018f,.56f,.16f),new Vector3(.085f,.016f,.02f),new Color(.025f,.018f,.015f));
             Transform hips=new GameObject("NPC hips pivot").transform;hips.SetParent(root,false);hips.localPosition=new Vector3(0,.78f,0);
             Part(hips,"Trousers",PrimitiveType.Capsule,new Vector3(0,-.12f,0),new Vector3(.3f,.28f,.2f),trouser);
             Transform la=new GameObject("NPC left arm pivot").transform;la.SetParent(torso,false);la.localPosition=new Vector3(-.22f,.31f,0);
