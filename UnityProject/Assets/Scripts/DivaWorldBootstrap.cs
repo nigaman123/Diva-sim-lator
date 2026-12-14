@@ -282,7 +282,10 @@ public class DivaWorldBootstrap : MonoBehaviour
 }
 public class CameraFollow:MonoBehaviour{
     public Transform target;Vector3 exteriorOffset=new Vector3(0,5,-7.8f);Vector3 indoorOffset=new Vector3(0,2.5f,-3.1f);Vector3 offset;void Awake(){offset=exteriorOffset;}
-    public void SetIndoor(bool indoor){offset=indoor?indoorOffset:exteriorOffset;}
+    public void SetIndoor(bool indoor){
+        offset=indoor?indoorOffset:exteriorOffset;
+        if(target!=null){transform.position=target.position+offset;transform.LookAt(target.position+Vector3.up*.72f);}
+    }
     public void Snap(){if(target==null)return;transform.position=target.position+offset;transform.LookAt(target.position+Vector3.up*.72f);}
     void LateUpdate(){if(target==null)return;transform.position=Vector3.Lerp(transform.position,target.position+offset,Time.deltaTime*6);transform.LookAt(target.position+Vector3.up*.72f);}
 }
