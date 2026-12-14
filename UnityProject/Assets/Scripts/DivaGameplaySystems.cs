@@ -108,6 +108,8 @@ public class DivaGameplaySystems : MonoBehaviour
             Part(root,"Roach wing left",PrimitiveType.Sphere,new Vector3(-.16f,.79f,-.18f),new Vector3(.34f,.14f,.82f),Color.Lerp(shell,Color.white,.12f));
             Part(root,"Roach wing right",PrimitiveType.Sphere,new Vector3(.16f,.79f,-.18f),new Vector3(.34f,.14f,.82f),Color.Lerp(shell,Color.white,.12f));
             Part(root,"Roach neck shield",PrimitiveType.Sphere,new Vector3(0,1.05f,.36f),new Vector3(.59f,.14f,.38f),Color.Lerp(shell,Color.yellow,.2f));
+            Part(root,"Rear abdomen segment",PrimitiveType.Sphere,new Vector3(0,.61f,-.69f),new Vector3(.6f,.16f,.22f),Color.Lerp(shell,Color.black,.22f));
+            Part(root,"Shell highlight",PrimitiveType.Sphere,new Vector3(0,.78f,-.31f),new Vector3(.48f,.055f,.55f),Color.Lerp(shell,Color.white,.22f));
             Part(root,"Viral sleeveless shirt",PrimitiveType.Capsule,new Vector3(0,.86f,.43f),new Vector3(.47f,.34f,.22f),shirts[i]);
             Part(root,"Shirt shoulder strap L",PrimitiveType.Cube,new Vector3(-.17f,1.08f,.48f),new Vector3(.09f,.2f,.1f),shirts[i]);
             Part(root,"Shirt shoulder strap R",PrimitiveType.Cube,new Vector3(.17f,1.08f,.48f),new Vector3(.09f,.2f,.1f),shirts[i]);
@@ -753,6 +755,7 @@ public class DivaGameplaySystems : MonoBehaviour
         Color shell=Color.Lerp(new Color(.32f,.12f,.055f),new Color(.82f,.28f,.13f),(index%5)*.16f);
         Color shirt=new Color(.2f+.12f*(index%4),.35f+.1f*(index%3),.58f);
         Part(root,"Shopkeeper abdomen",PrimitiveType.Sphere,new Vector3(0,.62f,-.18f),new Vector3(.58f,.4f,.82f),shell);
+        Part(root,"Shopkeeper shell ridge",PrimitiveType.Sphere,new Vector3(0,.54f,-.58f),new Vector3(.48f,.085f,.18f),Color.Lerp(shell,Color.black,.24f));
         Part(root,"Shopkeeper chest",PrimitiveType.Capsule,new Vector3(0,.82f,.24f),new Vector3(.43f,.3f,.2f),shirt);
         Part(root,"Shopkeeper head",PrimitiveType.Sphere,new Vector3(0,.92f,.58f),new Vector3(.43f,.38f,.4f),shell);
         for(int side=-1;side<=1;side+=2){
@@ -765,7 +768,21 @@ public class DivaGameplaySystems : MonoBehaviour
             Vector3 foot=hip+new Vector3(side*.4f,-.48f,leg==0?.18f:leg==2?-.18f:0);
             Rod(root,"Shopkeeper leg",hip,foot,.04f,new Color(.12f,.055f,.03f));
         }
-        Part(root,"Shopkeeper apron badge",PrimitiveType.Sphere,new Vector3(0,.85f,.43f),new Vector3(.12f,.12f,.07f),new Color(1f,.72f,.13f));
+        Part(root,"Shopkeeper apron",PrimitiveType.Cube,new Vector3(0,.72f,.43f),new Vector3(.45f,.42f,.055f),new Color(.76f,.68f,.5f));
+        Part(root,"Shopkeeper apron badge",PrimitiveType.Sphere,new Vector3(0,.85f,.49f),new Vector3(.12f,.12f,.07f),new Color(1f,.72f,.13f));
+        if(index==0||index==4||index==8){
+            Part(root,"Shopkeeper work cap",PrimitiveType.Cylinder,new Vector3(0,1.22f,.56f),new Vector3(.34f,.12f,.34f),ShopAccent(index));
+            Part(root,"Shopkeeper cap button",PrimitiveType.Sphere,new Vector3(0,1.38f,.56f),new Vector3(.1f,.1f,.1f),gold);
+        }else if(index==1||index==6){
+            Part(root,"Shopkeeper headband",PrimitiveType.Cube,new Vector3(0,1.18f,.59f),new Vector3(.46f,.09f,.13f),ShopAccent(index));
+            Part(root,"Shopkeeper hair pin",PrimitiveType.Sphere,new Vector3(.25f,1.19f,.56f),new Vector3(.12f,.15f,.12f),gold);
+        }else if(index==2||index==3){
+            Part(root,"Shopkeeper tea bandana",PrimitiveType.Cube,new Vector3(0,1.2f,.58f),new Vector3(.43f,.12f,.13f),ShopAccent(index));
+        }else if(index==5||index==7){
+            Part(root,"Shopkeeper jewel crown",PrimitiveType.Cylinder,new Vector3(0,1.25f,.58f),new Vector3(.26f,.07f,.26f),gold);
+        }else{
+            Part(root,"Shopkeeper reading glasses",PrimitiveType.Cube,new Vector3(0,1.01f,.82f),new Vector3(.45f,.07f,.08f),gold);
+        }
     }
     void TalkToShopkeeper(){
         int index=Mathf.Clamp(currentShopIndex,0,9);
@@ -896,6 +913,11 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void Update()
     {
+        if(shopkeeperVisual!=null){
+            shopkeeperVisual.transform.rotation=Quaternion.Euler(0,180f+Mathf.Sin(Time.time*1.2f)*3f,0);
+            Transform head=shopkeeperVisual.transform.Find("Shopkeeper head");
+            if(head!=null)head.localRotation=Quaternion.Euler(Mathf.Sin(Time.time*1.5f)*2.5f,0,0);
+        }
         if(people!=null) {
             for(int i=0;i<people.Length;i++) {
                 var p=people[i];if(p==null||p.root==null)continue;
