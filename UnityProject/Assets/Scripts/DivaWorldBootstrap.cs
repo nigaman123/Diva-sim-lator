@@ -6,7 +6,7 @@ using UnityEngine.EventSystems;
 public class DivaWorldBootstrap : MonoBehaviour
 {
     Transform player; CharacterController controller; Camera cam; TouchStick stick;
-    string startupError; float ySpeed; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
+    string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold,roachWhite,radioScreen;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -61,7 +61,8 @@ public class DivaWorldBootstrap : MonoBehaviour
         B("East curb",new Vector3(24.7f,.12f,0),new Vector3(.35f,.22f,66),stone);
         B("West curb",new Vector3(-24.7f,.12f,0),new Vector3(.35f,.22f,66),stone);
         Material[] walls={wall1,wall2,wall3,wall1};
-        for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++)Shop(new Vector3(side*29,0,-26+i*13),side,walls[(i+(side==1?1:0))%4],i);
+        // Shop buildings sit outside the road lanes (roads end at |x|=38; shops begin at |x|=39.5).
+        for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++)Shop(new Vector3(side*44,0,-26+i*13),side,walls[(i+(side==1?1:0))%4],i);
         for(int z=-25;z<=25;z+=10){
             Tree(new Vector3(-17,0,z));Tree(new Vector3(17,0,z+3));
             Bench(new Vector3(-11,0,z+3),0);Bench(new Vector3(11,0,z-2),180);
@@ -185,11 +186,6 @@ public class DivaWorldBootstrap : MonoBehaviour
             RoachPart(root.transform,"Eye sparkle",PrimitiveType.Sphere,new Vector3(side*.245f,1.045f,1.04f),new Vector3(.032f,.04f,.025f),roachWhite);
             RoachPart(root.transform,"Mandible",PrimitiveType.Sphere,new Vector3(side*.075f,.73f,1.0f),new Vector3(.09f,.11f,.12f),roachLeg);
         }
-        // The viral radio look, with a speaker, display, talk button and short aerial.
-        RoachPart(root.transform,"Handheld black radio",PrimitiveType.Cube,new Vector3(.51f,.78f,.42f),new Vector3(.2f,.34f,.15f),metal);
-        RoachPart(root.transform,"Radio screen",PrimitiveType.Cube,new Vector3(.51f,.87f,.503f),new Vector3(.105f,.075f,.012f),radioScreen);
-        RoachPart(root.transform,"Radio talk button",PrimitiveType.Sphere,new Vector3(.51f,.68f,.51f),new Vector3(.065f,.065f,.035f),pink);
-        RoachRod(root.transform,"Radio aerial",new Vector3(.55f,.95f,.42f),new Vector3(.59f,1.18f,.42f),.012f,metal);
         // A pink bandana makes this cockroach the Diva, not a human avatar.
         RoachPart(root.transform,"Diva pink headband",PrimitiveType.Cube,new Vector3(0,1.22f,.68f),new Vector3(.45f,.1f,.18f),pink);
         RoachPart(root.transform,"Diva bandana knot",PrimitiveType.Sphere,new Vector3(.27f,1.2f,.58f),new Vector3(.17f,.15f,.16f),pink);
@@ -209,8 +205,11 @@ public class DivaWorldBootstrap : MonoBehaviour
             Vector3 knee,foot;
             if(pair==0){
                 pivot.transform.localPosition=new Vector3(side*.27f,.78f,.28f);
-                if(side>0){knee=new Vector3(.16f,-.02f,.08f);foot=new Vector3(.24f,0,.14f);}
-                else{knee=new Vector3(-.28f,-.02f,.28f);foot=new Vector3(-.4f,.06f,.55f);}
+                if(side>0){
+                    knee=new Vector3(.16f,-.02f,.08f);foot=new Vector3(.24f,0,.14f);
+                } else {
+                    knee=new Vector3(-.28f,-.02f,.28f);foot=new Vector3(-.4f,.06f,.55f);
+                }
             }else{
                 pivot.transform.localPosition=new Vector3(side*.25f,.65f,.2f-(pair-1)*.42f);
                 knee=new Vector3(side*.3f,-.12f,(pair-1)*.08f);
@@ -220,8 +219,20 @@ public class DivaWorldBootstrap : MonoBehaviour
             RoachPart(pivot.transform,"Leg joint "+legIndex,PrimitiveType.Sphere,knee,new Vector3(.12f,.12f,.12f),roachGold);
             RoachRod(pivot.transform,"Leg lower "+legIndex,knee,foot,.045f,roachLeg);
             RoachPart(pivot.transform,"Leg foot "+legIndex,PrimitiveType.Sphere,foot,new Vector3(.08f,.07f,.12f),roachLeg);
+            // Radio parts are children of the right front-leg pivot, so they move with the claw.
+            if(pair==0 && side>0){
+                Vector3 radioCenter=foot+new Vector3(0,.12f,0);
+                RoachPart(pivot.transform,"Handheld black radio",PrimitiveType.Cube,radioCenter,new Vector3(.2f,.34f,.15f),metal);
+                RoachPart(pivot.transform,"Radio screen",PrimitiveType.Cube,radioCenter+new Vector3(0,.09f,.081f),new Vector3(.105f,.075f,.012f),radioScreen);
+                RoachPart(pivot.transform,"Radio talk button",PrimitiveType.Sphere,radioCenter+new Vector3(0,-.10f,.09f),new Vector3(.065f,.065f,.035f),pink);
+                RoachRod(pivot.transform,"Radio aerial",radioCenter+new Vector3(.04f,.17f,0),radioCenter+new Vector3(.08f,.40f,0),.012f,metal);
+            }
             roachLegs[legIndex++]=pivot.transform;
         }
+    }
+    public void SetMovementEnabled(bool enabled){
+        movementEnabled=enabled;
+        if(!enabled && stick!=null)stick.ResetInput();
     }
     void BuildCamera(){
         GameObject go=new GameObject("Main Camera");go.tag="MainCamera";cam=go.AddComponent<Camera>();
@@ -239,7 +250,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         t.Apply();Sprite circle=Sprite.Create(t,new Rect(0,0,64,64),new Vector2(.5f,.5f),64);
         GameObject b=new GameObject("Movement joystick",typeof(Image));b.transform.SetParent(co.transform,false);
         RectTransform r=b.GetComponent<RectTransform>();r.anchorMin=Vector2.zero;r.anchorMax=Vector2.zero;r.pivot=Vector2.zero;
-        r.anchoredPosition=new Vector2(55,48);r.sizeDelta=new Vector2(166,166);
+        r.pivot=new Vector2(.5f,.5f);r.anchoredPosition=new Vector2(138,131);r.sizeDelta=new Vector2(166,166);
         Image im=b.GetComponent<Image>();im.sprite=circle;im.color=new Color(.04f,.05f,.07f,.42f);
         GameObject h=new GameObject("Joystick thumb",typeof(Image));h.transform.SetParent(b.transform,false);
         RectTransform hr=h.GetComponent<RectTransform>();hr.anchorMin=hr.anchorMax=new Vector2(.5f,.5f);
@@ -249,6 +260,11 @@ public class DivaWorldBootstrap : MonoBehaviour
     }
     void Update(){
         if(controller==null||stick==null||cam==null)return;
+        if(!movementEnabled){
+            if(controller.isGrounded)ySpeed=-1.5f;else ySpeed-=22*Time.deltaTime;
+            controller.Move(Vector3.up*ySpeed*Time.deltaTime);
+            return;
+        }
         Vector2 v=stick.Value;Vector3 f=cam.transform.forward;f.y=0;f.Normalize();
         Vector3 r=cam.transform.right;r.y=0;r.Normalize();Vector3 move=r*v.x+f*v.y;if(move.sqrMagnitude>1)move.Normalize();
         bool walking=move.sqrMagnitude>.025f;
@@ -265,7 +281,8 @@ public class DivaWorldBootstrap : MonoBehaviour
     void OnGUI(){if(string.IsNullOrEmpty(startupError))return;GUI.color=new Color(.08f,.08f,.1f,.96f);GUI.Box(new Rect(12,12,Screen.width-24,Screen.height-24),"");GUI.color=Color.white;GUI.Label(new Rect(28,28,Screen.width-56,Screen.height-56),startupError);}
 }
 public class CameraFollow:MonoBehaviour{
-    public Transform target;Vector3 offset=new Vector3(0,5,-7.8f);
+    public Transform target;Vector3 exteriorOffset=new Vector3(0,5,-7.8f);Vector3 indoorOffset=new Vector3(0,2.5f,-3.1f);Vector3 offset;void Awake(){offset=exteriorOffset;}
+    public void SetIndoor(bool indoor){offset=indoor?indoorOffset:exteriorOffset;}
     public void Snap(){if(target==null)return;transform.position=target.position+offset;transform.LookAt(target.position+Vector3.up*.72f);}
     void LateUpdate(){if(target==null)return;transform.position=Vector3.Lerp(transform.position,target.position+offset,Time.deltaTime*6);transform.LookAt(target.position+Vector3.up*.72f);}
 }
@@ -280,5 +297,6 @@ public class TouchStick:MonoBehaviour,IPointerDownHandler,IDragHandler,IPointerU
         Value=Vector2.ClampMagnitude(normalized,1);
         handle.anchoredPosition=Value*Radius;
     }
-    public void OnPointerUp(PointerEventData e){if(e.pointerId!=pointer)return;pointer=int.MinValue;Value=Vector2.zero;handle.anchoredPosition=Vector2.zero;}
+    public void ResetInput(){pointer=int.MinValue;Value=Vector2.zero;if(handle)handle.anchoredPosition=Vector2.zero;}
+    public void OnPointerUp(PointerEventData e){if(e.pointerId!=pointer)return;ResetInput();}
 }
