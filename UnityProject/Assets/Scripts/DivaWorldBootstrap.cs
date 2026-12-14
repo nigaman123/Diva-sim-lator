@@ -534,7 +534,11 @@ public class DivaWorldBootstrap : MonoBehaviour
     public void SetFootstepsEnabled(bool enabled){footstepEnabled=enabled;if(!enabled&&footstepSource!=null)footstepSource.Stop();}
     public void SetMovementEnabled(bool enabled){
         movementEnabled=enabled;
-        if(!enabled){IsMoving=false;if(stick!=null)stick.ResetInput();}
+        if(stick!=null){
+            if(!enabled)stick.ResetInput();
+            stick.gameObject.SetActive(enabled);
+        }
+        if(!enabled)IsMoving=false;
     }
     public void SetMovementMultiplier(float multiplier){movementMultiplier=Mathf.Clamp(multiplier,.65f,1f);}
     public Vector3 PublicBenchPosition { get { return new Vector3(11f,.12f,13f); } }
