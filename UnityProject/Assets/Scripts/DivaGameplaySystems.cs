@@ -54,8 +54,7 @@ public class DivaGameplaySystems : MonoBehaviour
     };
     void Start()
     {
-        Application.targetFrameRate = 60;
-        QualitySettings.vSyncCount = 0;
+        DivaGraphicsProfile.Apply(PlayerPrefs.GetInt("diva_quality",1),false);
         TryInitialize();
     }
     void TryInitialize() {
@@ -417,10 +416,9 @@ public class DivaGameplaySystems : MonoBehaviour
         string qualityName=DivaGraphicsProfile.GetName(quality);
         Label(panel.transform,"AYARLAR",new Vector2(.5f,1),new Vector2(0,-55),new Vector2(560,60),32,TextAnchor.MiddleCenter);
         Label(panel.transform,"Grafik düzeyi: "+qualityName,new Vector2(.5f,.76f),Vector2.zero,new Vector2(600,45),23,TextAnchor.MiddleCenter);
-        int count=Mathf.Max(1,QualitySettings.names.Length);
         Button(panel.transform,"DÜŞÜK",new Vector2(.5f,.63f),new Vector2(-185,0),new Vector2(160,54),()=>SetGraphics(0));
-        Button(panel.transform,"ORTA",new Vector2(.5f,.63f),Vector2.zero,new Vector2(160,54),()=>SetGraphics(Mathf.Min(1,count-1)));
-        Button(panel.transform,"YÜKSEK",new Vector2(.5f,.63f),new Vector2(185,0),new Vector2(160,54),()=>SetGraphics(count-1));
+        Button(panel.transform,"ORTA",new Vector2(.5f,.63f),Vector2.zero,new Vector2(160,54),()=>SetGraphics(1));
+        Button(panel.transform,"YÜKSEK",new Vector2(.5f,.63f),new Vector2(185,0),new Vector2(160,54),()=>SetGraphics(2));
         Button(panel.transform,footstepsEnabled?"YÜRÜME SESİ: AÇIK":"YÜRÜME SESİ: KAPALI",new Vector2(.5f,.43f),Vector2.zero,new Vector2(330,58),ToggleFootsteps);
         Button(panel.transform,"ANA MENÜ",new Vector2(.5f,0),new Vector2(0,28),new Vector2(220,54),ShowMainMenu);
         panel.SetActive(true);SetControlsLocked(true);
@@ -628,7 +626,10 @@ public class DivaGameplaySystems : MonoBehaviour
     void SetControlsLocked(bool locked)
     {
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
-        if(worldBootstrap!=null)worldBootstrap.SetMovementEnabled(!locked);
+        if(worldBootstrap!=null){
+            worldBootstrap.SetMovementEnabled(!locked);
+            worldBootstrap.SetVehiclePedalsVisible(!locked && worldBootstrap.IsRiding);
+        }
     }
     void ClosePanel()
     {
