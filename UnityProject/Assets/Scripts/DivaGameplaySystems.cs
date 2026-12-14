@@ -19,7 +19,7 @@ public class DivaGameplaySystems : MonoBehaviour
     int activeJobKind=0,activeJobReward=150,jobProgress=0,jobRequired=1; GameObject[] jobCleanupItems=new GameObject[4];
     bool insideShop, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
-    int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; float[] lastShopTalkAt=new float[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
+    int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; long[] lastShopTalkTicks=new long[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
     readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Kitapçı"};
     readonly string[] shopOwners={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Diva Pırıltı","Kontes Kestane","Kraliçe Kızıl","Misket","Papatya"};
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -49,6 +49,7 @@ public class DivaGameplaySystems : MonoBehaviour
         var saved = DivaCloudSave.LoadLocal();
         money = Mathf.Max(0,saved.money); inventory = Mathf.Max(0,saved.inventory); waterCount=Mathf.Max(0,saved.waterCount); snackCount=Mathf.Max(0,saved.snackCount); bagCount=Mathf.Max(0,saved.bagCount); fame=Mathf.Max(0,saved.fame); storyChapter=Mathf.Clamp(saved.storyChapter,0,6); defeatedRivals=Mathf.Clamp(saved.defeatedRivals,0,3); debt=Mathf.Clamp(saved.debt,0,1000000);
         if(saved.shopAffinity!=null&&saved.shopAffinity.Length==10)shopAffinity=(int[])saved.shopAffinity.Clone();
+        for(int i=0;i<10;i++)long.TryParse(PlayerPrefs.GetString("diva_shop_talk_ticks_"+i,"0"),out lastShopTalkTicks[i]);
         footstepsEnabled=PlayerPrefs.GetInt("diva_footsteps_enabled",1)==1;
         if(worldBootstrap!=null)worldBootstrap.SetFootstepsEnabled(footstepsEnabled);
         BuildPeople(); BuildHud(); initialized = true; ShowMainMenu();
@@ -659,12 +660,15 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void TalkToShopkeeper(){
         int index=Mathf.Clamp(currentShopIndex,0,9);
-        if(lastShopTalkAt[index]>0f&&Time.time-lastShopTalkAt[index]<300f){
-            float wait=300f-(Time.time-lastShopTalkAt[index]);
-            OpenPanel(shopOwners[index],"“Biraz işime bakayım, sonra tekrar sohbet ederiz.”\n\nYakınlık: "+shopAffinity[index]+"/100\nBir sonraki yakınlık artışı için yaklaşık "+Mathf.CeilToInt(wait/60f)+" dakika beklemelisin.");
+        long now=DateTime.UtcNow.Ticks;
+        long cooldownTicks=TimeSpan.FromMinutes(5).Ticks;
+        if(lastShopTalkTicks[index]>0&&now-lastShopTalkTicks[index]<cooldownTicks){
+            double remainingMinutes=TimeSpan.FromTicks(cooldownTicks-(now-lastShopTalkTicks[index])).TotalMinutes;
+            OpenPanel(shopOwners[index],"“Biraz işime bakayım, sonra tekrar sohbet ederiz.”\n\nYakınlık: "+shopAffinity[index]+"/100\nBir sonraki yakınlık artışı için yaklaşık "+Math.Ceiling(remainingMinutes)+" dakika beklemelisin.");
             return;
         }
-        lastShopTalkAt[index]=Time.time;
+        lastShopTalkTicks[index]=now;
+        PlayerPrefs.SetString("diva_shop_talk_ticks_"+index,now.ToString());PlayerPrefs.Save();
         shopAffinity[index]=Mathf.Clamp(shopAffinity[index]+1,0,100);SaveProgress();
         string[] dialogue={
             "“Hoş geldin! Rafları yeni dizdim, mahallede herkes birbirine destek olmalı.”",
