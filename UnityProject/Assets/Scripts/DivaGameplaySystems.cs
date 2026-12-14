@@ -163,7 +163,7 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(go.transform,"HİKÂYE",new Vector2(0,1),new Vector2(28,-28),new Vector2(170,58),OpenStory);
         Button(go.transform,"BEN DİVAYIM, PARA VER!",new Vector2(1,0),new Vector2(-205,225),new Vector2(330,62),AskForMoney);
         Button(go.transform,"ETKİLEŞİM",new Vector2(1,0),new Vector2(-130,135),new Vector2(210,76),Interact);
-        panel=new GameObject("Dialog panel");panel.transform.SetParent(go.transform,false);var img=panel.AddComponent<Image>();img.color=new Color(.055f,.06f,.09f,.97f);
+        panel=new GameObject("Dialog panel");panel.transform.SetParent(go.transform,false);var img=panel.AddComponent<Image>();img.color=new Color(.055f,.06f,.09f,.65f);
         var rt=panel.GetComponent<RectTransform>();rt.anchorMin=Vector2.zero;rt.anchorMax=Vector2.one;rt.offsetMin=Vector2.zero;rt.offsetMax=Vector2.zero;
         panel.SetActive(false);RefreshHud();
     }
