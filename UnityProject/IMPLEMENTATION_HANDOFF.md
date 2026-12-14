@@ -18,7 +18,7 @@ Read this file and `REFERENCE_VIDEO_SPEC.md` before continuing work in another c
 
 ## Not complete — do not claim otherwise
 - Cloud save is NOT live: Worker has not been deployed, KV namespace ID is a placeholder, and `WorkerUrl` in `DivaCloudSave.cs` is blank. Current progress persistence is local only.
-- Shop façade/interior 2D photo panels and real interior rooms are NOT implemented. Current shop geometry and interaction need redesign; old code teleports the player to the world center.
+- Shop façades now have an opaque generated 2D display and a doorway; shop entry creates a separate enclosed room with a generated illustrated backdrop and an exit to the selected storefront. These are still basic procedural placeholder interiors, not detailed furnished/photo-real rooms, and the doorway/camera/controller transition needs a Unity device test.
 - High-quality rigged 3D character models and real walk/run animation clips are NOT implemented; current characters are primitive meshes.
 - No real-device performance profiling or Android gameplay test has been completed.
 - The temporary generated app icon is not a final custom Diva logo.
@@ -33,8 +33,8 @@ Read this file and `REFERENCE_VIDEO_SPEC.md` before continuing work in another c
 
 ## Next implementation order
 1. Check run 49178031807 result and read export logs if it still fails.
-2. Fix shop architecture/entry/exit and add separate exterior/interior 2D texture planes; do not use a solid full-cube shop with a teleport-to-center shortcut.
-3. Replace primitive avatar/NPCs with original rigged mobile-ready models and animation clips.
+2. Improve the placeholder shop interiors with original products, shelves and checkout interactions; verify that the doorway, camera and CharacterController transition work on Android.
+3. Replace the current stylized procedural cockroach meshes with optional higher-quality original mobile-ready models and proper animation clips.
 4. Deploy Worker with the user's Cloudflare account, set WorkerUrl, then test save/load on two app sessions and offline fallback.
 5. Add mobile performance budgets (shared materials, object pooling/instancing, limited shadows, LOD/culling) and test on the actual Android device.
 6. Validate Unity compile/build and test portrait/landscape startup, UI touch, shop interactions, persistence and performance before sharing an APK.
