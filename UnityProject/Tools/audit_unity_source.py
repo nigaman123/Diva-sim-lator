@@ -165,8 +165,8 @@ def main():
     results.append(require("plaza paving and trees have denser visual detail", all(x in world for x in ("z+=2", "x+=2", "Mature tree trunk", "Rounded leaf cluster", "Tree upper foliage"))))
     results.append(require("race standings use the actual displayed contestant names", "contestantName=people!=null&&i<people.Length?people[i].name" in game and "string[] rivals={" not in game))
     results.append(require("the home is marked on the map", 'new Vector2(.5f,.94f)' in game))
-    scene_meta_guid = re.search(r"(?m)^guid:\\s*([0-9a-f]{32})\\s*$", scene_meta)
-    build_scene_guid = re.search(r"(?m)^\\s*guid:\\s*([0-9a-f]+)\\s*$", editor_build)
+    scene_meta_guid = re.search(r"(?m)^guid:\s*([0-9a-f]{32})\s*$", scene_meta)
+    build_scene_guid = re.search(r"(?m)^\s*guid:\s*([0-9a-f]+)\s*$", editor_build)
     results.append(require("Main scene GUID matches its .meta file", scene_meta_guid is not None and build_scene_guid is not None and scene_meta_guid.group(1) == build_scene_guid.group(1)))
     results.append(require("Android scene, landscape, app name and splash settings are configured", "Assets/Scenes/Main.unity" in editor_build and "PlayerSettings.productName = \"Keko Simülatör\"" in android_settings and "UIOrientation.LandscapeLeft" in android_settings and "PlayerSettings.SplashScreen.showUnityLogo = false" in android_settings))
 
