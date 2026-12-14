@@ -17,11 +17,11 @@ public class DivaAndroidBuildSettings : IPreprocessBuildWithReport
 
     private static void ApplySettings()
     {
-        PlayerSettings.productName = "Diva Simulator";
+        PlayerSettings.productName = "Keko Simülatör";
         PlayerSettings.SplashScreen.show = false;
         PlayerSettings.SplashScreen.showUnityLogo = false;
-        PlayerSettings.companyName = "Diva Studio";
-        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.yavuz.divasimulator");
+        PlayerSettings.companyName = "Mahalle Oyunları";
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.yavuz.kekosimulator");
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.allowedAutorotateToPortrait = false;
         PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
