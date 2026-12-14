@@ -178,11 +178,13 @@ public class DivaWorldBootstrap : MonoBehaviour
             RoachPart(root.transform,"Mandible",PrimitiveType.Sphere,new Vector3(side*.075f,.73f,1.0f),new Vector3(.09f,.11f,.12f),roachLeg);
         }
         // Two expressive antennae and a small diva crown.
-        leftAntenna=RoachRod(root.transform,"Left antenna lower",new Vector3(-.11f,1.12f,.84f),new Vector3(-.25f,1.43f,1.13f),.025f,roachLeg);
-        RoachRod(root.transform,"Left antenna tip",new Vector3(-.25f,1.43f,1.13f),new Vector3(-.43f,1.57f,1.38f),.018f,roachLeg);
-        rightAntenna=RoachRod(root.transform,"Right antenna lower",new Vector3(.11f,1.12f,.84f),new Vector3(.25f,1.43f,1.13f),.025f,roachLeg);
+        leftAntenna=new GameObject("Left antenna pivot").transform;leftAntenna.SetParent(root.transform,false);leftAntenna.localPosition=new Vector3(-.11f,1.12f,.84f);
+        RoachRod(leftAntenna,"Left antenna lower",Vector3.zero,new Vector3(-.14f,.31f,.29f),.025f,roachLeg);
+        RoachRod(leftAntenna,"Left antenna tip",new Vector3(-.14f,.31f,.29f),new Vector3(-.32f,.45f,.54f),.018f,roachLeg);
+        rightAntenna=new GameObject("Right antenna pivot").transform;rightAntenna.SetParent(root.transform,false);rightAntenna.localPosition=new Vector3(.11f,1.12f,.84f);
+        RoachRod(rightAntenna,"Right antenna lower",Vector3.zero,new Vector3(.14f,.31f,.29f),.025f,roachLeg);
+        RoachRod(rightAntenna,"Right antenna tip",new Vector3(.14f,.31f,.29f),new Vector3(.32f,.45f,.54f),.018f,roachLeg);
         leftAntennaRest=leftAntenna.localRotation;rightAntennaRest=rightAntenna.localRotation;
-        RoachRod(root.transform,"Right antenna tip",new Vector3(.25f,1.43f,1.13f),new Vector3(.43f,1.57f,1.38f),.018f,roachLeg);
         RoachPart(root.transform,"Diva crown base",PrimitiveType.Cylinder,new Vector3(0,1.31f,.66f),new Vector3(.24f,.055f,.24f),roachGold);
         for(int i=-1;i<=1;i++)RoachPart(root.transform,"Crown jewel",PrimitiveType.Sphere,new Vector3(i*.13f,1.43f,.66f),new Vector3(.085f,.16f,.085f),pink);
         RoachPart(root.transform,"Diva chest jewel",PrimitiveType.Sphere,new Vector3(0,.96f,.56f),new Vector3(.11f,.11f,.07f),pink);
