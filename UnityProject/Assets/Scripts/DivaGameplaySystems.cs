@@ -16,6 +16,8 @@ public class DivaGameplaySystems : MonoBehaviour
     Canvas canvas;
     Text walletText, fameText, messageText, inventoryLabel, clockText, areaText, energyText, speedText;
     RectTransform minimapPlayerMarker;
+    GameObject interactButton;
+    Text interactButtonLabel;
     GameObject panel;
     int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, debt = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
     int activeJobKind=0,activeJobReward=150,jobProgress=0,jobRequired=1; GameObject[] jobCleanupItems=new GameObject[4];
@@ -280,11 +282,55 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(go.transform,"MENÜ",new Vector2(1,1),new Vector2(-145,-132),new Vector2(180,54),OpenMenu);
         speedText=Label(go.transform,"",new Vector2(1,0),new Vector2(-205,295),new Vector2(260,38),20,TextAnchor.MiddleRight);
         Button(go.transform,"YOLDAN GEÇENE PARA SOR",new Vector2(1,0),new Vector2(-205,225),new Vector2(330,62),AskForMoney);
-        Button(go.transform,"ETKİLEŞİM",new Vector2(1,0),new Vector2(-130,135),new Vector2(210,76),Interact);
+        interactButton=CreateInteractionButton(go.transform);
         Button(go.transform,"HARİTA",new Vector2(1,0),new Vector2(-130,48),new Vector2(210,58),OpenMap);
         panel=new GameObject("Dialog panel");panel.transform.SetParent(go.transform,false);var img=panel.AddComponent<Image>();img.color=new Color(.055f,.06f,.09f,.65f);
         var rt=panel.GetComponent<RectTransform>();rt.anchorMin=Vector2.zero;rt.anchorMax=Vector2.one;rt.offsetMin=Vector2.zero;rt.offsetMax=Vector2.zero;
         panel.SetActive(false);RefreshHud();
+    }
+    GameObject CreateInteractionButton(Transform parent){
+        GameObject g=new GameObject("Yaklaşınca beliren etkileşim",typeof(Image),typeof(Button));
+        g.transform.SetParent(parent,false);
+        RectTransform r=g.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=new Vector2(1,0);r.pivot=new Vector2(.5f,.5f);r.anchoredPosition=new Vector2(-130,135);r.sizeDelta=new Vector2(218,72);
+        Image image=g.GetComponent<Image>();image.color=new Color(.08f,.42f,.68f,.97f);
+        Outline outline=g.AddComponent<Outline>();outline.effectColor=new Color(.35f,.82f,1f,.95f);outline.effectDistance=new Vector2(2f,-2f);
+        interactButtonLabel=Label(g.transform,"YAKLAŞ",new Vector2(.5f,.5f),Vector2.zero,new Vector2(204,64),22,TextAnchor.MiddleCenter);
+        Button button=g.GetComponent<Button>();button.onClick.AddListener(Interact);
+        g.SetActive(false);return g;
+    }
+    void UpdateInteractionPrompt(){
+        if(interactButton==null||player==null)return;
+        if(panel!=null&&panel.activeSelf){interactButton.SetActive(false);return;}
+        string prompt=null;
+        if(insideShop)prompt="DÜKKÂNDAN ÇIK";
+        else if(insideHome){
+            if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeBedPosition)<2.8f)prompt="UYU / DİNLEN";
+            else if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeDoorPosition)<2.8f)prompt="DIŞARI ÇIK";
+        }else if(worldBootstrap!=null&&worldBootstrap.IsRiding)prompt="MOTORDAN İN";
+        else if(richUncle!=null&&Vector3.Distance(player.position,richUncle.position)<3.2f)prompt="GÖREV AL";
+        else if(worldBootstrap!=null&&worldBootstrap.IsNearPublicBench(player.position))prompt="BANKTA DİNLEN";
+        else if(Vector3.Distance(new Vector3(player.position.x,0,player.position.z),new Vector3(0,0,13))<4f)prompt="ÇEŞMEDEN SU İÇ";
+        else if(worldBootstrap!=null&&worldBootstrap.IsNearMotorbike(player.position))prompt="MOTORA BİN";
+        else if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeDoorPosition)<3.6f)prompt=homeOwned?"EVE GİR":"EVİ SATIN AL";
+        else{
+            float best=4.7f;Person nearest=null;
+            if(people!=null)foreach(Person person in people){
+                if(person==null||person.root==null)continue;
+                float d=Vector3.Distance(player.position,person.root.position);
+                if(d<best){best=d;nearest=person;}
+            }
+            if(nearest!=null)prompt="KONUŞ";
+            else{
+                float[] sx={-44f,44f};
+                for(int side=0;side<2;side++)for(int index=0;index<5;index++){
+                    float z=-26f+index*13f;
+                    Vector3 door=new Vector3(sx[side]+(side==0?4.68f:-4.68f),0,z-2.55f);
+                    if(Vector3.Distance(player.position,door)<3.6f)prompt="DÜKKÂNA GİR";
+                }
+            }
+        }
+        interactButton.SetActive(!string.IsNullOrEmpty(prompt));
+        if(interactButtonLabel!=null&&prompt!=null)interactButtonLabel.text="◆  "+prompt;
     }
     void BuildMinimap(Transform parent){
         const int size=128;Texture2D texture=new Texture2D(size,size,TextureFormat.RGBA32,false);
@@ -339,11 +385,40 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(panel.transform,"MODİFİYE",new Vector2(.24f,.34f),Vector2.zero,new Vector2(360,58),OpenMotorbikeMods);
         Button(panel.transform,"AYARLAR",new Vector2(.24f,.20f),Vector2.zero,new Vector2(360,58),OpenSettings);
         string garage=selectedBikeType>=0?"Garajındaki motor: "+bikeNames[selectedBikeType]:"Henüz motorun yok. İlk motorunu galeriden al.";
-        Label(panel.transform,garage+"\nCüzdan: "+money+" TL\n\nMahallede 10 ayrı dükkân, farklı işler, yaşayan sakinler ve mahalle etkinlikleri seni bekliyor. Yoldan geçen mahalleliye yaklaşarak para isteyebilirsin.",new Vector2(.73f,.48f),Vector2.zero,new Vector2(430,220),20,TextAnchor.MiddleCenter);
+        BuildMenuMapPreview(panel.transform);
+        Label(panel.transform,"MAHALLE PLANI  •  ÇEŞME  •  DÜKKÂNLAR  •  ORMAN",new Vector2(.73f,.36f),Vector2.zero,new Vector2(420,34),16,TextAnchor.MiddleCenter);
+        Label(panel.transform,garage+"\nCüzdan: "+money+" TL",new Vector2(.73f,.23f),Vector2.zero,new Vector2(420,76),18,TextAnchor.MiddleCenter);
         panel.SetActive(true);SetControlsLocked(true);
         CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetMenuOverview(true);
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
         if(worldBootstrap!=null)worldBootstrap.ConfigureGarageMotorbike(previewBikeType,bikePaintIndex,bikeUpgradeLevel,selectedBikeType>=0,true);
+    }
+    void BuildMenuMapPreview(Transform parent){
+        const int width=160,height=100;
+        Texture2D texture=new Texture2D(width,height,TextureFormat.RGBA32,false);
+        Color grass=new Color(.18f,.34f,.22f),forest=new Color(.10f,.25f,.16f),road=new Color(.18f,.20f,.22f),plaza=new Color(.62f,.55f,.43f);
+        for(int y=0;y<height;y++)for(int x=0;x<width;x++){
+            Color c=y>79?forest:grass;
+            if(Mathf.Abs(x-36)<3||Mathf.Abs(x-124)<3||Mathf.Abs(y-24)<3||Mathf.Abs(y-61)<3)c=road;
+            if(x>47&&x<113&&y>28&&y<58)c=plaza;
+            texture.SetPixel(x,y,c);
+        }
+        for(int x=0;x<width;x+=13)for(int y=83;y<98;y+=9)texture.SetPixel(x,y,new Color(.27f,.42f,.22f));
+        for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++){
+            int x=side<0?16:144,y=14+i*11;
+            texture.SetPixel(x,y,new Color(.88f,.63f,.28f));
+            texture.SetPixel(x+1,y,new Color(.88f,.63f,.28f));
+        }
+        texture.SetPixel(80,44,new Color(.12f,.62f,.85f));
+        texture.SetPixel(80,46,new Color(.12f,.62f,.85f));
+        texture.SetPixel(80,67,new Color(.9f,.3f,.55f));
+        texture.Apply(false,true);
+        GameObject frame=new GameObject("Main menu map preview frame",typeof(Image));frame.transform.SetParent(parent,false);
+        RectTransform fr=frame.GetComponent<RectTransform>();fr.anchorMin=fr.anchorMax=new Vector2(.73f,.54f);fr.pivot=new Vector2(.5f,.5f);fr.anchoredPosition=Vector2.zero;fr.sizeDelta=new Vector2(370,220);
+        frame.GetComponent<Image>().color=new Color(.035f,.055f,.065f,.95f);
+        GameObject map=new GameObject("Main menu neighbourhood map",typeof(Image));map.transform.SetParent(frame.transform,false);
+        RectTransform mr=map.GetComponent<RectTransform>();mr.anchorMin=Vector2.zero;mr.anchorMax=Vector2.one;mr.offsetMin=new Vector2(5,5);mr.offsetMax=new Vector2(-5,-5);
+        Image image=map.GetComponent<Image>();image.sprite=Sprite.Create(texture,new Rect(0,0,width,height),new Vector2(.5f,.5f),100);image.raycastTarget=false;
     }
     void OpenMenu(){
         if(insideShop||insideHome){Show("Önce bulunduğun yerden çıkmalısın.");return;}
@@ -590,23 +665,40 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void OpenMap(){
         foreach(Transform child in panel.transform)Destroy(child.gameObject);
-        Label(panel.transform,"MAHALLE HARİTASI",new Vector2(.5f,1),new Vector2(0,-42),new Vector2(600,58),31,TextAnchor.MiddleCenter);
+        Label(panel.transform,"MAHALLE HARİTASI",new Vector2(.5f,1),new Vector2(0,-38),new Vector2(600,58),31,TextAnchor.MiddleCenter);
         GameObject map=new GameObject("Clickable neighbourhood map",typeof(Image),typeof(DivaMapTap));map.transform.SetParent(panel.transform,false);
-        RectTransform mr=map.GetComponent<RectTransform>();mr.anchorMin=mr.anchorMax=new Vector2(.5f,.52f);mr.pivot=new Vector2(.5f,.5f);mr.anchoredPosition=Vector2.zero;mr.sizeDelta=new Vector2(700,400);
-        Image baseImage=map.GetComponent<Image>();baseImage.color=new Color(.22f,.37f,.25f,1f);baseImage.raycastTarget=true;
-        MapRect(map.transform,new Vector2(.5f,.5f),new Vector2(1f,.14f),new Color(.2f,.22f,.24f));
-        MapRect(map.transform,new Vector2(.5f,.5f),new Vector2(.14f,1f),new Color(.2f,.22f,.24f));
-        MapRect(map.transform,new Vector2(.5f,.19f),new Vector2(.82f,.035f),new Color(.2f,.22f,.24f));
-        MapRect(map.transform,new Vector2(.5f,.81f),new Vector2(.82f,.035f),new Color(.2f,.22f,.24f));
-        MapRect(map.transform,new Vector2(.18f,.5f),new Vector2(.035f,.78f),new Color(.2f,.22f,.24f));
-        MapRect(map.transform,new Vector2(.82f,.5f),new Vector2(.035f,.78f),new Color(.2f,.22f,.24f));
-        for(int x=0;x<5;x++)for(int z=0;z<2;z++)MapRect(map.transform,new Vector2(x*.12f+.2f,z==0?.11f:.89f),new Vector2(.07f,.06f),new Color(.77f,.61f,.43f));
-        MapRect(map.transform,new Vector2(.5f,.5f),new Vector2(.1f,.1f),new Color(.1f,.55f,.75f));
-        MapRect(map.transform,new Vector2(.5f,.94f),new Vector2(.13f,.055f),new Color(.88f,.35f,.62f));
+        RectTransform mr=map.GetComponent<RectTransform>();mr.anchorMin=mr.anchorMax=new Vector2(.5f,.53f);mr.pivot=new Vector2(.5f,.5f);mr.anchoredPosition=Vector2.zero;mr.sizeDelta=new Vector2(700,390);
+        Image baseImage=map.GetComponent<Image>();baseImage.color=new Color(.19f,.34f,.22f,1f);baseImage.raycastTarget=true;
+        MapRect(map.transform,new Vector2(.5f,.88f),new Vector2(1f,.24f),new Color(.09f,.23f,.14f));
+        for(int row=0;row<3;row++)for(int col=0;col<13;col++){
+            float x=.04f+col*.076f+(row%2)*.025f,y=.81f+row*.075f;
+            MapRect(map.transform,new Vector2(x,y),new Vector2(.018f,.035f),new Color(.25f,.40f,.20f));
+        }
+        Color mapRoad=new Color(.17f,.19f,.21f),building=new Color(.78f,.68f,.54f);
+        MapRect(map.transform,new Vector2(.5f,.48f),new Vector2(1f,.075f),mapRoad);
+        MapRect(map.transform,new Vector2(.5f,.47f),new Vector2(.055f,.72f),mapRoad);
+        MapRect(map.transform,new Vector2(.5f,.24f),new Vector2(.84f,.045f),mapRoad);
+        MapRect(map.transform,new Vector2(.5f,.68f),new Vector2(.84f,.04f),mapRoad);
+        MapRect(map.transform,new Vector2(.16f,.47f),new Vector2(.035f,.62f),mapRoad);
+        MapRect(map.transform,new Vector2(.84f,.47f),new Vector2(.035f,.62f),mapRoad);
+        for(int side=0;side<2;side++)for(int i=0;i<5;i++){
+            float x=side==0?.075f:.925f,y=.18f+i*.115f;
+            MapRect(map.transform,new Vector2(x,y),new Vector2(.055f,.075f),new Color(.88f,.62f,.28f));
+        }
+        for(int row=0;row<2;row++)for(int col=0;col<5;col++){
+            float x=.19f+col*.155f,y=row==0?.72f:.29f;
+            MapRect(map.transform,new Vector2(x,y),new Vector2(.075f,.065f),building);
+        }
+        MapRect(map.transform,new Vector2(.5f,.57f),new Vector2(.20f,.17f),new Color(.62f,.55f,.43f));
+        MapRect(map.transform,new Vector2(.5f,.57f),new Vector2(.075f,.075f),new Color(.10f,.58f,.82f));
+        MapRect(map.transform,new Vector2(.5f,.73f),new Vector2(.075f,.065f),new Color(.88f,.30f,.55f));
+        Label(map.transform,"ÇEŞME",new Vector2(.5f,.57f),new Vector2(0,-35),new Vector2(100,24),12,TextAnchor.MiddleCenter);
+        Label(map.transform,"FAKİR EV",new Vector2(.5f,.73f),new Vector2(0,-24),new Vector2(100,22),11,TextAnchor.MiddleCenter);
+        Label(map.transform,"ORMAN",new Vector2(.5f,.95f),Vector2.zero,new Vector2(120,22),13,TextAnchor.MiddleCenter);
         map.GetComponent<DivaMapTap>().onPicked=SetDestinationFromMap;
-        Label(panel.transform,"Haritada bir noktaya dokun: oraya hedef işareti koyulur. Karakteri joystick ile hedefe götür.",new Vector2(.5f,0),new Vector2(0,114),new Vector2(850,48),17,TextAnchor.MiddleCenter);
-        Button(panel.transform,"İŞARETİ KALDIR",new Vector2(.5f,0),new Vector2(-145,40),new Vector2(250,54),()=>{ClearDestination(true);OpenMap();});
-        Button(panel.transform,"KAPAT",new Vector2(.5f,0),new Vector2(145,40),new Vector2(180,54),ClosePanel);
+        Label(panel.transform,"Haritada bir noktaya dokunarak hedef koy. Orman dâhil tüm açık alanlar haritaya işlendi.",new Vector2(.5f,0),new Vector2(0,108),new Vector2(850,42),16,TextAnchor.MiddleCenter);
+        Button(panel.transform,"HEDEFİ KALDIR",new Vector2(.5f,0),new Vector2(-145,36),new Vector2(250,54),()=>{ClearDestination(true);OpenMap();});
+        Button(panel.transform,"KAPAT",new Vector2(.5f,0),new Vector2(145,36),new Vector2(180,54),ClosePanel);
         panel.SetActive(true);SetControlsLocked(true);
     }
     void MapRect(Transform parent,Vector2 anchor,Vector2 size,Color color){
@@ -616,7 +708,7 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void SetDestinationFromMap(Vector2 uv){
         if(insideShop||insideHome){Show("Binanın içindeyken haritada hedef seçemezsin.");return;}
-        destinationTarget=new Vector3(Mathf.Lerp(-54f,54f,uv.x),0,Mathf.Lerp(-54f,54f,uv.y));destinationActive=true;
+        destinationTarget=new Vector3(Mathf.Lerp(-80f,80f,uv.x),0,Mathf.Lerp(-80f,120f,uv.y));destinationActive=true;
         if(destinationMarker!=null)Destroy(destinationMarker);
         destinationMarker=new GameObject("Player map destination marker");destinationMarker.transform.position=destinationTarget+Vector3.up*.04f;
         GameObject ring=GameObject.CreatePrimitive(PrimitiveType.Cylinder);ring.name="Destination ring";ring.transform.SetParent(destinationMarker.transform,false);ring.transform.localPosition=new Vector3(0,.08f,0);ring.transform.localScale=new Vector3(.62f,.055f,.62f);ring.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.72f,.08f));Destroy(ring.GetComponent<Collider>());
@@ -635,10 +727,17 @@ public class DivaGameplaySystems : MonoBehaviour
     void Button(Transform parent,string caption,Vector2 anchor,Vector2 pos,Vector2 size,UnityEngine.Events.UnityAction action)
     {
         var g=new GameObject(caption,typeof(Image),typeof(Button));g.transform.SetParent(parent,false);
-        Image buttonImage=g.GetComponent<Image>();buttonImage.color=new Color(.105f,.125f,.15f,.97f);
-        Outline buttonOutline=g.AddComponent<Outline>();buttonOutline.effectColor=new Color(.96f,.62f,.16f,.9f);buttonOutline.effectDistance=new Vector2(2f,-2f);
+        Image buttonImage=g.GetComponent<Image>();
+        Color fill=new Color(.105f,.16f,.22f,.97f),edge=new Color(.28f,.72f,.92f,.95f);
+        string key=caption.ToUpperInvariant();
+        if(key.Contains("BAŞLAT")||key.Contains("SATIN AL")||key.Contains("KABUL")){fill=new Color(.08f,.38f,.27f,.98f);edge=new Color(.35f,.9f,.55f,.95f);}
+        else if(key.Contains("HARİTA")||key.Contains("DEFTER")||key.Contains("AYAR")){fill=new Color(.10f,.28f,.43f,.98f);edge=new Color(.35f,.72f,1f,.95f);}
+        else if(key.Contains("KAPAT")||key.Contains("ÇIK")||key.Contains("İPTAL")){fill=new Color(.32f,.12f,.15f,.98f);edge=new Color(1f,.42f,.42f,.95f);}
+        else if(key.Contains("İŞ")||key.Contains("GÖREV")||key.Contains("MOTOR")){fill=new Color(.38f,.25f,.09f,.98f);edge=new Color(1f,.72f,.25f,.95f);}
+        buttonImage.color=fill;
+        Outline buttonOutline=g.AddComponent<Outline>();buttonOutline.effectColor=edge;buttonOutline.effectDistance=new Vector2(2f,-2f);
         var r=g.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=anchor;r.pivot=anchor;r.anchoredPosition=pos;r.sizeDelta=size;
-        var b=g.GetComponent<Button>();b.onClick.AddListener(action);Label(g.transform,caption,new Vector2(.5f,.5f),Vector2.zero,size,23,TextAnchor.MiddleCenter);
+        var b=g.GetComponent<Button>();b.onClick.AddListener(action);string display=caption.ToUpperInvariant().Contains("HARİTA")?"⌖  "+caption:caption.ToUpperInvariant().Contains("BAŞLAT")?"▶  "+caption:caption.ToUpperInvariant().Contains("AYAR")?"⚙  "+caption:caption;Label(g.transform,display,new Vector2(.5f,.5f),Vector2.zero,size,23,TextAnchor.MiddleCenter);
     }
     void Show(string s){message=s;messageUntil=Time.time+4f;if(messageText)messageText.text=s;}
     void SetControlsLocked(bool locked)
@@ -1255,6 +1354,7 @@ public class DivaGameplaySystems : MonoBehaviour
         }
         if(!initialized)TryInitialize();
         if(player==null)return;
+        UpdateInteractionPrompt();
         if(jobMarker!=null&&jobTarget>=0&&people!=null&&jobTarget<people.Length&&people[jobTarget]!=null)jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.2f;
         if(destinationActive){
             if(destinationMarker!=null)destinationMarker.transform.position=new Vector3(destinationTarget.x,.04f,destinationTarget.z);
