@@ -93,24 +93,29 @@ public class DivaCloudSave : MonoBehaviour
         using (var req = UnityWebRequest.Get(url))
         {
             yield return req.SendWebRequest();
+            SaveData local=LoadLocal();
             if (req.result == UnityWebRequest.Result.Success)
             {
                 try
                 {
                     var cloud = JsonUtility.FromJson<SaveData>(req.downloadHandler.text);
-                    if (cloud != null && cloud.found && cloud.revision >= revision)
+                    if (cloud != null && cloud.found && cloud.revision >= local.revision)
                     {
-                        revision = cloud.revision;
-                        PlayerPrefs.SetString(DataKey, JsonUtility.ToJson(cloud));
+                        revision=cloud.revision;
+                        PlayerPrefs.SetString(DataKey,JsonUtility.ToJson(cloud));
                         PlayerPrefs.Save();
                         onLoaded?.Invoke(cloud);
                         yield break;
                     }
+                    // The device has a newer local revision or the cloud record is empty.
+                    // Push it now, instead of waiting for another gameplay purchase/reward.
+                    int cloudRevision=cloud!=null?Mathf.Max(0,cloud.revision):0;
+                    if(local.found && local.revision>cloudRevision)StartCoroutine(Upload(local));
                 }
                 catch (Exception e) { Debug.LogWarning("Diva cloud save parse failed: " + e.Message); }
             }
             else Debug.LogWarning("Diva cloud save download failed: " + req.error);
-            onLoaded?.Invoke(LoadLocal());
+            onLoaded?.Invoke(local);
         }
     }
 }
