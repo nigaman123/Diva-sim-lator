@@ -132,3 +132,13 @@ Static source inspection is not a Unity compile. A green Godot workflow is not a
 - The updated static audit passed **43/43 checks** on commit cc7a4a0673315ead1ec12b77f75e4a142bead760; the subsequent visual-generator update also triggered a passing audit on commit b070d675bda4685482a573e91232bc956e0b2564. Static audit results do not establish a Unity C# compile or phone playtest.
 - The Blender generator now adds additional face/jewel details and subtle wing/abdomen idle motion. Workflow run 49334002620 has been started to regenerate and commit the FBX. Until Assets/Resources/Characters/DivaRoach.fbx is confirmed on main and checked in Unity, the runtime may still use its procedural character fallback.
 - No licensed Unity Android APK build or physical-device gameplay test has been completed. The root Android workflow remains the separate Godot project; the Unity-specific GameCI workflow needs the repository Unity license secrets.
+
+
+## 2026-12-14 reference-video visual update (latest state)
+- The third-person neighborhood reference is `1000293520.mp4`: warm-toned apartment/shop façades, brick-pattern plaza, central fountain, mature leafy trees, benches, rear-view human avatar, circular minimap and motorcycle touch controls. The other two uploaded clips are separate Brawl Stars UI/gameplay references, not the neighborhood scene.
+- `DivaWorldBootstrap.cs` now builds an original stylized human player avatar instead of the previous six-legged cockroach player: head/face/hair, dark jacket, trousers, backpack, hands and sneakers. The CharacterController has been resized for the human silhouette.
+- New `DivaHumanoidAnimator.cs` adds procedural idle breathing, alternating arm/leg walk and run cycles, and a forward-leaning motorcycle pose. This is transform animation, not a skinned mesh/Animator Controller or motion-capture animation.
+- Plaza paving joints are denser and tree canopies now use multiple foliage clusters and branches. Existing shop/apartment façades, balconies, fountain, minimap and ride controls remain.
+- Neighbourhood NPCs, shopkeepers and rivals still use the previous insect-style procedural models. They have NOT yet been converted to human models. The FBX pipeline remains intended for NPC assets and is not used for the new player avatar.
+- The scene is an original approximation of the reference's overall look and gameplay framing. It does not contain the exact game's copyrighted character, building meshes, textures, logo or UI.
+- Static source audit was extended for the humanoid animator and visual updates. This is not a Unity Editor compile or a device test. No Unity APK build or phone playtest has been completed.
