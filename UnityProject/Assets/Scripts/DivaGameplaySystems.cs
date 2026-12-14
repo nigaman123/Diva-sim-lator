@@ -13,12 +13,13 @@ public class DivaGameplaySystems : MonoBehaviour
     Transform player;
     DivaWorldBootstrap worldBootstrap;
     Canvas canvas;
-    Text walletText, fameText, messageText, inventoryLabel, clockText, areaText;
+    Text walletText, fameText, messageText, inventoryLabel, clockText, areaText, energyText;
     RectTransform minimapPlayerMarker;
     GameObject panel;
     int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, debt = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
     int activeJobKind=0,activeJobReward=150,jobProgress=0,jobRequired=1; GameObject[] jobCleanupItems=new GameObject[4];
-    bool insideShop, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
+    bool insideShop, insideHome, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
+    int energy=100; float energyDrainTimer; float nextHudRefresh; Vector3 homeReturnPosition;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
     int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; long[] lastShopTalkTicks=new long[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
     readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Kitapçı"};
@@ -50,6 +51,7 @@ public class DivaGameplaySystems : MonoBehaviour
         worldBootstrap = FindObjectOfType<DivaWorldBootstrap>();
         var saved = DivaCloudSave.LoadLocal();
         money = Mathf.Max(0,saved.money); inventory = Mathf.Max(0,saved.inventory); waterCount=Mathf.Max(0,saved.waterCount); snackCount=Mathf.Max(0,saved.snackCount); bagCount=Mathf.Max(0,saved.bagCount); fame=Mathf.Max(0,saved.fame); storyChapter=Mathf.Clamp(saved.storyChapter,0,6); defeatedRivals=Mathf.Clamp(saved.defeatedRivals,0,3); debt=Mathf.Clamp(saved.debt,0,1000000);
+        energy=Mathf.Clamp(PlayerPrefs.GetInt("diva_energy",100),0,100);
         if(saved.shopAffinity!=null&&saved.shopAffinity.Length==10)shopAffinity=(int[])saved.shopAffinity.Clone();
         for(int i=0;i<10;i++)long.TryParse(PlayerPrefs.GetString("diva_shop_talk_ticks_"+i,"0"),out lastShopTalkTicks[i]);
         footstepsEnabled=PlayerPrefs.GetInt("diva_footsteps_enabled",1)==1;
@@ -181,6 +183,7 @@ public class DivaGameplaySystems : MonoBehaviour
         fameText=Label(go.transform,"Şöhret: "+fame,new Vector2(1,1),new Vector2(-28,-78),new Vector2(240,42),22,TextAnchor.MiddleRight);
         areaText=Label(go.transform,"MEYDAN",new Vector2(0,1),new Vector2(28,-94),new Vector2(220,34),18,TextAnchor.MiddleLeft);
         clockText=Label(go.transform,"GÜN 1 • 08:00",new Vector2(0,1),new Vector2(28,-126),new Vector2(230,30),16,TextAnchor.MiddleLeft);
+        energyText=Label(go.transform,"ENERJİ: "+energy,new Vector2(0,1),new Vector2(28,-158),new Vector2(230,30),16,TextAnchor.MiddleLeft);
         BuildMinimap(go.transform);
         messageText=Label(go.transform,"",new Vector2(.5f,1),new Vector2(0,-112),new Vector2(850,56),23,TextAnchor.MiddleCenter);
         Button(go.transform,"HİKÂYE",new Vector2(0,1),new Vector2(28,-28),new Vector2(170,58),OpenStory);
@@ -217,9 +220,11 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void UpdateHudLocation(){
         if(player==null)return;
-        float totalMinutes=480f+Time.time*4f;int wholeMinutes=Mathf.FloorToInt(totalMinutes);
-        int day=1+wholeMinutes/1440;int dayMinute=wholeMinutes%1440;
-        if(clockText)clockText.text="GÜN "+day+" • "+(dayMinute/60).ToString("00")+":"+(dayMinute%60).ToString("00");
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        int day=worldBootstrap!=null?worldBootstrap.CurrentDay:1;
+        int hour=worldBootstrap!=null?worldBootstrap.CurrentHour:8;
+        int minute=worldBootstrap!=null?worldBootstrap.CurrentMinute:0;
+        if(clockText)clockText.text="GÜN "+day+" • "+hour.ToString("00")+":"+minute.ToString("00");
         if(areaText){string area=Mathf.Abs(player.position.x)>35f?"ÇARŞI":player.position.z>17f?"MEYDAN":player.position.z< -17f?"MAHALLE":"MEYDAN";areaText.text=area;}
         if(minimapPlayerMarker){
             minimapPlayerMarker.anchoredPosition=new Vector2(Mathf.Clamp(player.position.x/55f,-1f,1f)*53f,Mathf.Clamp(player.position.z/55f,-1f,1f)*53f);
@@ -360,9 +365,10 @@ public class DivaGameplaySystems : MonoBehaviour
         var standings=new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string,int>>();
         standings.Add(new System.Collections.Generic.KeyValuePair<string,int>("SEN - DİVA",racePlayerScore));
         string[] rivals={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Diva Pırıltı","Kontes Kestane","Kraliçe Kızıl","Papatya"};
-        for(int i=0;i<rivals.Length;i++){
+        for(int i=0;i<9;i++){
+            string contestantName=people!=null&&i<people.Length?people[i].name:"Mahalle Yarışmacısı "+(i+1);
             int score=Mathf.Clamp(43+i*2+rng.Next(0,34),0,100);
-            standings.Add(new System.Collections.Generic.KeyValuePair<string,int>(rivals[i],score));
+            standings.Add(new System.Collections.Generic.KeyValuePair<string,int>(contestantName,score));
         }
         standings.Sort((a,b)=>b.Value.CompareTo(a.Value));
         int rank=10;string board="10 yarışmacı — son sıralama:\n";
@@ -410,7 +416,7 @@ public class DivaGameplaySystems : MonoBehaviour
         Image image=g.GetComponent<Image>();image.color=color;image.raycastTarget=false;
     }
     void SetDestinationFromMap(Vector2 uv){
-        if(insideShop){Show("Dükkân içindeyken haritada hedef seçemezsin.");return;}
+        if(insideShop||insideHome){Show("Binanın içindeyken haritada hedef seçemezsin.");return;}
         destinationTarget=new Vector3(Mathf.Lerp(-54f,54f,uv.x),0,Mathf.Lerp(-54f,54f,uv.y));destinationActive=true;
         if(destinationMarker!=null)Destroy(destinationMarker);
         destinationMarker=new GameObject("Player map destination marker");destinationMarker.transform.position=destinationTarget+Vector3.up*.04f;
@@ -458,13 +464,21 @@ public class DivaGameplaySystems : MonoBehaviour
         if(walletText)walletText.text="₺ "+money;
         if(fameText)fameText.text="Şöhret: "+fame;
         if(inventoryLabel)inventoryLabel.text=InventorySummary();
+        if(energyText)energyText.text="ENERJİ: "+energy+(energy<=15?" • YORGUN":"");
         UpdateHudLocation();
     }
     void SaveProgress(){DivaCloudSave.Save(money,inventory,fame,storyChapter,defeatedRivals,waterCount,snackCount,bagCount,shopAffinity,debt);RefreshHud();if(inventoryLabel)inventoryLabel.text=InventorySummary();}
     void Interact()
     {
         if(player==null)return;
+        if(insideHome){
+            if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeBedPosition)<2.8f){OpenSleepMenu();return;}
+            if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeDoorPosition)<2.8f){ExitHome();return;}
+            Show("Yatağa yaklaşarak uyuyabilir, kapıya yaklaşarak dışarı çıkabilirsin.");return;
+        }
         if(insideShop){ExitShop();return;}
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeDoorPosition)<3.6f){EnterHome();return;}
         if(activeJob>=0){
             if(activeJobKind==1){TryCleanJob();return;}
             if(jobTarget>=0&&people!=null&&jobTarget<people.Length&&people[jobTarget]!=null&&Vector3.Distance(player.position,people[jobTarget].root.position)<3.8f){
@@ -492,6 +506,40 @@ public class DivaGameplaySystems : MonoBehaviour
         }
         if(shop>=0){EnterShop();return;}
         Show("Bir mahalleliye veya dükkân kapısına yaklaş.");
+    }
+    void EnterHome(){
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        if(worldBootstrap==null){Show("Ev sistemi yüklenemedi. Oyunu yeniden açmayı dene.");return;}
+        homeReturnPosition=worldBootstrap.HomeDoorPosition+new Vector3(0,0,-2.1f);
+        insideHome=true;player.position=worldBootstrap.HomeCenter+new Vector3(0,.12f,0);player.rotation=Quaternion.Euler(0,180,0);
+        CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetIndoor(true);
+        worldBootstrap.SetMovementEnabled(true);
+        Show("EVİNE HOŞ GELDİN! Yatağa yaklaş ve ETKİLEŞİM düğmesine bas.");
+    }
+    void ExitHome(){
+        insideHome=false;
+        if(player!=null&&worldBootstrap!=null)player.position=homeReturnPosition;
+        CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetIndoor(false);
+        OpenPanel("MAHALLEYE DÖNDÜN","Evin artık dinlenmek için hazır. İstediğin zaman tekrar gelebilirsin.");
+    }
+    void OpenSleepMenu(){
+        OpenPanel("YATAK ODASI","Enerjin: "+energy+"/100\n\nTam uyku 8 saat geçirir ve enerjini tamamen doldurur. Kısa dinlenme 2 saat geçirir ve 35 enerji kazandırır.");
+        Button(panel.transform,"8 SAAT UYU",new Vector2(.5f,0),new Vector2(-155,98),new Vector2(260,54),()=>StartSleep(8f,100));
+        Button(panel.transform,"2 SAAT DİNLEN",new Vector2(.5f,0),new Vector2(155,98),new Vector2(260,54),()=>StartSleep(2f,Mathf.Min(100,energy+35)));
+    }
+    void StartSleep(float hours,int targetEnergy){
+        if(!insideHome||worldBootstrap==null){Show("Uyumak için kendi evindeki yatağa git.");return;}
+        StartCoroutine(SleepRoutine(hours,targetEnergy));
+    }
+    IEnumerator SleepRoutine(float hours,int targetEnergy){
+        SetControlsLocked(true);
+        OpenPanel("İYİ GECELER","Biraz dinleniyorsun...");
+        yield return new WaitForSecondsRealtime(1.25f);
+        worldBootstrap.AdvanceWorldTimeHours(hours);
+        energy=Mathf.Clamp(targetEnergy,0,100);energyDrainTimer=0f;
+        PlayerPrefs.SetInt("diva_energy",energy);PlayerPrefs.Save();
+        RefreshHud();
+        OpenPanel("GÜNAYDIN!","Dinlenmen tamamlandı. Saat "+worldBootstrap.CurrentHour.ToString("00")+":"+worldBootstrap.CurrentMinute.ToString("00")+", Gün "+worldBootstrap.CurrentDay+".\nEnerjin: "+energy+"/100.");
     }
     void TryCleanJob(){
         int found=-1;float best=1.15f;
@@ -544,7 +592,7 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void AskForMoney()
     {
-        if(insideShop){Show("Önce dükkândan çık.");return;}
+        if(insideShop||insideHome){Show("Önce bulunduğun binadan çık.");return;}
         float best=8f;Person nearest=null;
         if(people!=null)foreach(var p in people){if(p==null||p.root==null||p.rival)continue;float d=Vector3.Distance(player.position,p.root.position);if(d<best){best=d;nearest=p;}}
         if(nearest==null){Show("Para isteyebilmek için bir mahalleli hamam böceğine yaklaş.");return;}
@@ -875,7 +923,18 @@ public class DivaGameplaySystems : MonoBehaviour
             Vector3 flatPlayer=new Vector3(player.position.x,0,player.position.z);Vector3 flatTarget=new Vector3(destinationTarget.x,0,destinationTarget.z);
             if(Vector3.Distance(flatPlayer,flatTarget)<2.15f){ClearDestination(false);Show("HEDEFE VARDIN! Hedef işareti otomatik kaldırıldı.");}
         }
-        RefreshHud();
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        if(worldBootstrap!=null&&worldBootstrap.IsMoving&&energy>0){
+            energyDrainTimer+=Time.deltaTime;
+            if(energyDrainTimer>=30f){
+                int loss=Mathf.Max(1,Mathf.FloorToInt(energyDrainTimer/30f));
+                energy=Mathf.Max(0,energy-loss);energyDrainTimer-=loss*30f;
+                PlayerPrefs.SetInt("diva_energy",energy);PlayerPrefs.Save();
+                if(energy==0)Show("Çok yoruldun. Eve gidip dinlenirsen enerjin yenilenir.");
+            }
+        }else energyDrainTimer=0f;
+        if(worldBootstrap!=null)worldBootstrap.SetMovementMultiplier(energy<=15?.72f:1f);
+        if(Time.unscaledTime>=nextHudRefresh){RefreshHud();nextHudRefresh=Time.unscaledTime+.2f;}
         if(messageText && Time.time>messageUntil && panel!=null && !panel.activeSelf)messageText.text="";
     }
 
