@@ -271,7 +271,7 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void OpenNotebook(){
         string job=activeJob>=0?(activeJobKind==1?"Açık iş: "+jobProgress+"/"+jobRequired+" temizlik noktası.":"Açık iş: "+(jobProgress+1)+"/"+jobRequired+" teslimat."):"Açık iş yok.";
-        string text="Cüzdan: "+money+" TL\nŞöhret: "+fame+"\nKazanılan diva tacı: "+defeatedRivals+"/3\nMahalle borcu: "+debt+" TL\n"+job+"\n\nEsnaf yakınlığı yavaş artar; sohbet ve tamamlanan işler zamanla güven kazandırır.";
+        string text="Cüzdan: "+money+" TL\nEnerji: "+energy+"/100\nŞöhret: "+fame+"\nKazanılan diva tacı: "+defeatedRivals+"/3\nMahalle borcu: "+debt+" TL\n"+job+"\n\nDinlenmek için DİVA EVİNE git. Esnaf yakınlığı yavaş artar; sohbet ve tamamlanan işler zamanla güven kazandırır.";
         OpenPanel("DEFTERİM",text);
         Button(panel.transform,"300 TL BORÇ AL",new Vector2(.5f,0),new Vector2(-150,98),new Vector2(250,54),BorrowMoney);
         Button(panel.transform,"BORCU ÖDE",new Vector2(.5f,0),new Vector2(150,98),new Vector2(220,54),RepayDebt);
@@ -364,7 +364,6 @@ public class DivaGameplaySystems : MonoBehaviour
     void FinishDivaRace(){
         var standings=new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string,int>>();
         standings.Add(new System.Collections.Generic.KeyValuePair<string,int>("SEN - DİVA",racePlayerScore));
-        string[] rivals={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Diva Pırıltı","Kontes Kestane","Kraliçe Kızıl","Papatya"};
         for(int i=0;i<9;i++){
             string contestantName=people!=null&&i<people.Length?people[i].name:"Mahalle Yarışmacısı "+(i+1);
             int score=Mathf.Clamp(43+i*2+rng.Next(0,34),0,100);
@@ -404,6 +403,7 @@ public class DivaGameplaySystems : MonoBehaviour
         MapRect(map.transform,new Vector2(.82f,.5f),new Vector2(.035f,.78f),new Color(.2f,.22f,.24f));
         for(int x=0;x<5;x++)for(int z=0;z<2;z++)MapRect(map.transform,new Vector2(x*.12f+.2f,z==0?.11f:.89f),new Vector2(.07f,.06f),new Color(.77f,.61f,.43f));
         MapRect(map.transform,new Vector2(.5f,.5f),new Vector2(.1f,.1f),new Color(.1f,.55f,.75f));
+        MapRect(map.transform,new Vector2(.5f,.94f),new Vector2(.13f,.055f),new Color(.88f,.35f,.62f));
         map.GetComponent<DivaMapTap>().onPicked=SetDestinationFromMap;
         Label(panel.transform,"Haritada bir noktaya dokun: oraya hedef işareti koyulur. Karakteri joystick ile hedefe götür.",new Vector2(.5f,0),new Vector2(0,114),new Vector2(850,48),17,TextAnchor.MiddleCenter);
         Button(panel.transform,"İŞARETİ KALDIR",new Vector2(.5f,0),new Vector2(-145,40),new Vector2(250,54),()=>{ClearDestination(true);OpenMap();});
