@@ -668,14 +668,15 @@ public class DivaGameplaySystems : MonoBehaviour
         int index=Mathf.Clamp(currentShopIndex,0,9);
         long now=DateTime.UtcNow.Ticks;
         long cooldownTicks=TimeSpan.FromMinutes(5).Ticks;
-        if(lastShopTalkTicks[index]>0&&now-lastShopTalkTicks[index]<cooldownTicks){
+        bool firstConversation=lastShopTalkTicks[index]<=0;
+        if(!firstConversation&&now-lastShopTalkTicks[index]<cooldownTicks){
             double remainingMinutes=TimeSpan.FromTicks(cooldownTicks-(now-lastShopTalkTicks[index])).TotalMinutes;
             OpenPanel(shopOwners[index],"“Biraz işime bakayım, sonra tekrar sohbet ederiz.”\n\nYakınlık: "+shopAffinity[index]+"/100\nBir sonraki yakınlık artışı için yaklaşık "+Math.Ceiling(remainingMinutes)+" dakika beklemelisin.");
             return;
         }
         lastShopTalkTicks[index]=now;
         PlayerPrefs.SetString("diva_shop_talk_ticks_"+index,now.ToString());PlayerPrefs.Save();
-        shopAffinity[index]=Mathf.Clamp(shopAffinity[index]+1,0,100);SaveProgress();
+        if(!firstConversation){shopAffinity[index]=Mathf.Clamp(shopAffinity[index]+1,0,100);SaveProgress();}
         string[] dialogue={
             "“Hoş geldin! Rafları yeni dizdim, mahallede herkes birbirine destek olmalı.”",
             "“Saç değil, anten uçlarını düzeltmek de emek ister! Bugün dükkân sakin.”",
@@ -688,7 +689,8 @@ public class DivaGameplaySystems : MonoBehaviour
             "“Fırından taze kokular geliyor. Yardım edersen sana da iş çıkar.”",
             "“Mahallede herkesin bir hikâyesi var. Biraz kitap karıştırmaya ne dersin?”"
         };
-        OpenPanel(shopOwners[index]+" — "+shopNames[index],dialogue[index]+"\n\nYakınlık: "+shopAffinity[index]+"/100. Sohbet ettikçe ve işlerini tamamladıkça yakınlığımız artar.");
+        string firstNote=firstConversation?"\n\nİlk kez tanıştınız. Yakınlık puanı henüz artmadı.":"\n\nYeniden sohbet ettiniz. Yakınlığınız yavaşça arttı.";
+        OpenPanel(shopOwners[index]+" — "+shopNames[index],dialogue[index]+firstNote+"\nYakınlık: "+shopAffinity[index]+"/100. Tamamlanan dükkân işleri daha fazla güven kazandırır.");
     }
     void AskShopForWork(){
         if(activeJob>=0){OpenPanel("AÇIK GÖREVİN VAR","Önce mevcut görevi bitir. Yeni bir iş aynı anda alınamaz.");return;}
