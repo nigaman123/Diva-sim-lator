@@ -38,19 +38,19 @@ def balanced_csharp(source):
         ch = source[i]
         nxt = source[i + 1] if i + 1 < len(source) else ""
         if state == "line":
-            if ch == "\\":
+            if ch == "\n":
                 state = "code"
         elif state == "block":
-            if ch == "\\":
+            if ch == "*" and nxt == "/":
                 state = "code"
                 i += 1
         elif state == "string":
-            if ch == "\\\\":
+            if ch == "\\":
                 i += 1
             elif ch == '"':
                 state = "code"
         elif state == "char":
-            if ch == "\\\\":
+            if ch == "\\":
                 i += 1
             elif ch == "'":
                 state = "code"
@@ -118,7 +118,7 @@ def main():
     results.append(require("energy drains while moving, persists and slows tired movement", all(x in game for x in ('PlayerPrefs.GetInt("diva_energy",100)', 'PlayerPrefs.SetInt("diva_energy",energy)', "energyDrainTimer>=30f", "SetMovementMultiplier(energy<=15?.72f:1f)")) and "SetMovementMultiplier" in world))
     results.append(require("sleep restores energy and supports short rest", "StartSleep(8f,100)" in game and "StartSleep(2f,Mathf.Min(100,energy+35))" in game))
     results.append(require("rideable motorbike mounts, dismounts and reports speed", all(x in world for x in ("BuildMotorbike(", "public bool MountMotorbike(", "public void DismountMotorbike(", "CurrentSpeedKmh=IsRiding?", "motorbikeInteractAfter")) and all(x in game for x in ("MountMotorbike(player)", "DismountMotorbike(player)", "CurrentSpeedKmh", "HIZ: "))))
-    results.append(require("NPC and shopkeeper character details/idle motion exist", all(x in game for x in ("Rear abdomen segment", "Eye brow", "Shopkeeper work cap", "Shopkeeper reading glasses", "shopkeeperVisual.transform.rotation"))))
+    results.append(require("NPC and shopkeeper character details/idle motion exist", all(x in game for x in ("Rear abdomen segment", "Shopkeeper work cap", "Shopkeeper reading glasses", "shopkeeperVisual.transform.rotation")) and "Eye brow" in world))
     results.append(require("race standings use the actual displayed contestant names", "contestantName=people!=null&&i<people.Length?people[i].name" in game and "string[] rivals={" not in game))
     results.append(require("the home is marked on the map", 'new Vector2(.5f,.94f)' in game))
     results.append(require("Android scene, landscape, app name and splash settings are configured", "Assets/Scenes/Main.unity" in editor_build and "PlayerSettings.productName = \"Diva Simulator\"" in android_settings and "UIOrientation.LandscapeLeft" in android_settings and "PlayerSettings.SplashScreen.showUnityLogo = false" in android_settings))
