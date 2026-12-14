@@ -176,6 +176,9 @@ public class DivaWorldBootstrap : MonoBehaviour
         RoachPart(root.transform,"Viral white tank top",PrimitiveType.Capsule,new Vector3(0,.87f,.43f),new Vector3(.48f,.35f,.22f),roachWhite);
         RoachPart(root.transform,"Tank top left strap",PrimitiveType.Cube,new Vector3(-.17f,1.08f,.49f),new Vector3(.09f,.2f,.1f),roachWhite);
         RoachPart(root.transform,"Tank top right strap",PrimitiveType.Cube,new Vector3(.17f,1.08f,.49f),new Vector3(.09f,.2f,.1f),roachWhite);
+        RoachPart(root.transform,"Tank top back panel",PrimitiveType.Capsule,new Vector3(0,.87f,-.2f),new Vector3(.48f,.35f,.2f),roachWhite);
+        RoachPart(root.transform,"Tank top back strap L",PrimitiveType.Cube,new Vector3(-.17f,1.08f,-.25f),new Vector3(.09f,.2f,.1f),roachWhite);
+        RoachPart(root.transform,"Tank top back strap R",PrimitiveType.Cube,new Vector3(.17f,1.08f,-.25f),new Vector3(.09f,.2f,.1f),roachWhite);
         for(int side=-1;side<=1;side+=2){
             RoachPart(root.transform,"Big white eye",PrimitiveType.Sphere,new Vector3(side*.205f,1.0f,.88f),new Vector3(.2f,.22f,.13f),roachWhite);
             RoachPart(root.transform,"Black eye pupil",PrimitiveType.Sphere,new Vector3(side*.225f,.995f,.995f),new Vector3(.085f,.11f,.055f),metal);
@@ -183,10 +186,10 @@ public class DivaWorldBootstrap : MonoBehaviour
             RoachPart(root.transform,"Mandible",PrimitiveType.Sphere,new Vector3(side*.075f,.73f,1.0f),new Vector3(.09f,.11f,.12f),roachLeg);
         }
         // The viral radio look, with a speaker, display, talk button and short aerial.
-        RoachPart(root.transform,"Handheld black radio",PrimitiveType.Cube,new Vector3(.49f,.78f,.72f),new Vector3(.2f,.34f,.15f),metal);
-        RoachPart(root.transform,"Radio screen",PrimitiveType.Cube,new Vector3(.49f,.87f,.803f),new Vector3(.105f,.075f,.012f),radioScreen);
-        RoachPart(root.transform,"Radio talk button",PrimitiveType.Sphere,new Vector3(.49f,.68f,.81f),new Vector3(.065f,.065f,.035f),pink);
-        RoachRod(root.transform,"Radio aerial",new Vector3(.53f,.95f,.72f),new Vector3(.57f,1.18f,.72f),.012f,metal);
+        RoachPart(root.transform,"Handheld black radio",PrimitiveType.Cube,new Vector3(.51f,.78f,.42f),new Vector3(.2f,.34f,.15f),metal);
+        RoachPart(root.transform,"Radio screen",PrimitiveType.Cube,new Vector3(.51f,.87f,.503f),new Vector3(.105f,.075f,.012f),radioScreen);
+        RoachPart(root.transform,"Radio talk button",PrimitiveType.Sphere,new Vector3(.51f,.68f,.51f),new Vector3(.065f,.065f,.035f),pink);
+        RoachRod(root.transform,"Radio aerial",new Vector3(.55f,.95f,.42f),new Vector3(.59f,1.18f,.42f),.012f,metal);
         // A pink bandana makes this cockroach the Diva, not a human avatar.
         RoachPart(root.transform,"Diva pink headband",PrimitiveType.Cube,new Vector3(0,1.22f,.68f),new Vector3(.45f,.1f,.18f),pink);
         RoachPart(root.transform,"Diva bandana knot",PrimitiveType.Sphere,new Vector3(.27f,1.2f,.58f),new Vector3(.17f,.15f,.16f),pink);
