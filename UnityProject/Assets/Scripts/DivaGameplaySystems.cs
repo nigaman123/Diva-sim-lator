@@ -223,7 +223,7 @@ public class DivaGameplaySystems : MonoBehaviour
         OpenPanel("DEFTERİM",text);
         Button(panel.transform,"300 TL BORÇ AL",new Vector2(.5f,0),new Vector2(-150,98),new Vector2(250,54),BorrowMoney);
         Button(panel.transform,"BORCU ÖDE",new Vector2(.5f,0),new Vector2(150,98),new Vector2(220,54),RepayDebt);
-        Button(panel.transform,"DİVA YARIŞI",new Vector2(.5f,0),new Vector2(0,28),new Vector2(260,50),OpenDivaRace);
+        Button(panel.transform,"DİVA YARIŞI",new Vector2(.5f,0),new Vector2(305,28),new Vector2(240,50),OpenDivaRace);
     }
     void BorrowMoney(){
         if(debt>0){OpenPanel("BORCUN VAR","Yeni borç almadan önce mevcut "+debt+" TL borcunu ödemelisin.");return;}
@@ -601,7 +601,13 @@ public class DivaGameplaySystems : MonoBehaviour
                 ShopProp(center+new Vector3(-2.8f+shelf*2.4f,1.05f+row*1.05f,1.8f),new Vector3(1.9f,.16f,.65f),woodColor,"Grocery shelf");
                 for(int pack=0;pack<3;pack++)ShopProp(center+new Vector3(-3.35f+shelf*2.4f+pack*.52f,1.38f+row*1.05f,1.8f),new Vector3(.32f,.48f,.42f),accent,"Grocery product pack");
             }
-            ShopProp(center+new Vector3(0,.55f,-2.35f),new Vector3(2.8f,1.05f,.85f),woodColor,"Checkout counter");
+            if(index==0){
+                ShopProp(center+new Vector3(0,.55f,-2.35f),new Vector3(2.8f,1.05f,.85f),woodColor,"Bakkal wooden produce stand");
+                for(int fruit=0;fruit<5;fruit++)ShopProp(center+new Vector3(-.95f+fruit*.48f,1.18f,-2.35f),new Vector3(.28f,.24f,.28f),fruit%2==0?new Color(.82f,.22f,.12f):new Color(.9f,.68f,.12f),"Fresh produce");
+            }else{
+                ShopProp(center+new Vector3(0,.55f,-2.35f),new Vector3(2.8f,1.05f,.85f),woodColor,"Market checkout counter");
+                ShopProp(center+new Vector3(-2.6f,.45f,-2.1f),new Vector3(1.1f,.8f,.8f),accent,"Market basket stack");
+            }
         }else if(index==1||index==6){
             ShopProp(center+new Vector3(0,.65f,.6f),new Vector3(1.25f,1.2f,1.1f),accent,"Barber chair");
             ShopProp(center+new Vector3(0,1.45f,1.15f),new Vector3(1.6f,1.1f,.12f),new Color(.16f,.2f,.23f),"Barber mirror");
@@ -742,7 +748,7 @@ public class DivaGameplaySystems : MonoBehaviour
         Label(panel.transform,shopOwners[index]+" — Dükkân sahibi\nYakınlık: "+shopAffinity[index]+"/100",new Vector2(.5f,.78f),Vector2.zero,new Vector2(640,64),21,TextAnchor.MiddleCenter);
         Button(panel.transform,"SOHBET ET",new Vector2(.5f,.58f),Vector2.zero,new Vector2(280,58),TalkToShopkeeper);
         Button(panel.transform,"İŞ VAR MI?",new Vector2(.5f,.42f),Vector2.zero,new Vector2(280,58),AskShopForWork);
-        if(index==4)Button(panel.transform,"ÜRÜNLERE BAK",new Vector2(.5f,.26f),Vector2.zero,new Vector2(280,54),OpenShopProducts);
+        if(index==0||index==4)Button(panel.transform,"ÜRÜNLERE BAK",new Vector2(.5f,.26f),Vector2.zero,new Vector2(280,54),OpenShopProducts);
         else Label(panel.transform,"Bu dükkânın sahibinden sohbet veya teslimat işi iste.",new Vector2(.5f,.25f),Vector2.zero,new Vector2(590,40),17,TextAnchor.MiddleCenter);
         Button(panel.transform,"ÇIK",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,52),ExitShop);
         panel.SetActive(true);SetControlsLocked(true);
