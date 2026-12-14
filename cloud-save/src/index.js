@@ -55,14 +55,15 @@ export default {
       const snackCount = integerInRange(data.snackCount ?? 0, 0, 999999);
       const bagCount = integerInRange(data.bagCount ?? 0, 0, 999999);
       const shopAffinity = normalizeAffinity(data.shopAffinity ?? Array(10).fill(0));
+      const debt = integerInRange(data.debt ?? 0, 0, 1000000);
       const revision = integerInRange(data.revision ?? 0, 0, 2147483647);
 
-      const values = [money, inventory, fame, storyChapter, defeatedRivals, waterCount, snackCount, bagCount, revision];
+      const values = [money, inventory, fame, storyChapter, defeatedRivals, waterCount, snackCount, bagCount, debt, revision];
       if (values.some(value => value === null) || shopAffinity === null) return reply({ error: "invalid_values" }, 400, headers);
 
       const record = {
         found: true, money, inventory, fame, storyChapter, defeatedRivals,
-        waterCount, snackCount, bagCount, shopAffinity, revision,
+        waterCount, snackCount, bagCount, shopAffinity, debt, revision,
         updatedAt: new Date().toISOString()
       };
       await env.DIVA_SAVE.put(id, JSON.stringify(record));
@@ -91,7 +92,7 @@ function validRecord(record) {
     ["fame", 0, 99999999], ["storyChapter", 0, 6],
     ["defeatedRivals", 0, 3], ["waterCount", 0, 999999],
     ["snackCount", 0, 999999], ["bagCount", 0, 999999],
-    ["revision", 0, 2147483647]
+    ["debt", 0, 1000000], ["revision", 0, 2147483647]
   ];
   for (const [key, min, max] of ranges) {
     if (!Number.isSafeInteger(record[key]) || record[key] < min || record[key] > max) return false;
@@ -103,7 +104,7 @@ function emptySave() {
   return {
     found: false, money: 120, inventory: 0, fame: 0, storyChapter: 0,
     defeatedRivals: 0, waterCount: 0, snackCount: 0, bagCount: 0,
-    shopAffinity: Array(10).fill(0), revision: 0
+    shopAffinity: Array(10).fill(0), debt: 0, revision: 0
   };
 }
 
