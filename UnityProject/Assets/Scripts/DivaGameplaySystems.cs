@@ -108,9 +108,22 @@ public class DivaGameplaySystems : MonoBehaviour
             Part(root,"Radio aerial",PrimitiveType.Cylinder,new Vector3(.49f,.98f,.66f),new Vector3(.012f,.13f,.012f),legColor);
             Transform[] legs=new Transform[6];int legIndex=0;
             for(int side=-1;side<=1;side+=2)for(int pair=0;pair<3;pair++){
-                float z=.34f-pair*.32f;
-                var leg=Part(root,"Roach leg "+legIndex,PrimitiveType.Capsule,new Vector3(side*.32f,.65f,z),new Vector3(.085f,.32f,.085f),legColor).transform;
-                leg.localRotation=Quaternion.Euler(0,0,side*(pair==1?15:35));legs[legIndex++]=leg;
+                var pivot=new GameObject("Roach limb pivot "+legIndex).transform;pivot.SetParent(root,false);
+                Vector3 elbow,foot;
+                if(pair==0){
+                    pivot.localPosition=new Vector3(side*.27f,.78f,.28f);
+                    elbow=new Vector3(side*.28f,-.02f,.28f);
+                    foot=new Vector3(side*.4f,.06f,.55f);
+                }else{
+                    pivot.localPosition=new Vector3(side*.25f,.65f,.2f-(pair-1)*.42f);
+                    elbow=new Vector3(side*.3f,-.12f,(pair-1)*.08f);
+                    foot=new Vector3(side*.53f,-.45f,(pair-1)*.18f);
+                }
+                Rod(pivot,"Limb upper "+legIndex,Vector3.zero,elbow,.06f,legColor);
+                Part(pivot,"Limb joint "+legIndex,PrimitiveType.Sphere,elbow,new Vector3(.11f,.11f,.11f),Color.Lerp(shell,Color.white,.2f));
+                Rod(pivot,"Limb lower "+legIndex,elbow,foot,.045f,legColor);
+                Part(pivot,"Limb claw "+legIndex,PrimitiveType.Sphere,foot,new Vector3(.09f,.08f,.12f),legColor);
+                legs[legIndex++]=pivot;
             }
             // Every neighbour has a distinct little fashion detail; rivals have crowns or luxury ornaments.
             if(i==0)Part(root,"Nermin pearl",PrimitiveType.Sphere,new Vector3(0,1.19f,.66f),new Vector3(.14f,.1f,.14f),Color.white);
