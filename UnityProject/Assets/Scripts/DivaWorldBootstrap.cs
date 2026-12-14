@@ -487,11 +487,11 @@ public class DivaWorldBootstrap : MonoBehaviour
         Material shirt=M(new Color(.10f,.12f,.16f),.3f);
         Material trousers=M(new Color(.075f,.085f,.11f),.12f);
         Material shoe=M(new Color(.055f,.05f,.045f),.22f);
+        Material sole=M(new Color(.72f,.24f,.13f),.18f);
         DivaTextureFactory.Apply(shirt,DivaSurface.Fabric);
         DivaTextureFactory.Apply(trousers,DivaSurface.Fabric);
         DivaTextureFactory.Apply(shoe,DivaSurface.Leather);
         DivaTextureFactory.Apply(sole,DivaSurface.BrushedMetal);
-        Material sole=M(new Color(.72f,.24f,.13f),.18f);
         Material eye=M(new Color(.035f,.025f,.02f),.1f);
         Transform torso=HumanPivot(root.transform,"Human torso pivot",new Vector3(0,1.05f,0));
         playerTopRenderer=HumanPart(torso,"Dark jacket torso",PrimitiveType.Capsule,new Vector3(0,.12f,0),new Vector3(.34f,.48f,.24f),shirt).GetComponent<Renderer>();
