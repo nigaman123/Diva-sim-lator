@@ -38,10 +38,20 @@ public class DivaWorldBootstrap : MonoBehaviour
             BuildCity(); BuildPlayer(); BuildCamera(); BuildUI();
         }catch(Exception e){startupError=e.GetType().Name+": "+e.Message;Debug.LogError(startupError+"\n"+e.StackTrace);}
     }
+    static Shader ResolveDivaShader(){
+        Shader s=Resources.Load<Shader>("DivaFallback");
+        if(s==null)s=Shader.Find("Standard");
+        if(s==null)s=Shader.Find("Universal Render Pipeline/Lit");
+        if(s==null)s=Shader.Find("Unlit/Color");
+        if(s==null)s=Shader.Find("Sprites/Default");
+        if(s==null)throw new InvalidOperationException("DivaFallback shader bulunamadi. Assets/Resources/DivaFallback.shader dosyasini kontrol edin.");
+        return s;
+    }
     Material M(Color c,float smooth=.15f){
-        Shader s=Shader.Find("Standard"); if(s==null)s=Shader.Find("Universal Render Pipeline/Lit");
-        if(s==null)s=Shader.Find("Unlit/Color"); if(s==null)throw new Exception("Shader bulunamadi");
-        Material m=new Material(s);m.color=c;if(m.HasProperty("_Glossiness"))m.SetFloat("_Glossiness",smooth);return m;
+        Material m=new Material(ResolveDivaShader());
+        m.color=c;
+        if(m.HasProperty("_Glossiness"))m.SetFloat("_Glossiness",smooth);
+        return m;
     }
     GameObject B(string n,Vector3 p,Vector3 s,Material m,Transform parent=null){
         GameObject o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.name=n;o.transform.SetParent(parent,false);
@@ -214,8 +224,9 @@ public class DivaWorldBootstrap : MonoBehaviour
             tex.SetPixel(x,y,color);
         }
         tex.Apply(false,true);
-        var shader=Shader.Find("Unlit/Texture");if(shader==null)shader=Shader.Find("Unlit/Color");
-        var material=new Material(shader);if(material.HasProperty("_MainTex"))material.mainTexture=tex;return material;
+        var material=new Material(ResolveDivaShader());
+        if(material.HasProperty("_MainTex"))material.mainTexture=tex;
+        return material;
     }
     void BuildMotorbike(Vector3 position,int type,int paint,int upgrade,bool owned,bool preview){
         GameObject root=new GameObject("Keko rideable motorbike");
