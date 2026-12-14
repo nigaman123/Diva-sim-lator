@@ -15,7 +15,8 @@ public class DivaGameplaySystems : MonoBehaviour
     Canvas canvas;
     Text walletText, fameText, messageText, inventoryLabel;
     GameObject panel;
-    int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
+    int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, debt = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
+    int activeJobKind=0,activeJobReward=150,jobProgress=0,jobRequired=1; GameObject[] jobCleanupItems=new GameObject[4];
     bool insideShop, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
     int currentShopIndex=-1, activeJobShopIndex=-1; int[] shopAffinity=new int[10]; float[] lastShopTalkAt=new float[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
@@ -46,14 +47,14 @@ public class DivaGameplaySystems : MonoBehaviour
         if (player == null) return;
         worldBootstrap = FindObjectOfType<DivaWorldBootstrap>();
         var saved = DivaCloudSave.LoadLocal();
-        money = Mathf.Max(0,saved.money); inventory = Mathf.Max(0,saved.inventory); waterCount=Mathf.Max(0,saved.waterCount); snackCount=Mathf.Max(0,saved.snackCount); bagCount=Mathf.Max(0,saved.bagCount); fame=Mathf.Max(0,saved.fame); storyChapter=Mathf.Clamp(saved.storyChapter,0,6); defeatedRivals=Mathf.Clamp(saved.defeatedRivals,0,3);
+        money = Mathf.Max(0,saved.money); inventory = Mathf.Max(0,saved.inventory); waterCount=Mathf.Max(0,saved.waterCount); snackCount=Mathf.Max(0,saved.snackCount); bagCount=Mathf.Max(0,saved.bagCount); fame=Mathf.Max(0,saved.fame); storyChapter=Mathf.Clamp(saved.storyChapter,0,6); defeatedRivals=Mathf.Clamp(saved.defeatedRivals,0,3); debt=Mathf.Clamp(saved.debt,0,1000000);
         if(saved.shopAffinity!=null&&saved.shopAffinity.Length==10)shopAffinity=(int[])saved.shopAffinity.Clone();
         footstepsEnabled=PlayerPrefs.GetInt("diva_footsteps_enabled",1)==1;
         if(worldBootstrap!=null)worldBootstrap.SetFootstepsEnabled(footstepsEnabled);
         BuildPeople(); BuildHud(); initialized = true; ShowMainMenu();
         DivaCloudSave.SyncFromCloud(data => {
             if (data == null) return;
-            money = Mathf.Max(0,data.money); inventory = Mathf.Max(0,data.inventory); waterCount=Mathf.Max(0,data.waterCount); snackCount=Mathf.Max(0,data.snackCount); bagCount=Mathf.Max(0,data.bagCount); fame=Mathf.Max(0,data.fame); storyChapter=Mathf.Clamp(data.storyChapter,0,6); defeatedRivals=Mathf.Clamp(data.defeatedRivals,0,3);
+            money = Mathf.Max(0,data.money); inventory = Mathf.Max(0,data.inventory); waterCount=Mathf.Max(0,data.waterCount); snackCount=Mathf.Max(0,data.snackCount); bagCount=Mathf.Max(0,data.bagCount); fame=Mathf.Max(0,data.fame); storyChapter=Mathf.Clamp(data.storyChapter,0,6); defeatedRivals=Mathf.Clamp(data.defeatedRivals,0,3); debt=Mathf.Clamp(data.debt,0,1000000);
             if(data.shopAffinity!=null&&data.shopAffinity.Length==10)shopAffinity=(int[])data.shopAffinity.Clone();
             if(people!=null)foreach(var person in people)if(person!=null&&person.rival)person.defeated=person.rivalLevel<=defeatedRivals;
             RefreshHud();
@@ -216,10 +217,21 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(panel.transform,"MAHALLE HARİTASI",new Vector2(.5f,0),new Vector2(0,98),new Vector2(300,54),OpenMap);
     }
     void OpenNotebook(){
-        string job=activeJob>=0&&jobTarget>=0&&people!=null?"Açık iş: "+people[jobTarget].name+" kişisine teslimat.":"Açık iş yok.";
-        string text="Cüzdan: "+money+" TL\nŞöhret: "+fame+"\nKazanılan diva tacı: "+defeatedRivals+"/3\nMahalle borcu: 0 TL (şu anda borcun yok)\n"+job+"\n\nDükkân yakınlıkları kayıtlı tutulur.";
+        string job=activeJob>=0?(activeJobKind==1?"Açık iş: "+jobProgress+"/"+jobRequired+" temizlik noktası.":"Açık iş: "+(jobProgress+1)+"/"+jobRequired+" teslimat."):"Açık iş yok.";
+        string text="Cüzdan: "+money+" TL\nŞöhret: "+fame+"\nKazanılan diva tacı: "+defeatedRivals+"/3\nMahalle borcu: "+debt+" TL\n"+job+"\n\nEsnaf yakınlığı yavaş artar; sohbet ve tamamlanan işler zamanla güven kazandırır.";
         OpenPanel("DEFTERİM",text);
-        Button(panel.transform,"DİVA YARIŞI",new Vector2(.5f,0),new Vector2(0,98),new Vector2(260,54),OpenDivaRace);
+        Button(panel.transform,"300 TL BORÇ AL",new Vector2(.5f,0),new Vector2(-150,98),new Vector2(250,54),BorrowMoney);
+        Button(panel.transform,"BORCU ÖDE",new Vector2(.5f,0),new Vector2(150,98),new Vector2(220,54),RepayDebt);
+        Button(panel.transform,"DİVA YARIŞI",new Vector2(.5f,0),new Vector2(0,28),new Vector2(260,50),OpenDivaRace);
+    }
+    void BorrowMoney(){
+        if(debt>0){OpenPanel("BORCUN VAR","Yeni borç almadan önce mevcut "+debt+" TL borcunu ödemelisin.");return;}
+        money+=300;debt=330;SaveProgress();OpenNotebook();Show("300 TL aldın. Geri ödenecek tutar 330 TL.");
+    }
+    void RepayDebt(){
+        if(debt<=0){OpenPanel("BORCUN YOK","Mahalle defterinde ödenecek borcun bulunmuyor.");return;}
+        if(money<debt){OpenPanel("PARAN YETMİYOR","Borcu kapatmak için "+debt+" TL gerekiyor. Cüzdanında "+money+" TL var.");return;}
+        money-=debt;debt=0;SaveProgress();OpenNotebook();Show("Borç tamamen ödendi!");
     }
     void OpenDivaRace(){
         string body="Mahalle meydanında seninle birlikte toplam 10 yarışmacı sahneye çıkacak. Katılım bedeli 250 TL. Tarz puanın şöhretin ve sahne enerjinle artar. İlk 3 sıraya ödül verilir; birinci 1.000 TL kazanır. Önce esnaftan iş alıp para ve şöhret biriktir!";
@@ -399,20 +411,23 @@ public class DivaGameplaySystems : MonoBehaviour
         if(fameText)fameText.text="Şöhret: "+fame;
         if(inventoryLabel)inventoryLabel.text=InventorySummary();
     }
-    void SaveProgress(){DivaCloudSave.Save(money,inventory,fame,storyChapter,defeatedRivals,waterCount,snackCount,bagCount,shopAffinity);RefreshHud();if(inventoryLabel)inventoryLabel.text=InventorySummary();}
+    void SaveProgress(){DivaCloudSave.Save(money,inventory,fame,storyChapter,defeatedRivals,waterCount,snackCount,bagCount,shopAffinity,debt);RefreshHud();if(inventoryLabel)inventoryLabel.text=InventorySummary();}
     void Interact()
     {
         if(player==null)return;
         if(insideShop){ExitShop();return;}
-        if(activeJob>=0 && jobTarget>=0 && Vector3.Distance(player.position,people[jobTarget].root.position)<3.8f){
-            int completedAct=activeJobChapter;money+=150;fame+=12+completedAct*4;
-            if(activeJobShopIndex>=0&&activeJobShopIndex<shopAffinity.Length)shopAffinity[activeJobShopIndex]=Mathf.Clamp(shopAffinity[activeJobShopIndex]+15,0,100);
-            activeJobShopIndex=-1;activeJob=-1;jobTarget=-1;
-            if(jobMarker!=null){Destroy(jobMarker);jobMarker=null;}
-            if(storyChapter<3)storyChapter++;
-            SaveProgress();
-            string next=storyChapter<3?"Bir sonraki hikâye görevi açıldı. HİKÂYE düğmesinden yeni bölümü okuyabilirsin.":"Mahalle şenliği başladı! Artık ilk rakip diva ile kapışabilirsin.";
-            OpenPanel("GÖREV TAMAMLANDI!","Görevi başarıyla bitirdin ve 150 TL kazandın. Şöhretin arttı!\n\n"+next);return;
+        if(activeJob>=0){
+            if(activeJobKind==1){TryCleanJob();return;}
+            if(jobTarget>=0&&people!=null&&jobTarget<people.Length&&people[jobTarget]!=null&&Vector3.Distance(player.position,people[jobTarget].root.position)<3.8f){
+                jobProgress++;
+                if(jobProgress>=jobRequired){CompleteActiveJob();return;}
+                int previous=jobTarget;do{jobTarget=rng.Next(0,5);}while(jobTarget==previous);
+                if(jobMarker!=null)jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.2f;
+                OpenPanel("TESLİMAT TAMAM!","Bir teslimatı daha tamamlamalısın. İlerleme: "+jobProgress+"/"+jobRequired+". Yeni hedef: "+people[jobTarget].name+".");
+                return;
+            }
+            Show(activeJobKind==1?"Temizlenecek bir noktaya yaklaş ve ETKİLEŞİM'e bas.":"Sıradaki teslimat hedefinin üzerindeki sarı işareti takip et.");
+            return;
         }
         float best=4.7f;Person nearest=null;
         foreach(var p in people){if(p==null||p.root==null)continue;float d=Vector3.Distance(player.position,p.root.position);if(d<best){best=d;nearest=p;}}
@@ -427,27 +442,54 @@ public class DivaGameplaySystems : MonoBehaviour
             }
         }
         if(shop>=0){EnterShop();return;}
-        Show("Bir hamam böceği mahalleliye veya dükkân kapısına yaklaş.");
+        Show("Bir mahalleliye veya dükkân kapısına yaklaş.");
+    }
+    void TryCleanJob(){
+        int found=-1;float best=3.5f;
+        for(int i=0;i<jobCleanupItems.Length;i++){
+            GameObject item=jobCleanupItems[i];if(item==null)continue;
+            float d=Vector3.Distance(player.position,item.transform.position);
+            if(d<best){best=d;found=i;}
+        }
+        if(found<0){Show("Temizlenecek kâğıda yaklaş ve ETKİLEŞİM'e bas.");return;}
+        Destroy(jobCleanupItems[found]);jobCleanupItems[found]=null;jobProgress++;
+        if(jobProgress>=jobRequired){CompleteActiveJob();return;}
+        OpenPanel("TEMİZLİK İLERLİYOR","Bir dağınıklığı temizledin. "+jobProgress+"/"+jobRequired+" nokta tamamlandı. Kalanları bul ve temizle.");
+    }
+    void CompleteActiveJob(){
+        int reward=Mathf.Clamp(activeJobReward,140,160),chapter=activeJobChapter,shopIndex=activeJobShopIndex;
+        bool storyJob=shopIndex<0;
+        money+=reward;fame+=8+chapter*3+Mathf.Min(8,jobRequired*2);
+        if(!storyJob&&shopIndex>=0&&shopIndex<shopAffinity.Length)
+            shopAffinity[shopIndex]=Mathf.Clamp(shopAffinity[shopIndex]+2,0,100);
+        if(storyJob&&storyChapter<3)storyChapter++;
+        for(int i=0;i<jobCleanupItems.Length;i++){if(jobCleanupItems[i]!=null)Destroy(jobCleanupItems[i]);jobCleanupItems[i]=null;}
+        if(jobMarker!=null){Destroy(jobMarker);jobMarker=null;}
+        activeJob=-1;activeJobKind=0;activeJobShopIndex=-1;jobTarget=-1;jobProgress=0;jobRequired=1;
+        SaveProgress();
+        string next=storyChapter<3?"Bir sonraki hikâye görevi açıldı. HİKÂYE düğmesinden yeni bölümü okuyabilirsin.":"Mahalle şenliği başladı! Artık diva yarışmalarına hazırlanabilirsin.";
+        OpenPanel("GÖREV TAMAMLANDI!","İşi başarıyla bitirdin ve "+reward+" TL kazandın. Şöhretin arttı!"+(storyJob?"\n\n"+next:"\n\nEsnafın sana biraz daha güveniyor. Yakınlık yavaş yavaş artıyor."));
     }
     void Talk(Person p)
     {
         if(p.rival){TalkToRival(p);return;}
         int line=rng.Next(lines[Mathf.Min(p.index,lines.Length-1)].Length);
         string body=lines[Mathf.Min(p.index,lines.Length-1)][line];
-        if(activeJob>=0)body+="\n\nÖnce açık görevi tamamla. Hedefin üzerindeki sarı işareti takip et.";
-        else if(storyChapter<3)body+="\n\nMahallenin en tanınan divası olmak istiyorsan günlük görevleri tamamla. Her görev 150 TL kazandırır.";
-        else body+="\n\nMahallede küçük işler bitmez. İstersen tekrar görev alıp her seferinde 150 TL kazanabilirsin.";
+        if(activeJob>=0)body+="\n\nÖnce açık görevi tamamla.";
+        else if(storyChapter<3)body+="\n\nMahallenin en tanınan divası olmak istiyorsan günlük teslimat görevlerini tamamla. Ödül her seferinde 140–160 TL aralığındadır.";
+        else body+="\n\nMahallede küçük işler bitmez. İstersen tekrar görev alıp 140–160 TL kazanabilirsin.";
         OpenPanel(p.name,body);
-        if(activeJob<0)Button(panel.transform,"GÖREVİ KABUL ET - 150 TL",new Vector2(.5f,0),new Vector2(0,98),new Vector2(300,56),()=>GiveJob(p));
+        if(activeJob<0)Button(panel.transform,"GÖREVİ KABUL ET",new Vector2(.5f,0),new Vector2(0,98),new Vector2(300,56),()=>GiveJob(p));
     }
     void GiveJob(Person giver)
     {
         if(activeJob>=0)return;
-        activeJob=1;activeJobChapter=storyChapter;activeJobShopIndex=-1;
+        activeJob=1;activeJobKind=0;activeJobChapter=storyChapter;activeJobShopIndex=-1;
+        jobProgress=0;jobRequired=1;activeJobReward=rng.Next(140,161);
         int offset=1+rng.Next(0,4);jobTarget=(giver.index+offset)%5;
         string[] jobNames={"İlk Işıltı","Mahallede Tanınma","Büyük Şenlik Hazırlığı"};
         string task=storyChapter==0?"ışıltılı toka paketini":storyChapter==1?"şenlik davetiyelerini":storyChapter==2?"sahne süslerini":"mahalle siparişini";
-        OpenPanel("YENİ GÖREV: "+jobNames[Mathf.Min(storyChapter,2)],people[jobTarget].name+" adlı mahalleliye "+task+" götür. Ona yaklaş ve ETKİLEŞİM düğmesine bas.\n\nÖdül: 150 TL + şöhret.");
+        OpenPanel("YENİ GÖREV: "+jobNames[Mathf.Min(storyChapter,2)],people[jobTarget].name+" adlı mahalleliye "+task+" götür. Ona yaklaş ve ETKİLEŞİM düğmesine bas.\n\nÖdül: "+activeJobReward+" TL + şöhret.");
         if(jobMarker!=null)Destroy(jobMarker);
         jobMarker=GameObject.CreatePrimitive(PrimitiveType.Sphere);jobMarker.name="Job destination";jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.2f;jobMarker.transform.localScale=Vector3.one*.48f;jobMarker.GetComponent<Renderer>().sharedMaterial=Mat(Color.yellow);Destroy(jobMarker.GetComponent<Collider>());
     }
@@ -517,6 +559,7 @@ public class DivaGameplaySystems : MonoBehaviour
         var shader=Shader.Find("Unlit/Texture");
         if(shader!=null){var mat=new Material(shader);mat.mainTexture=MakeOutdoorIllustration();backdrop.GetComponent<Renderer>().sharedMaterial=mat;}
         player.position=center+new Vector3(0,.12f,0);
+        BuildShopInteriorProps(center,currentShopIndex);
         BuildShopkeeper(center+new Vector3(0,.12f,2.1f),currentShopIndex);
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
         if(worldBootstrap!=null)worldBootstrap.SetMovementEnabled(false);
@@ -543,6 +586,55 @@ public class DivaGameplaySystems : MonoBehaviour
         }
         t.Apply(false,true);return t;
     }
+    void ShopProp(Vector3 position,Vector3 scale,Color color,string objectName){
+        GameObject prop=GameObject.CreatePrimitive(PrimitiveType.Cube);
+        prop.name=objectName;prop.transform.SetParent(interiorRoom.transform);
+        prop.transform.position=position;prop.transform.localScale=scale;
+        prop.GetComponent<Renderer>().sharedMaterial=Mat(color);
+        Destroy(prop.GetComponent<Collider>());
+    }
+    void BuildShopInteriorProps(Vector3 center,int index){
+        Color woodColor=new Color(.34f,.19f,.1f),accent=ShopAccent(index),cream=new Color(.91f,.82f,.65f);
+        if(index==0||index==4){
+            for(int row=0;row<2;row++)for(int shelf=0;shelf<3;shelf++){
+                ShopProp(center+new Vector3(-2.8f+shelf*2.4f,1.05f+row*1.05f,1.8f),new Vector3(1.9f,.16f,.65f),woodColor,"Grocery shelf");
+                for(int pack=0;pack<3;pack++)ShopProp(center+new Vector3(-3.35f+shelf*2.4f+pack*.52f,1.38f+row*1.05f,1.8f),new Vector3(.32f,.48f,.42f),accent,"Grocery product pack");
+            }
+            ShopProp(center+new Vector3(0,.55f,-2.35f),new Vector3(2.8f,1.05f,.85f),woodColor,"Checkout counter");
+        }else if(index==1||index==6){
+            ShopProp(center+new Vector3(0,.65f,.6f),new Vector3(1.25f,1.2f,1.1f),accent,"Barber chair");
+            ShopProp(center+new Vector3(0,1.45f,1.15f),new Vector3(1.6f,1.1f,.12f),new Color(.16f,.2f,.23f),"Barber mirror");
+            ShopProp(center+new Vector3(-2.3f,1.1f,2.2f),new Vector3(1.4f,.14f,.6f),woodColor,"Tool counter");
+        }else if(index==2||index==3){
+            for(int side=-1;side<=1;side+=2){
+                ShopProp(center+new Vector3(side*1.8f,.55f,.4f),new Vector3(1.35f,.15f,1.1f),woodColor,"Cafe table");
+                for(int leg=-1;leg<=1;leg+=2)ShopProp(center+new Vector3(side*1.8f+leg*.48f,.27f,.4f),new Vector3(.1f,.55f,.1f),woodColor,"Cafe table leg");
+                ShopProp(center+new Vector3(side*1.8f,.95f,.4f),new Vector3(.22f,.22f,.22f),accent,"Tea cup");
+            }
+            ShopProp(center+new Vector3(0,.85f,2.8f),new Vector3(3.2f,1.3f,.65f),accent,"Tea counter");
+        }else if(index==5){
+            for(int rack=0;rack<3;rack++){
+                ShopProp(center+new Vector3(-2.5f+rack*2.5f,.75f,1.8f),new Vector3(.12f,1.5f,.12f),woodColor,"Clothing rack pole");
+                for(int hanger=0;hanger<3;hanger++)ShopProp(center+new Vector3(-2.5f+rack*2.5f,.9f+hanger*.38f,1.8f),new Vector3(.65f,.26f,.16f),hanger%2==0?accent:cream,"Clothing display");
+            }
+        }else if(index==7){
+            for(int side=-1;side<=1;side++)ShopProp(center+new Vector3(side*2.35f,1f,1.9f),new Vector3(.9f,1.5f,.35f),woodColor,"Accessory stand");
+            for(int i=0;i<6;i++)ShopProp(center+new Vector3(-2.5f+(i%3)*2.5f,1.85f+(i/3)*.15f,1.62f),new Vector3(.28f,.25f,.12f),accent,"Accessory display");
+        }else if(index==8){
+            ShopProp(center+new Vector3(-2.35f,1f,2f),new Vector3(1.45f,1.7f,.65f),woodColor,"Bakery oven");
+            for(int tray=0;tray<3;tray++)ShopProp(center+new Vector3(.5f+tray*1.15f,.75f,1.9f),new Vector3(.9f,.12f,.65f),accent,"Bread tray");
+            for(int loaf=0;loaf<3;loaf++)ShopProp(center+new Vector3(.25f+loaf*.48f,.92f,1.9f),new Vector3(.3f,.18f,.38f),cream,"Bread loaf");
+        }else{
+            for(int shelf=0;shelf<3;shelf++){
+                ShopProp(center+new Vector3(-2.6f+shelf*2.6f,1.1f,2f),new Vector3(1.8f,2f,.4f),woodColor,"Bookcase");
+                for(int row=0;row<3;row++)ShopProp(center+new Vector3(-2.6f+shelf*2.6f,.48f+row*.62f,1.74f),new Vector3(1.45f,.12f,.16f),row%2==0?accent:cream,"Book row");
+            }
+        }
+    }
+    Color ShopAccent(int index){
+        Color[] palette={new Color(.78f,.24f,.12f),new Color(.18f,.48f,.65f),new Color(.8f,.56f,.18f),new Color(.35f,.48f,.37f),new Color(.7f,.22f,.32f),new Color(.46f,.26f,.65f),new Color(.18f,.57f,.5f),new Color(.85f,.46f,.18f),new Color(.75f,.3f,.12f),new Color(.28f,.38f,.62f)};
+        return palette[Mathf.Clamp(index,0,9)];
+    }
     void BuildShopkeeper(Vector3 position,int index){
         if(shopkeeperVisual!=null)Destroy(shopkeeperVisual);
         shopkeeperVisual=new GameObject("Shopkeeper "+shopOwners[Mathf.Clamp(index,0,9)]);
@@ -567,11 +659,13 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void TalkToShopkeeper(){
         int index=Mathf.Clamp(currentShopIndex,0,9);
-        if(lastShopTalkAt[index]>0f&&Time.time-lastShopTalkAt[index]<18f){
-            OpenPanel(shopOwners[index],"“Az önce konuştuk ya! Biraz dükkânla ilgileneyim, sonra yine sohbet ederiz.”\n\nYakınlık: "+shopAffinity[index]+"/100");
+        if(lastShopTalkAt[index]>0f&&Time.time-lastShopTalkAt[index]<300f){
+            float wait=300f-(Time.time-lastShopTalkAt[index]);
+            OpenPanel(shopOwners[index],"“Biraz işime bakayım, sonra tekrar sohbet ederiz.”\n\nYakınlık: "+shopAffinity[index]+"/100\nBir sonraki yakınlık artışı için yaklaşık "+Mathf.CeilToInt(wait/60f)+" dakika beklemelisin.");
             return;
         }
-        lastShopTalkAt[index]=Time.time;shopAffinity[index]=Mathf.Clamp(shopAffinity[index]+2,0,100);SaveProgress();
+        lastShopTalkAt[index]=Time.time;
+        shopAffinity[index]=Mathf.Clamp(shopAffinity[index]+1,0,100);SaveProgress();
         string[] dialogue={
             "“Hoş geldin! Rafları yeni dizdim, mahallede herkes birbirine destek olmalı.”",
             "“Saç değil, anten uçlarını düzeltmek de emek ister! Bugün dükkân sakin.”",
@@ -587,12 +681,55 @@ public class DivaGameplaySystems : MonoBehaviour
         OpenPanel(shopOwners[index]+" — "+shopNames[index],dialogue[index]+"\n\nYakınlık: "+shopAffinity[index]+"/100. Sohbet ettikçe ve işlerini tamamladıkça yakınlığımız artar.");
     }
     void AskShopForWork(){
-        if(activeJob>=0){OpenPanel("AÇIK GÖREVİN VAR","Önce mevcut teslimatını tamamla. Hedefin üzerindeki sarı işareti takip et.");return;}
-        int target=rng.Next(0,5);activeJob=2;activeJobChapter=storyChapter;activeJobShopIndex=Mathf.Clamp(currentShopIndex,0,9);jobTarget=target;
-        string[] tasks={"küçük bir siparişi","paketli ürünleri","mahalle duyurusunu","dükkân malzemelerini","müşteri paketini"};
-        if(jobMarker!=null)Destroy(jobMarker);
-        jobMarker=GameObject.CreatePrimitive(PrimitiveType.Sphere);jobMarker.name="Shop job destination";jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.2f;jobMarker.transform.localScale=Vector3.one*.48f;jobMarker.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.78f,.12f));Destroy(jobMarker.GetComponent<Collider>());
-        OpenPanel("YENİ ESNAF İŞİ",shopOwners[activeJobShopIndex]+" senden "+tasks[rng.Next(0,tasks.Length)]+" "+people[jobTarget].name+" adlı mahalleliye götürmeni istedi.\n\nÖdül: 150 TL + şöhret. Görevi tamamlayınca esnaf yakınlığın da artar. Hedefin üzerindeki sarı işareti takip et.");
+        if(activeJob>=0){OpenPanel("AÇIK GÖREVİN VAR","Önce mevcut görevi bitir. Yeni bir iş aynı anda alınamaz.");return;}
+        int index=Mathf.Clamp(currentShopIndex,0,9);
+        activeJob=2;activeJobChapter=storyChapter;activeJobShopIndex=index;jobProgress=0;jobTarget=-1;
+        jobKindSetup(index);
+        string[] descriptions={
+            "Bir koli siparişi mahalleliye teslim et.",
+            "Dükkânın önündeki 3 dağınıklığı temizle.",
+            "İki ayrı mahalleliye çay siparişlerini ulaştır.",
+            "Kahvehane önündeki 4 masa çevresini temizle.",
+            "Market paketini müşteriye teslim et.",
+            "İki müşteriye kıyafet paketlerini sırayla götür.",
+            "Kuaförün önündeki 4 kâğıt parçasını topla.",
+            "Aksesuar paketini seçilen mahalleliye ulaştır.",
+            "İki komşuya ekmek paketlerini ayrı ayrı teslim et.",
+            "Kitapçı önündeki 3 kitap kolisini düzenle."
+        };
+        if(jobMarker!=null){Destroy(jobMarker);jobMarker=null;}
+        if(activeJobKind==1)SpawnCleanupTargets(index);
+        else{
+            jobTarget=rng.Next(0,5);
+            jobMarker=GameObject.CreatePrimitive(PrimitiveType.Sphere);jobMarker.name="Shop delivery destination";jobMarker.transform.position=people[jobTarget].root.position+Vector3.up*2.2f;jobMarker.transform.localScale=Vector3.one*.48f;jobMarker.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.78f,.12f));Destroy(jobMarker.GetComponent<Collider>());
+        }
+        string objective=activeJobKind==1?jobRequired+" noktayı temizle. Her noktaya yaklaş ve ETKİLEŞİM'e bas.":jobRequired+" teslimat yap. Her hedefe yaklaş ve ETKİLEŞİM'e bas.";
+        OpenPanel("YENİ ESNAF İŞİ — "+shopNames[index],shopOwners[index]+": "+descriptions[index]+"\n\n"+objective+"\n\nZorluk: "+(jobRequired>=3?"ZOR":jobRequired==2?"ORTA":"KOLAY")+"\nÖdül: "+activeJobReward+" TL + şöhret.");
+    }
+    void jobKindSetup(int index){
+        activeJobKind=(index==1||index==3||index==6||index==9)?1:0;
+        jobRequired=activeJobKind==1?(index==3||index==6?4:3):(index==2||index==5||index==8?2:1);
+        activeJobReward=jobRequired>=3?rng.Next(150,161):jobRequired==2?rng.Next(146,157):rng.Next(140,151);
+    }
+    void SpawnCleanupTargets(int shopIndex){
+        int required=Mathf.Clamp(jobRequired,2,4);
+        Vector3 origin=shopExitPosition;
+        for(int i=0;i<jobCleanupItems.Length;i++){
+            if(jobCleanupItems[i]!=null)Destroy(jobCleanupItems[i]);
+            jobCleanupItems[i]=null;
+        }
+        for(int i=0;i<required;i++){
+            float x=(i%2==0?-1f:1f)*(1.0f+(i/2)*.8f);
+            float z=(i<2?-1.0f:1.0f)+(shopIndex%3-.9f)*.35f;
+            GameObject trash=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            trash.name="Cleanup task debris "+i;
+            trash.transform.position=origin+new Vector3(x,.12f,z);
+            trash.transform.localScale=new Vector3(.42f,.045f,.32f);
+            trash.transform.rotation=Quaternion.Euler(0,shopIndex*17f+i*23f,0);
+            trash.GetComponent<Renderer>().sharedMaterial=Mat(i%2==0?new Color(.78f,.67f,.38f):new Color(.72f,.42f,.3f));
+            Destroy(trash.GetComponent<Collider>());
+            jobCleanupItems[i]=trash;
+        }
     }
     void OpenShop(){
         foreach(Transform c in panel.transform)Destroy(c.gameObject);
