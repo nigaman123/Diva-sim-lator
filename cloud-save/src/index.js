@@ -15,7 +15,7 @@ export default {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return reply({ error: "invalid_id" }, 400, headers);
     if (request.method === "GET") {
       const value = await env.DIVA_SAVE.get(id);
-      return reply(value ? JSON.parse(value) : { found: false, money: 120, inventory: 0, revision: 0 }, 200, headers);
+      return reply(value ? JSON.parse(value) : { found: false, money: 120, inventory: 0, fame: 0, storyChapter: 0, defeatedRivals: 0, revision: 0 }, 200, headers);
     }
     if (request.method === "PUT") {
       const length = Number(request.headers.get("Content-Length") || 0);
@@ -24,8 +24,11 @@ export default {
       try { data = await request.json(); } catch { return reply({ error: "invalid_json" }, 400, headers); }
       const money = Math.max(0, Math.min(999999999, Math.floor(Number(data.money))));
       const inventory = Math.max(0, Math.min(999999, Math.floor(Number(data.inventory))));
-      if (!Number.isFinite(money) || !Number.isFinite(inventory)) return reply({ error: "invalid_values" }, 400, headers);
-      const record = { found: true, money, inventory, revision: Math.max(0, Math.floor(Number(data.revision) || 0)), updatedAt: new Date().toISOString() };
+      const fame = Math.max(0, Math.min(99999999, Math.floor(Number(data.fame || 0))));
+      const storyChapter = Math.max(0, Math.min(6, Math.floor(Number(data.storyChapter || 0))));
+      const defeatedRivals = Math.max(0, Math.min(3, Math.floor(Number(data.defeatedRivals || 0))));
+      if (!Number.isFinite(money) || !Number.isFinite(inventory) || !Number.isFinite(fame) || !Number.isFinite(storyChapter) || !Number.isFinite(defeatedRivals)) return reply({ error: "invalid_values" }, 400, headers);
+      const record = { found: true, money, inventory, fame, storyChapter, defeatedRivals, revision: Math.max(0, Math.floor(Number(data.revision) || 0)), updatedAt: new Date().toISOString() };
       await env.DIVA_SAVE.put(id, JSON.stringify(record));
       return reply({ ok: true, ...record }, 200, headers);
     }
