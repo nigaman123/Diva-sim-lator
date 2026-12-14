@@ -489,6 +489,10 @@ public class CameraFollow:MonoBehaviour{
         if(indoor){distance=3.3f;pitch=37f;yaw=0f;}else{distance=9.3f;pitch=32f;}
         Snap();
     }
+    public void SetRideMode(bool riding){
+        if(indoor)return;
+        cinematic=false;distance=riding?11.8f:9.3f;pitch=riding?27f:32f;Snap();
+    }
     public void PlayCinematic(float seconds){
         if(indoor||target==null)return;
         savedYaw=yaw;savedPitch=pitch;savedDistance=distance;
