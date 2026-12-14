@@ -18,6 +18,10 @@ public class DivaGameplaySystems : MonoBehaviour
     GameObject panel;
     int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, debt = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
     int activeJobKind=0,activeJobReward=150,jobProgress=0,jobRequired=1; GameObject[] jobCleanupItems=new GameObject[4];
+    readonly string[] bikeNames={"Scooter","Enduro","Naked","Chopper","Sport"};
+    readonly int[] bikePrices={300,650,950,1350,1750};
+    readonly string[] paintNames={"Kırmızı","Mavi","Sarı","Yeşil","Siyah","Beyaz"};
+    bool[] ownedBikes=new bool[5]; int selectedBikeType=-1,previewBikeType; int bikePaintIndex,bikeUpgradeLevel;
     bool insideShop, insideHome, initialized; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
     int energy=100; float energyDrainTimer; float nextHudRefresh; Vector3 homeReturnPosition; float nextNpcBumpCheck;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
@@ -54,6 +58,16 @@ public class DivaGameplaySystems : MonoBehaviour
         energy=Mathf.Clamp(PlayerPrefs.GetInt("diva_energy",100),0,100);
         if(saved.shopAffinity!=null&&saved.shopAffinity.Length==10)shopAffinity=(int[])saved.shopAffinity.Clone();
         for(int i=0;i<10;i++)long.TryParse(PlayerPrefs.GetString("diva_shop_talk_ticks_"+i,"0"),out lastShopTalkTicks[i]);
+        for(int i=0;i<ownedBikes.Length;i++)ownedBikes[i]=PlayerPrefs.GetInt("diva_bike_owned_"+i,0)==1;
+        selectedBikeType=PlayerPrefs.GetInt("diva_bike_selected",-1);
+        if(selectedBikeType<0||selectedBikeType>=ownedBikes.Length||!ownedBikes[selectedBikeType]){
+            selectedBikeType=-1;
+            for(int i=0;i<ownedBikes.Length;i++)if(ownedBikes[i]){selectedBikeType=i;break;}
+        }
+        previewBikeType=selectedBikeType>=0?selectedBikeType:0;
+        bikePaintIndex=Mathf.Clamp(PlayerPrefs.GetInt("diva_bike_paint",0),0,5);
+        bikeUpgradeLevel=Mathf.Clamp(PlayerPrefs.GetInt("diva_bike_upgrade",0),0,3);
+        if(worldBootstrap!=null)worldBootstrap.ConfigureGarageMotorbike(previewBikeType,bikePaintIndex,bikeUpgradeLevel,selectedBikeType>=0,true);
         footstepsEnabled=PlayerPrefs.GetInt("diva_footsteps_enabled",1)==1;
         if(worldBootstrap!=null)worldBootstrap.SetFootstepsEnabled(footstepsEnabled);
         BuildPeople(); BuildHud(); initialized = true; ShowMainMenu();
