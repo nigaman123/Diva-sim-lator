@@ -37,11 +37,11 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: UnityProject
-          unityVersion: 6000.0.0f1
+          unityVersion: auto
           targetPlatform: Android
+          androidExportType: androidPackage
           buildName: KekoSimulator
           buildsPath: build
-          buildMethod: ''
           allowDirtyBuild: true
 
       - name: Upload APK
