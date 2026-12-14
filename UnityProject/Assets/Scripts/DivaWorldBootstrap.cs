@@ -177,9 +177,9 @@ public class DivaWorldBootstrap : MonoBehaviour
         RoachPart(root.transform,"Viral white tank top",PrimitiveType.Capsule,new Vector3(0,.87f,.43f),new Vector3(.48f,.35f,.22f),roachWhite);
         RoachPart(root.transform,"Tank top left strap",PrimitiveType.Cube,new Vector3(-.17f,1.08f,.49f),new Vector3(.09f,.2f,.1f),roachWhite);
         RoachPart(root.transform,"Tank top right strap",PrimitiveType.Cube,new Vector3(.17f,1.08f,.49f),new Vector3(.09f,.2f,.1f),roachWhite);
-        RoachPart(root.transform,"Tank top back panel",PrimitiveType.Capsule,new Vector3(0,.87f,-.2f),new Vector3(.48f,.35f,.2f),roachWhite);
-        RoachPart(root.transform,"Tank top back strap L",PrimitiveType.Cube,new Vector3(-.17f,1.08f,-.25f),new Vector3(.09f,.2f,.1f),roachWhite);
-        RoachPart(root.transform,"Tank top back strap R",PrimitiveType.Cube,new Vector3(.17f,1.08f,-.25f),new Vector3(.09f,.2f,.1f),roachWhite);
+        RoachPart(root.transform,"Tank top back panel",PrimitiveType.Capsule,new Vector3(0,.87f,-.82f),new Vector3(.48f,.35f,.2f),roachWhite);
+        RoachPart(root.transform,"Tank top back strap L",PrimitiveType.Cube,new Vector3(-.17f,1.08f,-.76f),new Vector3(.09f,.2f,.1f),roachWhite);
+        RoachPart(root.transform,"Tank top back strap R",PrimitiveType.Cube,new Vector3(.17f,1.08f,-.76f),new Vector3(.09f,.2f,.1f),roachWhite);
         for(int side=-1;side<=1;side+=2){
             RoachPart(root.transform,"Big white eye",PrimitiveType.Sphere,new Vector3(side*.205f,1.0f,.88f),new Vector3(.2f,.22f,.13f),roachWhite);
             RoachPart(root.transform,"Black eye pupil",PrimitiveType.Sphere,new Vector3(side*.225f,.995f,.995f),new Vector3(.085f,.11f,.055f),metal);
@@ -223,8 +223,8 @@ public class DivaWorldBootstrap : MonoBehaviour
             if(pair==0 && side>0){
                 Vector3 radioCenter=foot+new Vector3(0,.12f,0);
                 RoachPart(pivot.transform,"Handheld black radio",PrimitiveType.Cube,radioCenter,new Vector3(.2f,.34f,.15f),metal);
-                RoachPart(pivot.transform,"Radio screen",PrimitiveType.Cube,radioCenter+new Vector3(0,.09f,.081f),new Vector3(.105f,.075f,.012f),radioScreen);
-                RoachPart(pivot.transform,"Radio talk button",PrimitiveType.Sphere,radioCenter+new Vector3(0,-.10f,.09f),new Vector3(.065f,.065f,.035f),pink);
+                RoachPart(pivot.transform,"Radio screen",PrimitiveType.Cube,radioCenter+new Vector3(0,.09f,-.081f),new Vector3(.105f,.075f,.012f),radioScreen);
+                RoachPart(pivot.transform,"Radio talk button",PrimitiveType.Sphere,radioCenter+new Vector3(0,-.10f,-.09f),new Vector3(.065f,.065f,.035f),pink);
                 RoachRod(pivot.transform,"Radio aerial",radioCenter+new Vector3(.04f,.17f,0),radioCenter+new Vector3(.08f,.40f,0),.012f,metal);
             }
             roachLegs[legIndex++]=pivot.transform;
