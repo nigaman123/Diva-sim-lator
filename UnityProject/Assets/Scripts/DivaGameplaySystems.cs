@@ -96,11 +96,22 @@ public class DivaGameplaySystems : MonoBehaviour
             RefreshHud();
         });
     }
+    static Shader ResolveDivaShader(){
+        Shader s=Resources.Load<Shader>("DivaFallback");
+        if(s==null)s=Shader.Find("Standard");
+        if(s==null)s=Shader.Find("Universal Render Pipeline/Lit");
+        if(s==null)s=Shader.Find("Unlit/Color");
+        if(s==null)s=Shader.Find("Sprites/Default");
+        if(s==null)throw new InvalidOperationException("DivaFallback shader bulunamadi. Assets/Resources/DivaFallback.shader dosyasini kontrol edin.");
+        return s;
+    }
     Material Mat(Color c) {
         Material cached;
         if(materialCache.TryGetValue(c,out cached) && cached!=null) return cached;
-        var s=Shader.Find("Standard");if(s==null)s=Shader.Find("Universal Render Pipeline/Lit");if(s==null)s=Shader.Find("Unlit/Color");
-        var m=new Material(s);m.color=c;materialCache[c]=m;return m;
+        var m=new Material(ResolveDivaShader());
+        m.color=c;
+        materialCache[c]=m;
+        return m;
     }
     GameObject Part(Transform p,string n,PrimitiveType type,Vector3 pos,Vector3 scale,Color color)
     {
@@ -833,8 +844,9 @@ public class DivaGameplaySystems : MonoBehaviour
         backdrop.name="2D outside-view backdrop";backdrop.transform.SetParent(interiorRoom.transform);
         backdrop.transform.position=center+new Vector3(0,1.65f,3.86f);backdrop.transform.rotation=Quaternion.Euler(0,180,0);backdrop.transform.localScale=new Vector3(7.5f,2.8f,1);
         Destroy(backdrop.GetComponent<Collider>());
-        var shader=Shader.Find("Unlit/Texture");
-        if(shader!=null){var mat=new Material(shader);mat.mainTexture=MakeOutdoorIllustration();backdrop.GetComponent<Renderer>().sharedMaterial=mat;}
+        var mat=new Material(ResolveDivaShader());
+        if(mat.HasProperty("_MainTex"))mat.mainTexture=MakeOutdoorIllustration();
+        backdrop.GetComponent<Renderer>().sharedMaterial=mat;
         player.position=center+new Vector3(0,.12f,0);
         BuildShopInteriorProps(center,currentShopIndex);
         BuildShopkeeper(center+new Vector3(0,.12f,2.1f),currentShopIndex);
