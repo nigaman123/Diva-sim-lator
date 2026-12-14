@@ -317,7 +317,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         lamp.name="Streetlight lamp";lamp.transform.SetParent(root.transform,false);
         lamp.transform.localPosition=new Vector3(0,5.65f,1.25f);lamp.transform.localScale=new Vector3(.48f,.22f,.48f);
         lamp.GetComponent<Renderer>().sharedMaterial=gold;
-        root.AddComponent<DivaFallingPole>();
+        root.AddComponent<DivaWobblePole>();
     }
     void Fountain(Vector3 p){
         C("Fountain base",p+Vector3.up*.28f,new Vector3(8.5f,.28f,8.5f),stone,Quaternion.identity);
