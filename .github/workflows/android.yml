@@ -1,9 +1,7 @@
-name: Build Android APK
+name: Legacy Godot Android APK (manual only)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 jobs:
   build:
