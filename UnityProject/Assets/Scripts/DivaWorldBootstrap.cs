@@ -217,23 +217,47 @@ public class DivaWorldBootstrap : MonoBehaviour
         var shader=Shader.Find("Unlit/Texture");if(shader==null)shader=Shader.Find("Unlit/Color");
         var material=new Material(shader);if(material.HasProperty("_MainTex"))material.mainTexture=tex;return material;
     }
-    void BuildMotorbike(Vector3 position){
-        GameObject root=new GameObject("Diva rideable motorbike");root.transform.position=position;parkedMotorbike=root.transform;
-        MotorbikePart(root.transform,"Rear tyre",PrimitiveType.Cylinder,new Vector3(0,.45f,-.88f),new Vector3(.18f,.82f,.82f),metal,Quaternion.Euler(0,0,90));
-        MotorbikePart(root.transform,"Front tyre",PrimitiveType.Cylinder,new Vector3(0,.45f,.92f),new Vector3(.18f,.82f,.82f),metal,Quaternion.Euler(0,0,90));
-        MotorbikePart(root.transform,"Rear wheel hub",PrimitiveType.Cylinder,new Vector3(0,.45f,-.88f),new Vector3(.2f,.3f,.3f),gold,Quaternion.Euler(0,0,90));
-        MotorbikePart(root.transform,"Front wheel hub",PrimitiveType.Cylinder,new Vector3(0,.45f,.92f),new Vector3(.2f,.3f,.3f),gold,Quaternion.Euler(0,0,90));
+    void BuildMotorbike(Vector3 position,int type,int paint,int upgrade,bool owned,bool preview){
+        GameObject root=new GameObject("Diva rideable motorbike");
+        root.transform.position=position;
+        parkedMotorbike=root.transform;
+        Color[] paints={new Color(.88f,.12f,.24f),new Color(.12f,.36f,.85f),new Color(.95f,.66f,.12f),new Color(.12f,.62f,.38f),new Color(.12f,.12f,.15f),new Color(.91f,.91f,.9f)};
+        Material bikePaint=M(paints[Mathf.Clamp(paint,0,5)],.48f);
+        float wheelRadius=type==1?.52f:type==0?.36f:type==3?.48f:.43f;
+        float forkHeight=type==3?1.12f:type==1?1.02f:.68f;
+        string[] bikeNames={"Diva Scooter","Diva Enduro","Diva Naked","Diva Chopper","Diva Sport"};
+        root.name=bikeNames[Mathf.Clamp(type,0,4)];
+        root.SetActive(owned||preview);
+
+        MotorbikePart(root.transform,"Rear tyre",PrimitiveType.Cylinder,new Vector3(0,wheelRadius,-.88f),new Vector3(.18f,wheelRadius*2f,wheelRadius*2f),metal,Quaternion.Euler(0,0,90));
+        MotorbikePart(root.transform,"Front tyre",PrimitiveType.Cylinder,new Vector3(0,wheelRadius,1.0f),new Vector3(.18f,wheelRadius*2f,wheelRadius*2f),metal,Quaternion.Euler(0,0,90));
+        MotorbikePart(root.transform,"Rear wheel hub",PrimitiveType.Cylinder,new Vector3(0,wheelRadius,-.88f),new Vector3(.2f,wheelRadius*.72f,wheelRadius*.72f),gold,Quaternion.Euler(0,0,90));
+        MotorbikePart(root.transform,"Front wheel hub",PrimitiveType.Cylinder,new Vector3(0,wheelRadius,1.0f),new Vector3(.2f,wheelRadius*.72f,wheelRadius*.72f),gold,Quaternion.Euler(0,0,90));
         MotorbikePart(root.transform,"Motor engine",PrimitiveType.Cube,new Vector3(0,.78f,-.08f),new Vector3(.72f,.55f,.82f),metal,Quaternion.identity);
-        MotorbikePart(root.transform,"Pink fuel tank",PrimitiveType.Sphere,new Vector3(0,1.14f,.18f),new Vector3(.78f,.52f,.95f),pink,Quaternion.identity);
-        MotorbikePart(root.transform,"Motorbike seat",PrimitiveType.Cube,new Vector3(0,1.28f,-.55f),new Vector3(.72f,.18f,.9f),wood,Quaternion.identity);
-        MotorbikePart(root.transform,"Front mudguard",PrimitiveType.Cube,new Vector3(0,.91f,1.0f),new Vector3(.52f,.12f,.82f),pink,Quaternion.identity);
+        MotorbikePart(root.transform,"Painted fuel tank",PrimitiveType.Sphere,new Vector3(0,type==3?1.02f:1.14f,.18f),new Vector3(type==0?.72f:.78f,type==3?.4f:.52f,type==3?1.08f:.95f),bikePaint,Quaternion.identity);
+        MotorbikePart(root.transform,"Motorbike seat",PrimitiveType.Cube,new Vector3(0,type==3?1.13f:1.28f,-.55f),new Vector3(type==3?.8f:.72f,.18f,type==1?1.15f:.9f),wood,Quaternion.identity);
+        MotorbikePart(root.transform,"Front mudguard",PrimitiveType.Cube,new Vector3(0,wheelRadius+.36f,1.08f),new Vector3(.52f,.12f,type==1?1.12f:.82f),bikePaint,Quaternion.identity);
         MotorbikePart(root.transform,"Rear mudguard",PrimitiveType.Cube,new Vector3(0,.87f,-1.0f),new Vector3(.58f,.12f,.72f),metal,Quaternion.identity);
-        MotorbikePart(root.transform,"Front fork left",PrimitiveType.Cylinder,new Vector3(-.2f,.9f,.68f),new Vector3(.09f,.66f,.09f),metal,Quaternion.Euler(-17,0,0));
-        MotorbikePart(root.transform,"Front fork right",PrimitiveType.Cylinder,new Vector3(.2f,.9f,.68f),new Vector3(.09f,.66f,.09f),metal,Quaternion.Euler(-17,0,0));
-        MotorbikePart(root.transform,"Handlebar",PrimitiveType.Cube,new Vector3(0,1.48f,.7f),new Vector3(1.15f,.09f,.13f),metal,Quaternion.identity);
+        MotorbikePart(root.transform,"Front fork left",PrimitiveType.Cylinder,new Vector3(-.2f,forkHeight,.77f),new Vector3(.09f,forkHeight,.09f),metal,Quaternion.Euler(type==3?-28f:-17f,0,0));
+        MotorbikePart(root.transform,"Front fork right",PrimitiveType.Cylinder,new Vector3(.2f,forkHeight,.77f),new Vector3(.09f,forkHeight,.09f),metal,Quaternion.Euler(type==3?-28f:-17f,0,0));
+        MotorbikePart(root.transform,"Handlebar",PrimitiveType.Cube,new Vector3(0,type==3?1.72f:1.48f,.7f),new Vector3(type==3?1.35f:1.15f,.09f,.13f),metal,Quaternion.identity);
+        if(type==0)MotorbikePart(root.transform,"Scooter front fairing",PrimitiveType.Capsule,new Vector3(0,1.05f,.63f),new Vector3(.55f,.62f,.32f),bikePaint,Quaternion.Euler(90,0,0));
+        else if(type==1)MotorbikePart(root.transform,"Enduro high beak",PrimitiveType.Cube,new Vector3(0,1.15f,1.18f),new Vector3(.72f,.13f,.7f),bikePaint,Quaternion.Euler(-12,0,0));
+        else if(type==2)MotorbikePart(root.transform,"Naked side panels",PrimitiveType.Cube,new Vector3(0,.95f,-.12f),new Vector3(.95f,.34f,.62f),bikePaint,Quaternion.identity);
+        else if(type==3){
+            MotorbikePart(root.transform,"Chopper low tank",PrimitiveType.Sphere,new Vector3(0,1.0f,.05f),new Vector3(.68f,.36f,1.15f),bikePaint,Quaternion.identity);
+            MotorbikePart(root.transform,"Chopper extended fork brace",PrimitiveType.Cylinder,new Vector3(0,.92f,1.12f),new Vector3(.09f,.95f,.09f),metal,Quaternion.Euler(-28,0,0));
+        }else{
+            MotorbikePart(root.transform,"Sport left fairing",PrimitiveType.Cube,new Vector3(-.35f,.95f,.35f),new Vector3(.26f,.58f,.72f),bikePaint,Quaternion.Euler(0,0,-12));
+            MotorbikePart(root.transform,"Sport right fairing",PrimitiveType.Cube,new Vector3(.35f,.95f,.35f),new Vector3(.26f,.58f,.72f),bikePaint,Quaternion.Euler(0,0,12));
+        }
         MotorbikePart(root.transform,"Headlamp",PrimitiveType.Sphere,new Vector3(0,1.38f,.92f),new Vector3(.38f,.34f,.2f),gold,Quaternion.identity);
-        MotorbikePart(root.transform,"Tail lamp",PrimitiveType.Sphere,new Vector3(0,1.08f,-1.02f),new Vector3(.28f,.18f,.12f),pink,Quaternion.identity);
+        MotorbikePart(root.transform,"Tail lamp",PrimitiveType.Sphere,new Vector3(0,1.08f,-1.02f),new Vector3(.28f,.18f,.12f),bikePaint,Quaternion.identity);
         MotorbikePart(root.transform,"Exhaust",PrimitiveType.Cylinder,new Vector3(.43f,.52f,-.58f),new Vector3(.13f,.7f,.13f),metal,Quaternion.Euler(90,0,90));
+        if(upgrade>0){
+            MotorbikePart(root.transform,"Performance exhaust tip",PrimitiveType.Cylinder,new Vector3(.48f,.59f,-.62f),new Vector3(.16f,.38f,.16f),gold,Quaternion.Euler(90,0,90));
+            MotorbikePart(root.transform,"Engine guard",PrimitiveType.Cube,new Vector3(0,.66f,-.05f),new Vector3(.92f,.12f,.95f),metal,Quaternion.identity);
+        }
         MotorbikePart(root.transform,"Left mirror stem",PrimitiveType.Cylinder,new Vector3(-.42f,1.68f,.66f),new Vector3(.04f,.42f,.04f),metal,Quaternion.Euler(0,0,-18));
         MotorbikePart(root.transform,"Right mirror stem",PrimitiveType.Cylinder,new Vector3(.42f,1.68f,.66f),new Vector3(.04f,.42f,.04f),metal,Quaternion.Euler(0,0,18));
         MotorbikePart(root.transform,"Left mirror",PrimitiveType.Sphere,new Vector3(-.46f,1.9f,.66f),new Vector3(.26f,.17f,.12f),glass,Quaternion.identity);
@@ -245,7 +269,16 @@ public class DivaWorldBootstrap : MonoBehaviour
         Renderer renderer=part.GetComponent<Renderer>();if(renderer)renderer.sharedMaterial=material;
         Collider collider=part.GetComponent<Collider>();if(collider)Destroy(collider);return part;
     }
-    public bool IsNearMotorbike(Vector3 position){return !IsRiding&&Time.time>=motorbikeInteractAfter&&parkedMotorbike!=null&&Vector3.Distance(position,parkedMotorbike.position)<3.8f;}
+    public void ConfigureGarageMotorbike(int type,int paint,int upgrade,bool owned,bool showPreview){
+        if(IsRiding&&player!=null)DismountMotorbike(player);
+        if(parkedMotorbike!=null)Destroy(parkedMotorbike.gameObject);
+        motorbikeType=Mathf.Clamp(type,0,4);
+        motorbikePaint=Mathf.Clamp(paint,0,5);
+        motorbikeUpgrade=Mathf.Clamp(upgrade,0,3);
+        motorbikeOwned=owned;
+        BuildMotorbike(new Vector3(9,.12f,-9),motorbikeType,motorbikePaint,motorbikeUpgrade,owned,showPreview);
+    }
+    public bool IsNearMotorbike(Vector3 position){return motorbikeOwned&&!IsRiding&&Time.time>=motorbikeInteractAfter&&parkedMotorbike!=null&&Vector3.Distance(position,parkedMotorbike.position)<3.8f;}
     public bool MountMotorbike(Transform rider){
         if(rider==null||!IsNearMotorbike(rider.position))return false;
         parkedMotorbike.SetParent(rider,false);parkedMotorbike.localPosition=new Vector3(0,-.12f,0);parkedMotorbike.localRotation=Quaternion.identity;
@@ -469,7 +502,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         Vector3 r=cam.transform.right;r.y=0;r.Normalize();Vector3 move=r*v.x+f*v.y;if(move.sqrMagnitude>1)move.Normalize();
         float baseSpeed=4.6f;
         if(IsRiding){
-            baseSpeed=10f;
+            baseSpeed=10f+motorbikeType*1.3f+motorbikeUpgrade*1.5f;
             if(vehicleThrottle&&!vehicleBrake){player.Rotate(0f,v.x*92f*Time.deltaTime,0f);move=player.forward;}
             else move=Vector3.zero;
             if(vehicleBrake)baseSpeed=0f;
@@ -492,6 +525,8 @@ public class DivaWorldBootstrap : MonoBehaviour
     public void HandleControllerCollision(ControllerColliderHit hit){
         if(!IsRiding||hit==null||hit.collider==null||hit.normal.y>.55f||CurrentSpeedKmh<24f||Time.time<nextVehicleCrashTime)return;
         nextVehicleCrashTime=Time.time+2.5f;
+        DivaFallingPole pole=hit.collider.GetComponentInParent<DivaFallingPole>();
+        if(pole!=null)pole.Hit(player!=null?player.forward:Vector3.forward);
         if(player!=null)DismountMotorbike(player);
         movementEnabled=false;IsMoving=false;CurrentMoveSpeed=0f;CurrentSpeedKmh=0f;
         if(riggedPlayer!=null)riggedPlayer.KnockDown(1.15f);
