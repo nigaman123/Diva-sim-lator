@@ -3,9 +3,9 @@
 The Unity project now contains a local-first save adapter and a Cloudflare Worker API.
 
 ## Current behavior
-- Money, total inventory, fame, story chapter, defeated-rival progress and separate water/snack/bag counts are saved immediately to Android/Unity PlayerPrefs.
+- Money, total inventory, fame, story chapter, defeated-rival progress and separate water/snack/bag counts and ten individual shopkeeper-affinity levels are saved immediately to Android/Unity PlayerPrefs.
 - The game continues to work offline using the local save.
-- Cloud synchronization is **not active yet**. The Unity constant `WorkerUrl` in `UnityProject/Assets/Scripts/DivaCloudSave.cs` is intentionally blank until the Worker is deployed and its real HTTPS URL is configured.
+- Cloud synchronization is **not active yet**. The Unity constant `WorkerUrl` in `UnityProject/Assets/Scripts/DivaCloudSave.cs` is intentionally blank until the Worker is deployed and its real HTTPS URL is configured. The ten shopkeeper relationship values are saved with the rest of the progress.
 - The Worker stores money, total inventory, fame, story chapter, defeated-rival progress and separate water/snack/bag counts in one record per randomly generated player UUID in Cloudflare KV.
 - Run the local Worker tests with `npm test` from this directory. GitHub Actions runs these tests automatically when `cloud-save/**` changes.
 
