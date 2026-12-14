@@ -7,7 +7,7 @@ public class DivaWorldBootstrap : MonoBehaviour
 {
     Transform player; CharacterController controller; Camera cam; TouchStick stick;
     string startupError; float ySpeed; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
-    Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,skin,hair,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold;
+    Material grass,road,tile,tile2,stone,glass,wall1,wall2,wall3,roof,wood,green,bark,pink,metal,gold,shopPoster,roachShell,roachUnder,roachLeg,roachGold;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot(){ if(FindObjectOfType<DivaWorldBootstrap>()==null) new GameObject("Diva Runtime").AddComponent<DivaWorldBootstrap>(); }
@@ -20,7 +20,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             glass=M(new Color(.18f,.37f,.43f),.4f); wall1=M(new Color(.8f,.68f,.53f)); wall2=M(new Color(.78f,.48f,.34f));
             wall3=M(new Color(.49f,.57f,.47f)); roof=M(new Color(.29f,.22f,.19f)); wood=M(new Color(.24f,.12f,.07f));
             green=M(new Color(.12f,.29f,.13f)); bark=M(new Color(.25f,.15f,.09f)); pink=M(new Color(.83f,.13f,.4f));
-            skin=M(new Color(.78f,.55f,.4f)); hair=M(new Color(.09f,.055f,.045f)); metal=M(new Color(.13f,.15f,.17f),.55f); gold=M(new Color(.84f,.64f,.29f));
+            metal=M(new Color(.13f,.15f,.17f),.55f); gold=M(new Color(.84f,.64f,.29f));
             roachShell=M(new Color(.36f,.12f,.055f),.78f); roachUnder=M(new Color(.18f,.07f,.035f),.35f); roachLeg=M(new Color(.12f,.055f,.03f),.35f); roachGold=M(new Color(1f,.62f,.08f),.65f); shopPoster=MakeShopPoster();
             BuildCity(); BuildPlayer(); BuildCamera(); BuildUI();
         }catch(Exception e){startupError=e.GetType().Name+": "+e.Message;Debug.LogError(startupError+"\n"+e.StackTrace);}
