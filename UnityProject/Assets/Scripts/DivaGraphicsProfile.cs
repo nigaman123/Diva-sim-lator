@@ -12,7 +12,31 @@ public static class DivaGraphicsProfile
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Bootstrap()
     {
-        Apply(PlayerPrefs.GetInt(PreferenceKey, 1), false);
+        // Pick a safe first-launch preset from the actual Android device budget.
+        // Keep an explicit player choice on later launches.
+        int initialLevel = PlayerPrefs.HasKey(PreferenceKey)
+            ? PlayerPrefs.GetInt(PreferenceKey)
+            : RecommendForDevice();
+        Apply(initialLevel, !PlayerPrefs.HasKey(PreferenceKey));
+    }
+
+    static int RecommendForDevice()
+    {
+        int ramMb = SystemInfo.systemMemorySize;
+        int vramMb = SystemInfo.graphicsMemorySize;
+        int cores = SystemInfo.processorCount;
+
+        // Conservative defaults for older phones; avoid heavy shadows/AA on weak GPUs.
+        if ((ramMb > 0 && ramMb < 3000) ||
+            (vramMb > 0 && vramMb < 768) ||
+            cores <= 4)
+            return 0;
+
+        if ((ramMb > 0 && ramMb < 6000) ||
+            (vramMb > 0 && vramMb < 2048))
+            return 1;
+
+        return 2;
     }
 
     public static int CurrentLevel { get { return currentLevel; } }
