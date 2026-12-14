@@ -39,7 +39,7 @@ public class DivaGameplaySystems : MonoBehaviour
     readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Tamirci"};
     readonly string[] shopOwners={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Dayı Rıza","Usta Cemil","Hakan Abi","Misket","Usta Rıza"};
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void Boot() { if (FindObjectOfType<DivaGameplaySystems>() == null) new GameObject("Diva Gameplay Systems").AddComponent<DivaGameplaySystems>(); }
+    static void Boot() { if (FindObjectOfType<DivaGameplaySystems>() == null) new GameObject("Keko Gameplay Systems").AddComponent<DivaGameplaySystems>(); }
     float messageUntil;
     string message = "";
     System.Random rng = new System.Random();
@@ -60,7 +60,7 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void TryInitialize() {
         if (initialized) return;
-        player = GameObject.Find("Diva character")?.transform;
+        player = GameObject.Find("Keko character")?.transform;
         if (player == null) return;
         worldBootstrap = FindObjectOfType<DivaWorldBootstrap>();
         var saved = DivaCloudSave.LoadLocal();
@@ -206,8 +206,8 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void BuildHud()
     {
-        if(FindObjectOfType<EventSystem>()==null)new GameObject("Diva EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
-        var go=new GameObject("Diva Gameplay HUD",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+        if(FindObjectOfType<EventSystem>()==null)new GameObject("Keko EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
+        var go=new GameObject("Keko Gameplay HUD",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
         canvas=go.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;
         var scaler=go.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1280,720);
         walletText=Label(go.transform,"₺ "+money,new Vector2(1,1),new Vector2(-28,-28),new Vector2(240,52),30,TextAnchor.MiddleRight);
