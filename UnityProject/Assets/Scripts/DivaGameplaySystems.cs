@@ -75,6 +75,10 @@ public class DivaGameplaySystems : MonoBehaviour
             new Color(.48f,.17f,.07f),new Color(.22f,.09f,.045f),new Color(.62f,.28f,.08f),new Color(.35f,.12f,.09f),
             new Color(.72f,.34f,.08f),new Color(.56f,.08f,.22f),new Color(.22f,.18f,.12f),new Color(.32f,.035f,.025f)
         };
+        Color[] shirts={
+            new Color(.96f,.95f,.9f),new Color(.25f,.7f,.32f),new Color(.68f,.7f,.74f),new Color(.95f,.34f,.62f),
+            new Color(.95f,.64f,.18f),new Color(.9f,.3f,.62f),new Color(.85f,.72f,.35f),new Color(.82f,.12f,.12f)
+        };
         people=new Person[spots.Length];
         for(int i=0;i<spots.Length;i++){
             bool isRival=i>=5;var root=new GameObject((isRival?"Rival roach ":"Neighbour roach ")+names[i]).transform;root.position=spots[i];
@@ -85,14 +89,23 @@ public class DivaGameplaySystems : MonoBehaviour
             Part(root,"Roach wing left",PrimitiveType.Sphere,new Vector3(-.16f,.79f,-.18f),new Vector3(.34f,.14f,.82f),Color.Lerp(shell,Color.white,.12f));
             Part(root,"Roach wing right",PrimitiveType.Sphere,new Vector3(.16f,.79f,-.18f),new Vector3(.34f,.14f,.82f),Color.Lerp(shell,Color.white,.12f));
             Part(root,"Roach neck shield",PrimitiveType.Sphere,new Vector3(0,1.05f,.36f),new Vector3(.59f,.14f,.38f),Color.Lerp(shell,Color.yellow,.2f));
+            Part(root,"Viral sleeveless shirt",PrimitiveType.Capsule,new Vector3(0,.86f,.43f),new Vector3(.47f,.34f,.22f),shirts[i]);
+            Part(root,"Shirt shoulder strap L",PrimitiveType.Cube,new Vector3(-.17f,1.08f,.48f),new Vector3(.09f,.2f,.1f),shirts[i]);
+            Part(root,"Shirt shoulder strap R",PrimitiveType.Cube,new Vector3(.17f,1.08f,.48f),new Vector3(.09f,.2f,.1f),shirts[i]);
             for(int side=-1;side<=1;side+=2){
-                Part(root,"Compound eye",PrimitiveType.Sphere,new Vector3(side*.19f,1.0f,.77f),new Vector3(.13f,.17f,.12f),new Color(.08f,.025f,.02f));
-                Part(root,"Eye glint",PrimitiveType.Sphere,new Vector3(side*.22f,1.04f,.86f),new Vector3(.035f,.04f,.025f),Color.white);
+                Part(root,"Big white eye",PrimitiveType.Sphere,new Vector3(side*.19f,1.0f,.79f),new Vector3(.19f,.21f,.13f),Color.white);
+                Part(root,"Eye pupil",PrimitiveType.Sphere,new Vector3(side*.21f,1.0f,.9f),new Vector3(.08f,.11f,.06f),new Color(.025f,.02f,.025f));
+                Part(root,"Eye glint",PrimitiveType.Sphere,new Vector3(side*.23f,1.05f,.95f),new Vector3(.035f,.04f,.025f),Color.white);
             }
-            var leftAnt=Part(root,"Antenna left",PrimitiveType.Capsule,new Vector3(-.12f,1.2f,.84f),new Vector3(.035f,.34f,.035f),legColor).transform;
-            leftAnt.localRotation=Quaternion.Euler(-32,0,-24);
-            var rightAnt=Part(root,"Antenna right",PrimitiveType.Capsule,new Vector3(.12f,1.2f,.84f),new Vector3(.035f,.34f,.035f),legColor).transform;
-            rightAnt.localRotation=Quaternion.Euler(-32,0,24);
+            var leftAnt=Part(root,"Long antenna left",PrimitiveType.Capsule,new Vector3(-.12f,1.2f,.84f),new Vector3(.03f,.58f,.03f),legColor).transform;
+            leftAnt.localRotation=Quaternion.Euler(-36,0,-22);
+            var rightAnt=Part(root,"Long antenna right",PrimitiveType.Capsule,new Vector3(.12f,1.2f,.84f),new Vector3(.03f,.58f,.03f),legColor).transform;
+            rightAnt.localRotation=Quaternion.Euler(-36,0,22);
+            // Every roach carries the signature little black radio; shell and shirt styles vary by neighbour.
+            Part(root,"Handheld radio",PrimitiveType.Cube,new Vector3(.43f,.77f,.68f),new Vector3(.16f,.29f,.12f),new Color(.07f,.075f,.085f));
+            Part(root,"Radio display",PrimitiveType.Cube,new Vector3(.43f,.86f,.75f),new Vector3(.085f,.06f,.012f),new Color(.15f,.58f,.38f));
+            Part(root,"Radio push button",PrimitiveType.Sphere,new Vector3(.43f,.66f,.75f),new Vector3(.05f,.05f,.03f),new Color(.85f,.12f,.18f));
+            Part(root,"Radio aerial",PrimitiveType.Cylinder,new Vector3(.49f,.98f,.66f),new Vector3(.012f,.13f,.012f),legColor);
             Transform[] legs=new Transform[6];int legIndex=0;
             for(int side=-1;side<=1;side+=2)for(int pair=0;pair<3;pair++){
                 float z=.34f-pair*.32f;
