@@ -165,43 +165,70 @@ public class DivaWorldBootstrap : MonoBehaviour
         GameObject root=new GameObject("Diva character");root.transform.position=new Vector3(0,.12f,-9);player=root.transform;
         controller=root.AddComponent<CharacterController>();controller.height=1.45f;controller.radius=.38f;
         controller.center=new Vector3(0,.73f,0);controller.stepOffset=.22f;controller.skinWidth=.045f;controller.minMoveDistance=0;
-        // Main cockroach silhouette: tapered abdomen, thorax, head and glossy wing covers.
+        // Viral meme-inspired cockroach: oversized eyes, long feelers, white undershirt and handheld radio.
         RoachPart(root.transform,"Diva roach abdomen",PrimitiveType.Sphere,new Vector3(0,.68f,-.27f),new Vector3(.78f,.55f,1.12f),roachShell);
         RoachPart(root.transform,"Diva roach thorax",PrimitiveType.Sphere,new Vector3(0,.83f,.25f),new Vector3(.65f,.39f,.62f),roachUnder);
-        RoachPart(root.transform,"Diva roach head",PrimitiveType.Sphere,new Vector3(0,.91f,.67f),new Vector3(.48f,.42f,.47f),roachShell);
+        RoachPart(root.transform,"Diva roach head",PrimitiveType.Sphere,new Vector3(0,.91f,.67f),new Vector3(.52f,.46f,.48f),roachShell);
         RoachPart(root.transform,"Diva pronotum",PrimitiveType.Sphere,new Vector3(0,1.08f,.39f),new Vector3(.68f,.17f,.47f),roachGold);
         RoachPart(root.transform,"Left wing cover",PrimitiveType.Sphere,new Vector3(-.19f,.78f,-.22f),new Vector3(.39f,.17f,.92f),roachShell);
         RoachPart(root.transform,"Right wing cover",PrimitiveType.Sphere,new Vector3(.19f,.78f,-.22f),new Vector3(.39f,.17f,.92f),roachShell);
+        // White sleeveless undershirt remains clearly visible over the insect thorax.
+        RoachPart(root.transform,"Viral white tank top",PrimitiveType.Capsule,new Vector3(0,.87f,.43f),new Vector3(.48f,.35f,.22f),new Material(Shader.Find("Standard")));
+        // Replace the capsule's default material with a shared plain white material.
+        Material shirt= new Material(Shader.Find("Standard"));shirt.color=new Color(.94f,.93f,.87f);
+        var shirtRenderer=root.Find("Viral white tank top").GetComponent<Renderer>();if(shirtRenderer)shirtRenderer.sharedMaterial=shirt;
+        RoachPart(root.transform,"Tank top left strap",PrimitiveType.Cube,new Vector3(-.17f,1.08f,.49f),new Vector3(.09f,.2f,.1f),shirt);
+        RoachPart(root.transform,"Tank top right strap",PrimitiveType.Cube,new Vector3(.17f,1.08f,.49f),new Vector3(.09f,.2f,.1f),shirt);
         for(int side=-1;side<=1;side+=2){
-            RoachPart(root.transform,"Compound eye",PrimitiveType.Sphere,new Vector3(side*.205f,1.0f,.83f),new Vector3(.15f,.2f,.13f),metal);
-            RoachPart(root.transform,"Eye sparkle",PrimitiveType.Sphere,new Vector3(side*.235f,1.04f,.94f),new Vector3(.045f,.05f,.025f),Color.white);
+            RoachPart(root.transform,"Big white eye",PrimitiveType.Sphere,new Vector3(side*.205f,1.0f,.88f),new Vector3(.2f,.22f,.13f),new Material(Shader.Find("Standard")));
+            var eye=root.Find("Big white eye").GetComponent<Renderer>();if(eye)eye.sharedMaterial=MaterialForWhite();
+            RoachPart(root.transform,"Black eye pupil",PrimitiveType.Sphere,new Vector3(side*.225f,.995f,.995f),new Vector3(.085f,.11f,.055f),metal);
+            RoachPart(root.transform,"Eye sparkle",PrimitiveType.Sphere,new Vector3(side*.245f,1.045f,1.04f),new Vector3(.032f,.04f,.025f),MaterialForWhite());
             RoachPart(root.transform,"Mandible",PrimitiveType.Sphere,new Vector3(side*.075f,.73f,1.0f),new Vector3(.09f,.11f,.12f),roachLeg);
         }
-        // Two expressive antennae and a small diva crown.
-        leftAntenna=new GameObject("Left antenna pivot").transform;leftAntenna.SetParent(root.transform,false);leftAntenna.localPosition=new Vector3(-.11f,1.12f,.84f);
-        RoachRod(leftAntenna,"Left antenna lower",Vector3.zero,new Vector3(-.14f,.31f,.29f),.025f,roachLeg);
-        RoachRod(leftAntenna,"Left antenna tip",new Vector3(-.14f,.31f,.29f),new Vector3(-.32f,.45f,.54f),.018f,roachLeg);
-        rightAntenna=new GameObject("Right antenna pivot").transform;rightAntenna.SetParent(root.transform,false);rightAntenna.localPosition=new Vector3(.11f,1.12f,.84f);
-        RoachRod(rightAntenna,"Right antenna lower",Vector3.zero,new Vector3(.14f,.31f,.29f),.025f,roachLeg);
-        RoachRod(rightAntenna,"Right antenna tip",new Vector3(.14f,.31f,.29f),new Vector3(.32f,.45f,.54f),.018f,roachLeg);
+        // The viral radio look, with a speaker, display, talk button and short aerial.
+        RoachPart(root.transform,"Handheld black radio",PrimitiveType.Cube,new Vector3(.49f,.78f,.72f),new Vector3(.2f,.34f,.15f),metal);
+        RoachPart(root.transform,"Radio screen",PrimitiveType.Cube,new Vector3(.49f,.87f,.803f),new Vector3(.105f,.075f,.012f),MaterialForRadioScreen());
+        RoachPart(root.transform,"Radio talk button",PrimitiveType.Sphere,new Vector3(.49f,.68f,.81f),new Vector3(.065f,.065f,.035f),pink);
+        RoachRod(root.transform,"Radio aerial",new Vector3(.53f,.95f,.72f),new Vector3(.57f,1.18f,.72f),.012f,metal);
+        // A pink bandana makes this cockroach the Diva, not a human avatar.
+        RoachPart(root.transform,"Diva pink headband",PrimitiveType.Cube,new Vector3(0,1.22f,.68f),new Vector3(.45f,.1f,.18f),pink);
+        RoachPart(root.transform,"Diva bandana knot",PrimitiveType.Sphere,new Vector3(.27f,1.2f,.58f),new Vector3(.17f,.15f,.16f),pink);
+        RoachPart(root.transform,"Diva gold pendant",PrimitiveType.Sphere,new Vector3(0,.72f,.61f),new Vector3(.13f,.13f,.08f),roachGold);
+        // Long, flexible antennae on animated base pivots.
+        leftAntenna=new GameObject("Left antenna pivot").transform;leftAntenna.SetParent(root.transform,false);leftAntenna.localPosition=new Vector3(-.11f,1.16f,.84f);
+        RoachRod(leftAntenna,"Left antenna lower",Vector3.zero,new Vector3(-.16f,.42f,.32f),.025f,roachLeg);
+        RoachRod(leftAntenna,"Left antenna tip",new Vector3(-.16f,.42f,.32f),new Vector3(-.39f,.63f,.62f),.018f,roachLeg);
+        rightAntenna=new GameObject("Right antenna pivot").transform;rightAntenna.SetParent(root.transform,false);rightAntenna.localPosition=new Vector3(.11f,1.16f,.84f);
+        RoachRod(rightAntenna,"Right antenna lower",Vector3.zero,new Vector3(.16f,.42f,.32f),.025f,roachLeg);
+        RoachRod(rightAntenna,"Right antenna tip",new Vector3(.16f,.42f,.32f),new Vector3(.39f,.63f,.62f),.018f,roachLeg);
         leftAntennaRest=leftAntenna.localRotation;rightAntennaRest=rightAntenna.localRotation;
-        RoachPart(root.transform,"Diva crown base",PrimitiveType.Cylinder,new Vector3(0,1.31f,.66f),new Vector3(.24f,.055f,.24f),roachGold);
-        for(int i=-1;i<=1;i++)RoachPart(root.transform,"Crown jewel",PrimitiveType.Sphere,new Vector3(i*.13f,1.43f,.66f),new Vector3(.085f,.16f,.085f),pink);
-        RoachPart(root.transform,"Diva chest jewel",PrimitiveType.Sphere,new Vector3(0,.96f,.56f),new Vector3(.11f,.11f,.07f),pink);
-        // Six articulated legs, three on each side.
+        // Six limbs: front pair curl up like little arms; middle and rear pairs support the crouched stance.
         int legIndex=0;
         for(int side=-1;side<=1;side+=2)for(int pair=0;pair<3;pair++){
-            float z=.37f-pair*.34f;
             GameObject pivot=new GameObject("Diva leg pivot "+legIndex);pivot.transform.SetParent(root.transform,false);
-            pivot.transform.localPosition=new Vector3(side*.25f,.68f,z);
-            Vector3 knee=new Vector3(side*.29f,-.12f,(pair-1)*.08f);
-            Vector3 foot=new Vector3(side*.52f,-.48f,(pair-1)*.18f);
+            Vector3 knee,foot;
+            if(pair==0){
+                pivot.transform.localPosition=new Vector3(side*.27f,.78f,.28f);
+                knee=new Vector3(side*.28f,-.02f,.28f);
+                foot=new Vector3(side*.4f,.06f,.55f);
+            }else{
+                pivot.transform.localPosition=new Vector3(side*.25f,.65f,.2f-(pair-1)*.42f);
+                knee=new Vector3(side*.3f,-.12f,(pair-1)*.08f);
+                foot=new Vector3(side*.53f,-.45f,(pair-1)*.18f);
+            }
             RoachRod(pivot.transform,"Leg upper "+legIndex,Vector3.zero,knee,.065f,roachLeg);
             RoachPart(pivot.transform,"Leg joint "+legIndex,PrimitiveType.Sphere,knee,new Vector3(.12f,.12f,.12f),roachGold);
             RoachRod(pivot.transform,"Leg lower "+legIndex,knee,foot,.045f,roachLeg);
             RoachPart(pivot.transform,"Leg foot "+legIndex,PrimitiveType.Sphere,foot,new Vector3(.08f,.07f,.12f),roachLeg);
             roachLegs[legIndex++]=pivot.transform;
         }
+    }
+    Material MaterialForWhite(){
+        Material m=new Material(Shader.Find("Standard"));m.color=new Color(.97f,.97f,.93f);return m;
+    }
+    Material MaterialForRadioScreen(){
+        Material m=new Material(Shader.Find("Standard"));m.color=new Color(.15f,.55f,.38f);return m;
     }
     void BuildCamera(){
         GameObject go=new GameObject("Main Camera");go.tag="MainCamera";cam=go.AddComponent<Camera>();
