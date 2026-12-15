@@ -596,9 +596,9 @@ public class DivaWorldBootstrap : MonoBehaviour
         parkedMotorbike=root.transform;
         Color[] paints={new Color(.88f,.12f,.24f),new Color(.12f,.36f,.85f),new Color(.95f,.66f,.12f),new Color(.12f,.62f,.38f),new Color(.12f,.12f,.15f),new Color(.91f,.91f,.9f)};
         Material bikePaint=M(paints[Mathf.Clamp(paint,0,5)],.48f);
-        float wheelRadius=type==1?.52f:type==0?.36f:type==3?.48f:.43f;
+        float wheelRadius=type==1?.52f:type==0?.43f:type==3?.48f:.43f;
         float forkHeight=type==3?1.12f:type==1?1.02f:.68f;
-        string[] bikeNames={"Keko Scooter","Keko Enduro","Keko Naked","Keko Chopper","Keko Sport"};
+        string[] bikeNames={"Keko CG 125","Keko Enduro","Keko Naked","Keko Chopper","Keko Sport"};
         root.name=bikeNames[Mathf.Clamp(type,0,4)];
         root.SetActive(owned||preview);
 
@@ -614,7 +614,15 @@ public class DivaWorldBootstrap : MonoBehaviour
         MotorbikePart(root.transform,"Front fork left",PrimitiveType.Cylinder,new Vector3(-.2f,forkHeight,.77f),new Vector3(.09f,forkHeight,.09f),metal,Quaternion.Euler(type==3?-28f:-17f,0,0));
         MotorbikePart(root.transform,"Front fork right",PrimitiveType.Cylinder,new Vector3(.2f,forkHeight,.77f),new Vector3(.09f,forkHeight,.09f),metal,Quaternion.Euler(type==3?-28f:-17f,0,0));
         MotorbikePart(root.transform,"Handlebar",PrimitiveType.Cube,new Vector3(0,type==3?1.72f:1.48f,.7f),new Vector3(type==3?1.35f:1.15f,.09f,.13f),metal,Quaternion.identity);
-        if(type==0)MotorbikePart(root.transform,"Scooter front fairing",PrimitiveType.Capsule,new Vector3(0,1.05f,.63f),new Vector3(.55f,.62f,.32f),bikePaint,Quaternion.Euler(90,0,0));
+        if(type==0){
+            MotorbikePart(root.transform,"CG side cover left",PrimitiveType.Cube,new Vector3(-.37f,.86f,-.18f),new Vector3(.16f,.34f,.54f),bikePaint,Quaternion.identity);
+            MotorbikePart(root.transform,"CG side cover right",PrimitiveType.Cube,new Vector3(.37f,.86f,-.18f),new Vector3(.16f,.34f,.54f),bikePaint,Quaternion.identity);
+            MotorbikePart(root.transform,"CG exhaust pipe",PrimitiveType.Cylinder,new Vector3(-.4f,.55f,-.48f),new Vector3(.13f,.82f,.13f),metal,Quaternion.Euler(82f,0,0));
+            MotorbikePart(root.transform,"CG exhaust end",PrimitiveType.Cylinder,new Vector3(-.4f,.62f,-.88f),new Vector3(.15f,.18f,.15f),stone,Quaternion.Euler(82f,0,0));
+            MotorbikePart(root.transform,"CG engine cooling fins",PrimitiveType.Cube,new Vector3(-.39f,.81f,-.05f),new Vector3(.08f,.38f,.5f),stone,Quaternion.identity);
+            MotorbikePart(root.transform,"CG chain cover",PrimitiveType.Cube,new Vector3(-.25f,.47f,-.72f),new Vector3(.08f,.2f,.58f),metal,Quaternion.identity);
+            MotorbikePart(root.transform,"CG front number plate",PrimitiveType.Cube,new Vector3(0,1.65f,.78f),new Vector3(.46f,.28f,.08f),stone,Quaternion.identity);
+        }
         else if(type==1)MotorbikePart(root.transform,"Enduro high beak",PrimitiveType.Cube,new Vector3(0,1.15f,1.18f),new Vector3(.72f,.13f,.7f),bikePaint,Quaternion.Euler(-12,0,0));
         else if(type==2)MotorbikePart(root.transform,"Naked side panels",PrimitiveType.Cube,new Vector3(0,.95f,-.12f),new Vector3(.95f,.34f,.62f),bikePaint,Quaternion.identity);
         else if(type==3){
@@ -671,7 +679,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     public bool MountMotorbike(Transform rider){
         if(rider==null||!IsNearMotorbike(rider.position))return false;
         parkedMotorbike.SetParent(rider,false);parkedMotorbike.localPosition=new Vector3(0,-.12f,0);parkedMotorbike.localRotation=Quaternion.identity;
-        IsRiding=true;vehicleThrottle=false;vehicleBrake=false;SetVehiclePedalsVisible(true);motorbikeInteractAfter=Time.time+.65f;CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetRideMode(true);return true;
+        IsRiding=true;vehicleThrottle=false;vehicleBrake=false;SetVehiclePedalsVisible(true);motorbikeInteractAfter=Time.time+.65f;if(DivaAudioManager.Instance!=null)DivaAudioManager.Instance.SetBikeEngine(true,false,0f);CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetRideMode(true);return true;
     }
     public void DismountMotorbike(Transform rider){
         if(!IsRiding||parkedMotorbike==null)return;
@@ -679,7 +687,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         Vector3 dropPosition=rider!=null?rider.position+rider.right*1.6f:parkedMotorbike.position;
         float heading=rider!=null?rider.eulerAngles.y:parkedMotorbike.eulerAngles.y;
         parkedMotorbike.SetParent(null,true);parkedMotorbike.position=new Vector3(dropPosition.x,.12f,dropPosition.z);parkedMotorbike.rotation=Quaternion.Euler(0,heading,0);
-        IsRiding=false;CurrentSpeedKmh=0f;SetVehiclePedalsVisible(false);motorbikeInteractAfter=Time.time+1.5f;CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetRideMode(false);
+        IsRiding=false;CurrentSpeedKmh=0f;if(DivaAudioManager.Instance!=null)DivaAudioManager.Instance.SetBikeEngine(false,false,0f);SetVehiclePedalsVisible(false);motorbikeInteractAfter=Time.time+1.5f;CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetRideMode(false);
     }
     void Tree(Vector3 p){
         if(TryBuildCityAsset("tree-large",p,new Vector3(4.8f,5.5f,4.8f),0f,"Kenney low-poly tree",false))return;
@@ -1017,6 +1025,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         if(controller==null||stick==null||cam==null)return;
         if(!movementEnabled){
             IsMoving=false;CurrentSpeedKmh=0f;CurrentMoveSpeed=0f;
+            if(DivaAudioManager.Instance!=null)DivaAudioManager.Instance.SetBikeEngine(IsRiding,false,0f);
             if(cameraFollow!=null)cameraFollow.SetMoving(false);
             if(controller.isGrounded)ySpeed=-1.5f;else ySpeed-=22*Time.deltaTime;
             controller.Move(Vector3.up*ySpeed*Time.deltaTime);
@@ -1034,6 +1043,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             if(vehicleThrottle&&!vehicleBrake){float wheelSpin=baseSpeed*Time.deltaTime*95f;if(motorFrontWheel!=null)motorFrontWheel.Rotate(Vector3.right,wheelSpin,Space.Self);if(motorRearWheel!=null)motorRearWheel.Rotate(Vector3.right,wheelSpin,Space.Self);}
             CurrentSpeedKmh=vehicleThrottle&&!vehicleBrake?baseSpeed*3.6f:0f;
         }else CurrentSpeedKmh=0f;
+        if(DivaAudioManager.Instance!=null)DivaAudioManager.Instance.SetBikeEngine(IsRiding,vehicleThrottle&&!vehicleBrake,CurrentSpeedKmh/85f);
         bool walking=move.sqrMagnitude>.025f;IsMoving=walking;CurrentMoveSpeed=walking&&!IsRiding?baseSpeed*movementMultiplier*inputStrength:0f;
         if(cameraFollow!=null)cameraFollow.SetMoving(walking);
         if(walking){player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(move),Time.deltaTime*11);walkClock+=Time.deltaTime*10f;
