@@ -45,6 +45,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             DivaTextureFactory.Apply(wall3,DivaSurface.Plaster);
             DivaTextureFactory.Apply(roof,DivaSurface.Brick);
             DivaTextureFactory.Apply(wood,DivaSurface.Wood);
+            DivaTextureFactory.Apply(bark,DivaSurface.Soil);
             DivaTextureFactory.Apply(metal,DivaSurface.BrushedMetal);
             DivaTextureFactory.Apply(gold,DivaSurface.BrushedMetal);
             BuildCity(); BuildPlayer(); BuildCamera(); BuildUI();
