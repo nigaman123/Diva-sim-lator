@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Optional runtime bridge for user-imported Low Poly Animated People prefabs.
+/// Optional runtime bridge for free City-Themed Low-Poly Characters prefabs.
 /// The procedural NPC remains the fallback when no pack prefab is installed.
 /// </summary>
 public static class KekoHumanModelLibrary
