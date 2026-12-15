@@ -1298,6 +1298,7 @@ public class DivaGameplaySystems : MonoBehaviour
         if(!firstConversation&&now-lastShopTalkTicks[index]<cooldownTicks){
             double remainingMinutes=TimeSpan.FromTicks(cooldownTicks-(now-lastShopTalkTicks[index])).TotalMinutes;
             OpenPanel(shopOwners[index],"“Biraz işime bakayım, sonra tekrar sohbet ederiz.”\n\nYakınlık: "+shopAffinity[index]+"/100\nBir sonraki yakınlık artışı için yaklaşık "+Math.Ceiling(remainingMinutes)+" dakika beklemelisin.");
+            AddMechanicRacePrompt(index);
             return;
         }
         lastShopTalkTicks[index]=now;
@@ -1313,10 +1314,25 @@ public class DivaGameplaySystems : MonoBehaviour
             "“Zarafet küçük ayrıntılarda saklı. Seninle tanışmak güzel.”",
             "“Aksesuar seçmek sabır ister. Güzel seçimler yapıyorsun.”",
             "“Fırından taze kokular geliyor. Yardım edersen sana da iş çıkar.”",
-            "“Mahallede herkesin bir hikâyesi var. Biraz kitap karıştırmaya ne dersin?”"
+            "“Motorunu hazırla! Yarış kaydı her gün 10:00 ile 17:00 arasında açık.”"
         };
         string firstNote=firstConversation?"\n\nİlk kez tanıştınız. Yakınlık puanı henüz artmadı.":"\n\nYeniden sohbet ettiniz. Yakınlığınız yavaşça arttı.";
         OpenPanel(shopOwners[index]+" — "+shopNames[index],dialogue[index]+firstNote+"\nYakınlık: "+shopAffinity[index]+"/100. Tamamlanan dükkân işleri daha fazla güven kazandırır.");
+        AddMechanicRacePrompt(index);
+    }
+    void AddMechanicRacePrompt(int shopIndex){
+        if(shopIndex!=9)return;
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        int hour=worldBootstrap!=null?worldBootstrap.CurrentHour:8;
+        if(hour>=10&&hour<17)
+            Button(panel.transform,"MOTOR YARIŞINA KATILMAK İSTER MİSİN?",new Vector2(.5f,.22f),Vector2.zero,new Vector2(440,52),OpenMotorRaceConfirmation);
+        else
+            Label(panel.transform,"Motor yarışı kayıtları 10:00–17:00 arasında açık.",new Vector2(.5f,.22f),Vector2.zero,new Vector2(560,38),17,TextAnchor.MiddleCenter);
+    }
+    void OpenMotorRaceConfirmation(){
+        OpenPanel("MOTOR YARIŞINA KATILMAK İSTER MİSİN?","Beş yarışmacılı mahalle turu. Yarış 10:00–17:00 arasında başlar.\n\n1. 5.000 TL\n2. 2.000 TL\n3. 1.500 TL\n4. 1.000 TL\n5. ve sonrası 700 TL");
+        Button(panel.transform,"EVET, YARIŞA KATIL",new Vector2(.5f,0),new Vector2(-145,92),new Vector2(280,54),AcceptMotorRace);
+        Button(panel.transform,"DAHA SONRA",new Vector2(.5f,0),new Vector2(150,92),new Vector2(220,54),OpenShop);
     }
     void AskShopForWork(){
         if(activeJob>=0){OpenPanel("AÇIK GÖREVİN VAR","Önce mevcut görevi bitir. Yeni bir iş aynı anda alınamaz.");return;}
@@ -1399,13 +1415,20 @@ public class DivaGameplaySystems : MonoBehaviour
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();if(worldBootstrap!=null)worldBootstrap.ApplyPlayerLook(lookTop,lookPants,lookShoes,lookHat,lookGlasses);
     }
     void AcceptMotorRace(){
-        if(selectedBikeType<0||selectedBikeType>=ownedBikes.Length||!ownedBikes[selectedBikeType]){OpenPanel("ÖNCE MOTOR AL","Yarışa katılmak için motor galerinden bir motosiklet satın almalısın.");Button(panel.transform,"MOTOR GALERİSİ",new Vector2(.5f,0),new Vector2(0,92),new Vector2(260,52),OpenMotorShop);return;}
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        int hour=worldBootstrap!=null?worldBootstrap.CurrentHour:8;
+        if(hour<10||hour>=17){OpenPanel("YARIŞ KAYDI KAPALI","Tamirci yarış kayıtlarını 10:00–17:00 arasında alıyor.");return;}
+        if(selectedBikeType<0||selectedBikeType>=ownedBikes.Length||!ownedBikes[selectedBikeType]){
+            OpenPanel("ÖNCE MOTOR AL","Yarışa katılmak için motor galerinden bir motosiklet satın almalısın.");
+            Button(panel.transform,"MOTOR GALERİSİ",new Vector2(.5f,0),new Vector2(0,92),new Vector2(260,52),OpenMotorShop);return;
+        }
         ExitShop();ClosePanel();motorRacePending=true;motorRaceActive=false;
-        Show("Yarış kaydı alındı! Motoruna bin; ilk kontrol noktası görünecek.");
+        Show("Yarış kaydın alındı! Motoruna binince beş yarışmacılı mahalle turu başlayacak.");
     }
     void BeginMotorRace(){
         motorRacePending=false;motorRaceActive=true;motorRaceCheckpoint=0;motorRaceStartedAt=Time.time;
-        Show("MOTOR YARIŞI BAŞLADI! Sarı kontrol halkalarını sırayla geç.");
+        CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.PlayCinematic(3.2f);
+        Show("MOTOR YARIŞI BAŞLADI! Yarışmacılar: Keko, Mert, Sude, Efe ve Cem. Sarı halkaları sırayla geç.");
         UpdateMotorRaceMarker();
     }
     void UpdateMotorRaceMarker(){
@@ -1430,9 +1453,18 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void FinishMotorRace(){
         motorRaceActive=false;if(motorRaceMarker!=null){Destroy(motorRaceMarker);motorRaceMarker=null;}
-        float seconds=Time.time-motorRaceStartedAt;int reward=seconds<75f?600:seconds<115f?400:250;
-        money+=reward;fame+=seconds<75f?20:10;SaveProgress();
-        OpenPanel("MOTOR YARIŞI TAMAMLANDI","Süre: "+seconds.ToString("0.0")+" saniye. Ödül: "+reward+" TL. Motorunu geliştirmek için tamirciye dönebilirsin.");
+        float seconds=Time.time-motorRaceStartedAt;
+        int place=seconds<72f?1:seconds<84f?2:seconds<96f?3:seconds<108f?4:5;
+        int reward=place==1?5000:place==2?2000:place==3?1500:place==4?1000:700;
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        if(worldBootstrap!=null){
+            if(worldBootstrap.IsRiding)worldBootstrap.DismountMotorbike(player);
+            worldBootstrap.PlayVictoryDance();
+        }
+        CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.PlayCinematic(4.5f);
+        money+=reward;fame+=place==1?30:place==2?22:place==3?16:10;SaveProgress();
+        string result="Sıralama: "+place+".\nSüre: "+seconds.ToString("0.0")+" saniye.\nÖdül: "+reward+" TL.\n\nYarışmacılar: Keko, Mert, Sude, Efe ve Cem. Keko motorunun yanında zafer dansını yapıyor.";
+        OpenPanel(place==1?"ŞAMPİYON SENSİN!":"MOTOR YARIŞI TAMAMLANDI",result);
     }
     void OpenShop(){
         foreach(Transform c in panel.transform)Destroy(c.gameObject);
@@ -1442,7 +1474,7 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(panel.transform,"SOHBET ET",new Vector2(.5f,.58f),Vector2.zero,new Vector2(280,58),TalkToShopkeeper);
         Button(panel.transform,"İŞ VAR MI?",new Vector2(.5f,.42f),Vector2.zero,new Vector2(280,58),AskShopForWork); 
         if(index==5)Button(panel.transform,"KIYAFET DENE / SATIN AL",new Vector2(.5f,.26f),Vector2.zero,new Vector2(360,54),OpenWardrobe);
-        if(index==9)Button(panel.transform,"MOTOR YARIŞI",new Vector2(.5f,.26f),Vector2.zero,new Vector2(280,54),AcceptMotorRace);
+        if(index==9)Button(panel.transform,"YARIŞ HAKKINDA KONUŞ",new Vector2(.5f,.26f),Vector2.zero,new Vector2(330,54),TalkToShopkeeper);
         if(index==0||index==4)Button(panel.transform,"ÜRÜNLERE BAK",new Vector2(.5f,.26f),Vector2.zero,new Vector2(280,54),OpenShopProducts);
         else if(index!=5&&index!=9)Label(panel.transform,"Bu dükkânın sahibinden sohbet veya teslimat işi iste.",new Vector2(.5f,.25f),Vector2.zero,new Vector2(590,40),17,TextAnchor.MiddleCenter);
         Button(panel.transform,"ÇIK",new Vector2(.5f,0),new Vector2(0,28),new Vector2(180,52),ExitShop);
