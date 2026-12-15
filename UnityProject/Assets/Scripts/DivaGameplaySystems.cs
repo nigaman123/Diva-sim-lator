@@ -306,6 +306,10 @@ public class DivaGameplaySystems : MonoBehaviour
         if(insideShop){
             if(Vector3.Distance(player.position,shopInteriorDoor)<2.75f)prompt="DÜKKÂNDAN ÇIK";
             else if(shopkeeperVisual!=null&&Vector3.Distance(player.position,shopkeeperVisual.transform.position)<3.5f)prompt="ESNAFLA KONUŞ";
+        }else if(insideNightHut){
+            if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.NightHutDoorPosition)<3.1f)prompt="KULÜBEDEN ÇIK";
+            else if(worldBootstrap!=null&&worldBootstrap.IsNightHutGuestAvailable&&Vector3.Distance(player.position,new Vector3(-55f,.2f,114.75f))<3.8f)prompt="GECE DAYISIYLA KONUŞ";
+            else prompt="ŞAMANLARLA KONUŞ";
         }else if(insideHome){
             if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeBedPosition)<2.8f)prompt="UYU / DİNLEN";
             else if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeDoorPosition)<2.8f)prompt="DIŞARI ÇIK";
@@ -315,6 +319,7 @@ public class DivaGameplaySystems : MonoBehaviour
         else if(Vector3.Distance(new Vector3(player.position.x,0,player.position.z),new Vector3(0,0,13))<4f)prompt="ÇEŞMEDEN SU İÇ";
         else if(worldBootstrap!=null&&worldBootstrap.IsNearMotorbike(player.position))prompt="MOTORA BİN";
         else if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeDoorPosition)<3.6f)prompt=homeOwned?"EVE GİR":"EVİ SATIN AL";
+        else if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.NightHutDoorPosition)<3.6f)prompt="GİZLİ KULÜBEYE GİR";
         else{
             float best=4.7f;Person nearest=null;
             if(people!=null)foreach(Person person in people){
@@ -890,6 +895,12 @@ public class DivaGameplaySystems : MonoBehaviour
     void Interact()
     {
         if(player==null)return;
+        if(insideNightHut){
+            if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.NightHutDoorPosition)<3.1f){ExitNightHut();return;}
+            if(worldBootstrap!=null&&worldBootstrap.IsNightHutGuestAvailable&&Vector3.Distance(player.position,new Vector3(-55f,.2f,114.75f))<3.8f){OpenNightHutVisitor();return;}
+            OpenPanel("ORMAN ŞAMANLARI","“Ormanın sessizliğini dinle. Bu gece burası eskisinden daha kalabalık.”");
+            return;
+        }
         if(insideHome){
             if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeBedPosition)<2.8f){OpenSleepMenu();return;}
             if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeDoorPosition)<2.8f){ExitHome();return;}
@@ -910,6 +921,7 @@ public class DivaGameplaySystems : MonoBehaviour
             if(worldBootstrap.MountMotorbike(player)){Show("MOTOSİKLETE BİNDİN! Joystick ile sür, ETKİLEŞİM ile in.");return;}
         }
         if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeDoorPosition)<3.6f){if(homeOwned)EnterHome();else OpenHomePurchaseMenu();return;}
+        if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.NightHutDoorPosition)<3.6f){EnterNightHut();return;}
         if(activeJob>=0){
             if(activeJobKind==1){TryCleanJob();return;}
             if(jobTarget>=0&&people!=null&&jobTarget<people.Length&&people[jobTarget]!=null&&Vector3.Distance(player.position,people[jobTarget].root.position)<3.8f){
@@ -943,6 +955,33 @@ public class DivaGameplaySystems : MonoBehaviour
             EnterShop();return;
         }
         Show("Bir mahalleliye veya dükkân kapısına yaklaş.");
+    }
+    void EnterNightHut(){
+        if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
+        if(worldBootstrap==null)return;
+        insideNightHut=true;nightHutReturnPosition=player.position;
+        player.position=new Vector3(-55f,.12f,111.2f);player.rotation=Quaternion.LookRotation(Vector3.forward);
+        CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetIndoor(true);
+        worldBootstrap.SetMovementEnabled(true);
+        Show("GİZLİ KULÜBEYE GİRDİN. Şamanlar ve köpek burada. Dayı yalnızca 23:00'ten sonra geliyor.");
+    }
+    void ExitNightHut(){
+        insideNightHut=false;
+        if(player!=null)player.position=nightHutReturnPosition;
+        CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetIndoor(false);
+        Show("Ormandaki kulübeden çıktın.");
+    }
+    void OpenNightHutVisitor(){
+        if(nightHutSealReceived){
+            OpenPanel("GECE DAYISI","“Mührü zaten sana verdim. Onu görev defterinde sakla.”");
+            return;
+        }
+        OpenPanel("GECE DAYISI","“Gece yolunu bulabildiğine göre sana güvenebilirim. Bu gizemli mühür, köydeki eski görevin kapısını açacak.”");
+        Button(panel.transform,"GİZEMLİ MÜHRÜ AL",new Vector2(.5f,0),new Vector2(0,92),new Vector2(300,54),CollectNightHutSeal);
+    }
+    void CollectNightHutSeal(){
+        nightHutSealReceived=true;PlayerPrefs.SetInt("keko_night_hut_seal",1);PlayerPrefs.Save();
+        fame+=5;SaveProgress();OpenPanel("GÖREV EŞYASI ALINDI","GİZEMLİ MÜHÜR çantana eklendi. +5 şöhret kazandın.");
     }
     void OpenHomePurchaseMenu(){
         const int price=2500;OpenPanel("FAKİR EV SATIŞI","Bu küçük evi satın alıp kendi evin yapabilirsin. Fiyat: "+price+" TL. Satın aldıktan sonra yatağı kullanabilir ve evi döşeyebilirsin.");
@@ -1430,7 +1469,7 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     string InventorySummary()
     {
-        return "Çantanda: Su x"+waterCount+"   Atıştırmalık x"+snackCount+"   Çanta x"+bagCount;
+        return "Çantanda: Su x"+waterCount+"   Atıştırmalık x"+snackCount+"   Çanta x"+bagCount+(nightHutSealReceived?"   Gizemli Mühür x1":"");
     }
     void Buy(int cost,string item)
     {
