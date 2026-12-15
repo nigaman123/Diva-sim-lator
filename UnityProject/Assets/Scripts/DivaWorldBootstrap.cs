@@ -1016,6 +1016,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         if(controller==null||stick==null||cam==null)return;
         if(!movementEnabled){
             IsMoving=false;CurrentSpeedKmh=0f;CurrentMoveSpeed=0f;
+            if(cameraFollow!=null)cameraFollow.SetMoving(false);
             if(controller.isGrounded)ySpeed=-1.5f;else ySpeed-=22*Time.deltaTime;
             controller.Move(Vector3.up*ySpeed*Time.deltaTime);
             return;
@@ -1033,6 +1034,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             CurrentSpeedKmh=vehicleThrottle&&!vehicleBrake?baseSpeed*3.6f:0f;
         }else CurrentSpeedKmh=0f;
         bool walking=move.sqrMagnitude>.025f;IsMoving=walking;CurrentMoveSpeed=walking&&!IsRiding?baseSpeed*movementMultiplier*inputStrength:0f;
+        if(cameraFollow!=null)cameraFollow.SetMoving(walking);
         if(walking){player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(move),Time.deltaTime*11);walkClock+=Time.deltaTime*10f;
             if(footstepEnabled&&footstepSource!=null&&footstepClip!=null&&Time.time>=nextFootstep){footstepSource.pitch=.94f+Mathf.PingPong(Time.time*.13f,.12f);footstepSource.PlayOneShot(footstepClip);nextFootstep=Time.time+.38f;}
         }
@@ -1057,7 +1059,9 @@ public class CameraFollow:MonoBehaviour{
     public Transform target;
     float yaw=0f,pitch=32f,distance=7.4f;
     float savedYaw,savedPitch,savedDistance,cinematicUntil;
-    bool indoor,cinematic,mouseOrbit,menuOverview;
+    bool indoor,cinematic,mouseOrbit,menuOverview,firstPerson,resumeFirstPersonAfterCinematic,playerMoving;
+    GameObject firstPersonHands; Renderer[] hiddenHeadRenderers; bool[] hiddenHeadStates; int hiddenHeadCount;
+    public bool IsFirstPerson { get { return firstPerson; } }
     int orbitFinger=int.MinValue;Vector2 lastPointer;
     public void SetMenuOverview(bool enabled){
         menuOverview=enabled;
@@ -1071,7 +1075,7 @@ public class CameraFollow:MonoBehaviour{
         }
     }
     void Update(){
-        if(cinematic&&Time.time>=cinematicUntil){cinematic=false;yaw=savedYaw;pitch=savedPitch;distance=savedDistance;}
+        if(cinematic&&Time.time>=cinematicUntil){cinematic=false;yaw=savedYaw;pitch=savedPitch;distance=savedDistance;if(resumeFirstPersonAfterCinematic){resumeFirstPersonAfterCinematic=false;SetFirstPerson(true);}}
         if(cinematic||menuOverview)return;
         if(Input.touchCount>=2){
             Touch first=Input.GetTouch(0),second=Input.GetTouch(1);
@@ -1100,7 +1104,59 @@ public class CameraFollow:MonoBehaviour{
             if(Input.GetMouseButtonUp(0))mouseOrbit=false;
         }
     }
-    void ApplyOrbit(Vector2 delta){yaw=Mathf.Repeat(yaw+delta.x*.22f,360f);pitch=Mathf.Clamp(pitch-delta.y*.16f,16f,58f);}
+    void ApplyOrbit(Vector2 delta){
+        yaw=Mathf.Repeat(yaw+delta.x*.22f,360f);
+        pitch=Mathf.Clamp(pitch-delta.y*.16f,firstPerson?-45f:16f,firstPerson?50f:58f);
+    }
+    public void SetMoving(bool moving){playerMoving=moving;}
+    public void SetFirstPerson(bool enabled){
+        if(firstPerson==enabled)return;
+        firstPerson=enabled;
+        if(enabled){
+            HidePlayerHead(true);
+            BuildFirstPersonHands();
+            if(firstPersonHands!=null)firstPersonHands.SetActive(true);
+            yaw=0f;pitch=0f;
+        }else{
+            HidePlayerHead(false);
+            if(firstPersonHands!=null)firstPersonHands.SetActive(false);
+            yaw=0f;pitch=32f;distance=7.4f;
+        }
+        Snap();
+    }
+    void HidePlayerHead(bool hidden){
+        if(target==null)return;
+        if(hidden){
+            Renderer[] all=target.GetComponentsInChildren<Renderer>(true);
+            hiddenHeadRenderers=new Renderer[all.Length];hiddenHeadStates=new bool[all.Length];hiddenHeadCount=0;
+            float headHeight=target.position.y+1.55f;
+            for(int i=0;i<all.Length;i++){
+                Renderer candidate=all[i];
+                if(candidate==null||!candidate.enabled||candidate.bounds.center.y<headHeight)continue;
+                hiddenHeadRenderers[hiddenHeadCount]=candidate;hiddenHeadStates[hiddenHeadCount]=candidate.enabled;
+                hiddenHeadCount++;candidate.enabled=false;
+            }
+        }else{
+            for(int i=0;i<hiddenHeadCount;i++)
+                if(hiddenHeadRenderers[i]!=null)hiddenHeadRenderers[i].enabled=hiddenHeadStates[i];
+            hiddenHeadCount=0;
+        }
+    }
+    void BuildFirstPersonHands(){
+        if(firstPersonHands!=null)return;
+        firstPersonHands=new GameObject("First person visible hands");
+        firstPersonHands.transform.SetParent(transform,false);
+        AddHandPart("Left jacket sleeve",PrimitiveType.Capsule,new Vector3(-.29f,-.34f,.53f),new Vector3(.14f,.34f,.14f),new Color(.08f,.09f,.12f));
+        AddHandPart("Right jacket sleeve",PrimitiveType.Capsule,new Vector3(.29f,-.34f,.53f),new Vector3(.14f,.34f,.14f),new Color(.08f,.09f,.12f));
+        AddHandPart("Left hand",PrimitiveType.Sphere,new Vector3(-.29f,-.16f,.78f),new Vector3(.14f,.15f,.14f),new Color(.72f,.48f,.32f));
+        AddHandPart("Right hand",PrimitiveType.Sphere,new Vector3(.29f,-.16f,.78f),new Vector3(.14f,.15f,.14f),new Color(.72f,.48f,.32f));
+    }
+    void AddHandPart(string partName,PrimitiveType type,Vector3 localPosition,Vector3 localScale,Color color){
+        GameObject part=GameObject.CreatePrimitive(type);part.name=partName;part.transform.SetParent(firstPersonHands.transform,false);
+        part.transform.localPosition=localPosition;part.transform.localScale=localScale;
+        Collider hit=part.GetComponent<Collider>();if(hit!=null)Destroy(hit);
+        Renderer renderer=part.GetComponent<Renderer>();if(renderer!=null)renderer.material.color=color;
+    }
     public void SetIndoor(bool value){
         indoor=value;cinematic=false;
         if(indoor){distance=3.3f;pitch=37f;yaw=0f;}else{distance=7.4f;pitch=32f;}
@@ -1113,9 +1169,19 @@ public class CameraFollow:MonoBehaviour{
     public void PlayCinematic(float seconds){
         if(indoor||target==null)return;
         savedYaw=yaw;savedPitch=pitch;savedDistance=distance;
+        resumeFirstPersonAfterCinematic=firstPerson;
+        if(firstPerson)SetFirstPerson(false);
         cinematic=true;cinematicUntil=Time.time+Mathf.Max(1f,seconds);
     }
-    public void Snap(){if(target==null)return;Vector3 look=target.position+Vector3.up*.72f;transform.position=ResolveCameraPosition(look,GetDesiredPosition());transform.LookAt(look);}
+    public void Snap(){
+        if(target==null)return;
+        if(firstPerson){
+            transform.position=target.position+Vector3.up*1.56f+target.forward*.035f;
+            transform.rotation=Quaternion.Euler(-pitch,target.eulerAngles.y+yaw,0f);
+            return;
+        }
+        Vector3 look=target.position+Vector3.up*.72f;transform.position=ResolveCameraPosition(look,GetDesiredPosition());transform.LookAt(look);
+    }
     Vector3 ResolveCameraPosition(Vector3 look,Vector3 desired){
         Vector3 ray=desired-look;float distance=ray.magnitude;if(distance<=.01f)return desired;
         Vector3 direction=ray/distance;float nearest=distance;
@@ -1135,6 +1201,17 @@ public class CameraFollow:MonoBehaviour{
     }
     void LateUpdate(){
         if(target==null)return;
+        if(firstPerson&&!cinematic&&!menuOverview){
+            Vector3 eye=target.position+Vector3.up*1.56f+target.forward*.035f;
+            Quaternion view=Quaternion.Euler(-pitch,target.eulerAngles.y+yaw,0f);
+            transform.position=Vector3.Lerp(transform.position,eye,Time.deltaTime*16f);
+            transform.rotation=Quaternion.Slerp(transform.rotation,view,Time.deltaTime*16f);
+            if(firstPersonHands!=null){
+                float sway=playerMoving?Mathf.Sin(Time.time*9f)*.022f:Mathf.Sin(Time.time*2f)*.006f;
+                firstPersonHands.transform.localPosition=new Vector3(0f,-.01f+Mathf.Abs(sway)*.35f,sway);
+            }
+            return;
+        }
         if(menuOverview){
             Vector3 menuPosition=new Vector3(0f,30f,-39f);
             Quaternion menuRotation=Quaternion.LookRotation(new Vector3(0f,0f,15f)-menuPosition,Vector3.up);
