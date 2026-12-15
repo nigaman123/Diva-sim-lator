@@ -14,6 +14,9 @@ COLLISION_PATH = SCRIPTS / "DivaCollisionRelay.cs"
 POLE_PATH = SCRIPTS / "DivaWobblePole.cs"
 HUMANOID_PATH = SCRIPTS / "DivaHumanoidAnimator.cs"
 IMPORTER_PATH = ROOT / "UnityProject" / "Assets" / "Editor" / "DivaRiggedModelImporter.cs"
+TEXTURE_IMPORTER_PATH = ROOT / "UnityProject" / "Assets" / "Editor" / "KekoAssetTextureImporter.cs"
+TEXTURE_FACTORY_PATH = SCRIPTS / "DivaTextureFactory.cs"
+FALLBACK_SHADER_PATH = ROOT / "UnityProject" / "Assets" / "Resources" / "DivaFallback.shader"
 BLENDER_PATH = ROOT / "UnityProject" / "Tools" / "generate_rigged_roach.py"
 
 def require(label, condition):
@@ -90,6 +93,9 @@ def main():
     pole = POLE_PATH.read_text(encoding="utf-8")
     humanoid = HUMANOID_PATH.read_text(encoding="utf-8")
     importer = IMPORTER_PATH.read_text(encoding="utf-8")
+    texture_importer = TEXTURE_IMPORTER_PATH.read_text(encoding="utf-8")
+    texture_factory = TEXTURE_FACTORY_PATH.read_text(encoding="utf-8")
+    fallback_shader = FALLBACK_SHADER_PATH.read_text(encoding="utf-8")
     blender_generator = BLENDER_PATH.read_text(encoding="utf-8")
     map_script = (SCRIPTS / "DivaMapTap.cs").read_text(encoding="utf-8")
     editor_build = (ROOT / "UnityProject" / "ProjectSettings" / "EditorBuildSettings.asset").read_text(encoding="utf-8")
@@ -107,6 +113,8 @@ def main():
         (POLE_PATH, pole),
         (HUMANOID_PATH, humanoid),
         (IMPORTER_PATH, importer),
+        (TEXTURE_IMPORTER_PATH, texture_importer),
+        (TEXTURE_FACTORY_PATH, texture_factory),
     ):
         results.append(require(f"{path.name}: balanced C# delimiters", balanced_csharp(source)))
 
@@ -141,6 +149,7 @@ def main():
     results.append(require("joystick is moved inward and has a drift deadzone", "new Vector2(164,148)" in world and "magnitude<.12f" in world))
     asset_downloader = (ROOT / "UnityProject" / "Tools" / "download_cc0_assets.py").read_text(encoding="utf-8")
     results.append(require("expanded Kenney models and rural PBR maps are included in build preparation", 'for name in "abcdefghijklmnopqrstu":' in asset_downloader and "Metal063_2K-JPG" in asset_downloader))
+    results.append(require("roughness textures are imported as linear data and used by the PBR shader", all(x in texture_importer for x in ('assetPath.EndsWith("_Roughness.jpg")', "importer.sRGBTexture = !")) and all(x in texture_factory for x in ('"_Roughness"', '"_UseRoughnessMap"', "realRoughness!=null ? 1f : 0f")) and all(x in fallback_shader for x in ('_RoughnessMap ("Roughness", 2D)', "_UseRoughnessMap", "1.0 - roughness"))))
     results.append(require("joystick hides while menus/dialogs lock player movement", "stick.gameObject.SetActive(enabled)" in world and "stick.ResetInput()" in world))
     results.append(require("no malformed literal newline tokens remain in character construction", not re.search(r";\\n\s+(?:Part|HumanPart)\(", world) and not re.search(r";\\n\s+(?:Part|HumanPart)\(", game)))
 
