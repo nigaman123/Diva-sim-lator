@@ -317,7 +317,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             GameObject assetSign=new GameObject("Apartment number sign "+number);
             assetSign.transform.position=new Vector3(center.x,2.45f,frontZ-side*.22f);
             assetSign.transform.rotation=Quaternion.Euler(0,side==1?180f:0f,0);
-            TextMesh assetLabel=sign.AddComponent<TextMesh>();
+            TextMesh assetLabel=assetSign.AddComponent<TextMesh>();
             assetLabel.text="NO "+number;assetLabel.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
             assetLabel.fontSize=30;assetLabel.characterSize=.16f;assetLabel.anchor=TextAnchor.MiddleCenter;
             assetLabel.alignment=TextAlignment.Center;assetLabel.color=Color.white;
