@@ -83,7 +83,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     }
     void BuildCity(){
         // Continuous collider floor: the player can cross every road and sidewalk without falling through.
-        B("Continuous ground",new Vector3(0,-.28f,20),new Vector3(180,.5f,220),grass);
+        B("Continuous ground",new Vector3(0,-.28f,45),new Vector3(180,.5f,340),grass);
         B("Town square",new Vector3(0,-.005f,0),new Vector3(48,.12f,66),tile);
         for(int z=-32;z<=32;z+=2)B("Paving joint",new Vector3(0,.061f,z),new Vector3(47,.012f,.035f),tile2);
         for(int x=-23;x<=23;x+=2)B("Paving joint",new Vector3(x,.062f,0),new Vector3(.035f,.012f,64),tile2);
@@ -118,7 +118,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         BuildMotorbike(new Vector3(9,.12f,-9),motorbikeType,motorbikePaint,motorbikeUpgrade,motorbikeOwned,motorbikeOwned);
         StreetBin(new Vector3(-19,0,-29));StreetBin(new Vector3(19,0,29));StreetBin(new Vector3(19,0,-29));
         BuildHome();
-        BuildOuterDistrict(); BuildForest(); BuildWorldBoundaries();
+        BuildOuterDistrict(); BuildForest(); BuildVillageDistrict(); BuildWorldBoundaries();
         RenderSettings.ambientLight=new Color(.72f,.73f,.76f);RenderSettings.fog=true;
         RenderSettings.fogColor=new Color(.55f,.68f,.78f);RenderSettings.fogMode=FogMode.Linear;
         RenderSettings.fogStartDistance=70;RenderSettings.fogEndDistance=145;
@@ -235,6 +235,97 @@ public class DivaWorldBootstrap : MonoBehaviour
             BVisual("Forest trail marker cap",new Vector3(4.2f,1.28f,z),new Vector3(.34f,.18f,.34f),gold);
         }
     }
+    void BuildVillageDistrict(){
+        // A separate rural edge district, connected to the forest trail and still inside the playable ground.
+        B("Village gravel connector",new Vector3(0,.015f,132f),new Vector3(6.2f,.14f,32f),bark);
+        B("Village square paving",new Vector3(0,.025f,165f),new Vector3(48f,.16f,28f),tile2);
+        BVisual("Village square center stone",new Vector3(0,.115f,165f),new Vector3(12f,.035f,12f),stone);
+
+        Material villageWall=M(new Color(.76f,.61f,.43f));
+        Material villageWall2=M(new Color(.66f,.47f,.34f));
+        Material villageRoof=M(new Color(.32f,.16f,.11f));
+        Material villageTrim=M(new Color(.27f,.17f,.11f));
+        BuildVillageHouse(new Vector3(-30f,0,153f),"KÖY KAHVEHANESİ",villageWall,villageRoof,villageTrim);
+        BuildVillageHouse(new Vector3(25f,0,153f),"KÖY EVİ",villageWall2,villageRoof,villageTrim);
+        BuildVillageHouse(new Vector3(25f,0,176f),"KÖY EVİ",villageWall,villageRoof,villageTrim);
+        BuildVillageHouse(new Vector3(-25f,0,178f),"KÖY DEPOSU",villageWall2,villageRoof,villageTrim);
+
+        // Field rows, fences and hay bales make the town edge read as a small Anatolian village.
+        B("Village field soil",new Vector3(52f,.01f,166f),new Vector3(25f,.16f,38f),bark);
+        for(int row=0;row<8;row++){
+            float x=42f+row*2.65f;
+            BVisual("Village crop row",new Vector3(x,.22f,166f),new Vector3(.16f,.34f,30f),green);
+            for(int plant=0;plant<7;plant++){
+                float z=152f+plant*4.4f+(row%2)*.5f;
+                GameObject crop=S("Village crop plant",new Vector3(x,.48f,z),new Vector3(.34f,.58f,.34f),plant%2==0?green:wall3);
+                Collider cropCollider=crop.GetComponent<Collider>();if(cropCollider!=null)Destroy(cropCollider);
+            }
+        }
+        for(int x=39;x<=67;x+=4){
+            BVisual("Village fence post",new Vector3(x,.62f,145f),new Vector3(.16f,1.24f,.16f),wood);
+            BVisual("Village fence rail",new Vector3(x+2f,.45f,145f),new Vector3(4f,.12f,.12f),villageTrim);
+            BVisual("Village fence upper rail",new Vector3(x+2f,.92f,145f),new Vector3(4f,.12f,.12f),villageTrim);
+            BVisual("Village field fence post",new Vector3(x,.62f,187f),new Vector3(.16f,1.24f,.16f),wood);
+            BVisual("Village field fence rail",new Vector3(x+2f,.45f,187f),new Vector3(4f,.12f,.12f),villageTrim);
+            BVisual("Village field fence upper rail",new Vector3(x+2f,.92f,187f),new Vector3(4f,.12f,.12f),villageTrim);
+        }
+        for(int i=0;i<5;i++){
+            C("Village hay bale",new Vector3(37f+i*2.2f,.56f,181f),new Vector3(1.15f,.75f,1.15f),gold,Quaternion.identity);
+            GameObject bale=GameObject.Find("Village hay bale");
+            // The visual hay props are decorative and should not obstruct the player.
+            if(bale!=null){Collider baleCollider=bale.GetComponent<Collider>();if(baleCollider!=null)Destroy(baleCollider);}
+        }
+        Tree(new Vector3(-45f,0,145f));Tree(new Vector3(-45f,0,174f));
+        Tree(new Vector3(34f,0,143f));Tree(new Vector3(72f,0,160f));Tree(new Vector3(72f,0,180f));
+        Bench(new Vector3(-5f,0,166f),90f);Lamp(new Vector3(0f,0,151f));Lamp(new Vector3(0f,0,179f));
+
+        GameObject villageSign=BVisual("Village entrance sign board",new Vector3(0f,2.3f,146f),new Vector3(5.4f,.9f,.18f),villageTrim);
+        GameObject signText=new GameObject("Village entrance sign text");
+        signText.transform.position=new Vector3(0f,2.3f,145.88f);
+        TextMesh label=signText.AddComponent<TextMesh>();
+        label.text="KÖYÜMÜZE HOŞ GELDİN";label.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
+        label.fontSize=30;label.characterSize=.15f;label.anchor=TextAnchor.MiddleCenter;
+        label.alignment=TextAlignment.Center;label.color=Color.white;
+    }
+    void BuildVillageHouse(Vector3 p,string sign,Material wall,Material roofMaterial,Material trim){
+        B("Village house foundation",p+new Vector3(0,.06f,0),new Vector3(10f,.24f,10.2f),stone);
+        B("Village house rear wall",p+new Vector3(-4.65f,1.75f,0),new Vector3(.3f,3.5f,9.6f),wall);
+        B("Village house side wall A",p+new Vector3(0,1.75f,-4.65f),new Vector3(9.6f,3.5f,.3f),wall);
+        B("Village house side wall B",p+new Vector3(0,1.75f,4.65f),new Vector3(9.6f,3.5f,.3f),wall);
+        // East-facing facade has a real doorway gap matching the village kahvehane trigger.
+        B("Village facade left pier",p+new Vector3(4.65f,1.75f,-4.05f),new Vector3(.3f,3.5f,1.5f),wall);
+        B("Village facade center pier",p+new Vector3(4.65f,1.75f,-.55f),new Vector3(.3f,3.5f,2.4f),wall);
+        B("Village facade right pier",p+new Vector3(4.65f,1.75f,3.85f),new Vector3(.3f,3.5f,2.1f),wall);
+        BVisual("Village facade lintel",p+new Vector3(4.65f,3.38f,-2.55f),new Vector3(.34f,.26f,1.55f),trim);
+        BVisual("Village front window",p+new Vector3(4.82f,2.05f,1.5f),new Vector3(.07f,1.45f,2.35f),glass);
+        BVisual("Village window frame vertical",p+new Vector3(4.87f,2.05f,1.5f),new Vector3(.08f,1.52f,.08f),trim);
+        BVisual("Village window frame horizontal",p+new Vector3(4.87f,2.05f,1.5f),new Vector3(.08f,.08f,2.42f),trim);
+        BVisual("Village door panel",p+new Vector3(4.82f,1.35f,-2.55f),new Vector3(.1f,2.65f,1.34f),wood);
+        BVisual("Village door handle",p+new Vector3(4.9f,1.42f,-2.95f),new Vector3(.08f,.12f,.08f),gold);
+        BVisual("Village porch",p+new Vector3(5.1f,.16f,-2.55f),new Vector3(1.5f,.22f,2.35f),stone);
+        GameObject roofLeft=BVisual("Village gable roof left",p+new Vector3(0,4.18f,-2.15f),new Vector3(10.1f,.34f,5.5f),roofMaterial);
+        roofLeft.transform.rotation=Quaternion.Euler(-18f,0,0);
+        GameObject roofRight=BVisual("Village gable roof right",p+new Vector3(0,4.18f,2.15f),new Vector3(10.1f,.34f,5.5f),roofMaterial);
+        roofRight.transform.rotation=Quaternion.Euler(18f,0,0);
+        BVisual("Village roof ridge",p+new Vector3(0,5.02f,0),new Vector3(10.25f,.18f,.28f),trim);
+        BVisual("Village chimney",p+new Vector3(-3.3f,4.72f,2.6f),new Vector3(.8f,1.1f,.8f),trim);
+        GameObject signBoard=BVisual("Village shop sign board "+sign,p+new Vector3(4.94f,3.95f,1.5f),new Vector3(.18f,.68f,4.2f),trim);
+        GameObject signObject=new GameObject("Village sign text "+sign);
+        signObject.transform.position=p+new Vector3(5.05f,3.95f,1.5f);
+        signObject.transform.rotation=Quaternion.Euler(0,90f,0);
+        TextMesh signLabel=signObject.AddComponent<TextMesh>();
+        signLabel.text=sign;signLabel.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
+        signLabel.fontSize=28;signLabel.characterSize=.14f;signLabel.anchor=TextAnchor.MiddleCenter;
+        signLabel.alignment=TextAlignment.Center;signLabel.color=Color.white;
+        if(sign=="KÖY KAHVEHANESİ"){
+            for(int i=0;i<2;i++){
+                BVisual("Village cafe outdoor table",p+new Vector3(6.4f,.65f,-.2f+i*2.1f),new Vector3(1.3f,.14f,1.15f),wood);
+                for(int side=-1;side<=1;side+=2)
+                    BVisual("Village cafe chair",p+new Vector3(6.1f,.42f,-.2f+i*2.1f+side*.78f),new Vector3(.48f,.75f,.48f),trim);
+            }
+            BVisual("Village tea kettle",p+new Vector3(5.35f,1.08f,2.8f),new Vector3(.34f,.45f,.34f),metal);
+        }
+    }
     void ForestTree(Vector3 p,float scale){
         C("Forest tree trunk",p+Vector3.up*(1.45f*scale),new Vector3(.42f*scale,1.45f*scale,.42f*scale),bark,Quaternion.identity);
         GameObject crown=S("Forest broad canopy",p+Vector3.up*(3.05f*scale),new Vector3(2.65f*scale,2.5f*scale,2.65f*scale),green);
@@ -253,7 +344,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         GameObject west=B("Invisible west world boundary",new Vector3(-84f,4f,20f),new Vector3(1f,8f,220f),grass);
         GameObject east=B("Invisible east world boundary",new Vector3(84f,4f,20f),new Vector3(1f,8f,220f),grass);
         GameObject south=B("Invisible south world boundary",new Vector3(0,4f,-84f),new Vector3(168f,8f,1f),grass);
-        GameObject north=B("Invisible forest world boundary",new Vector3(0,4f,124f),new Vector3(168f,8f,1f),grass);
+        GameObject north=B("Invisible village world boundary",new Vector3(0,4f,198f),new Vector3(168f,8f,1f),grass);
         foreach(GameObject wall in new[]{west,east,south,north}){Renderer r=wall.GetComponent<Renderer>();if(r!=null)r.enabled=false;}
     }
     void BuildFountainPlazaDecor(){
@@ -312,7 +403,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     }
     void BuildResidentialBlock(Vector3 center,int side,Material facade,int number){
         float frontZ=center.z-side*4.3f;
-        char model=(char)('a'+((number-1)%11));
+        char model=(char)('a'+((number-1)%21));
         if(TryBuildCityAsset("building-type-"+model,center,new Vector3(9.2f,10.5f,8.6f),side==1?180f:0f,"Kenney suburban building "+number,true)){
             GameObject assetSign=new GameObject("Apartment number sign "+number);
             assetSign.transform.position=new Vector3(center.x,2.45f,frontZ-side*.22f);
@@ -400,7 +491,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         }
     }
     string StoreName(int index){
-        string[] names={"BAKKAL","BERBER","ÇAY OCAĞI","KAHVEHANE","MARKET","BUTİK","KUAFÖR","AKSESUARCI","FIRIN","KİTAPÇI"};
+        string[] names={"BAKKAL","BERBER","ÇAY OCAĞI","KAHVEHANE","MARKET","BUTİK","KUAFÖR","AKSESUARCI","FIRIN","TAMİRCİ"};
         return names[Mathf.Clamp(index,0,9)];
     }
     Color StoreAccent(int index){
@@ -794,7 +885,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         for(int y=0;y<64;y++)for(int x=0;x<64;x++){float dx=x-31.5f,dy=y-31.5f;t.SetPixel(x,y,dx*dx+dy*dy<31*31?Color.white:Color.clear);}
         t.Apply();Sprite circle=Sprite.Create(t,new Rect(0,0,64,64),new Vector2(.5f,.5f),64);
         GameObject b=new GameObject("Movement joystick",typeof(Image));b.transform.SetParent(co.transform,false);
-        RectTransform r=b.GetComponent<RectTransform>();r.anchorMin=Vector2.zero;r.anchorMax=Vector2.zero;r.pivot=new Vector2(.5f,.5f);r.anchoredPosition=new Vector2(138,131);r.sizeDelta=new Vector2(166,166);
+        RectTransform r=b.GetComponent<RectTransform>();r.anchorMin=Vector2.zero;r.anchorMax=Vector2.zero;r.pivot=new Vector2(.5f,.5f);r.anchoredPosition=new Vector2(164,148);r.sizeDelta=new Vector2(166,166);
         Image im=b.GetComponent<Image>();im.sprite=circle;im.color=new Color(.04f,.05f,.07f,.42f);
         GameObject h=new GameObject("Joystick thumb",typeof(Image));h.transform.SetParent(b.transform,false);
         RectTransform hr=h.GetComponent<RectTransform>();hr.anchorMin=hr.anchorMax=new Vector2(.5f,.5f);
@@ -885,6 +976,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     void OnGUI(){if(string.IsNullOrEmpty(startupError))return;GUI.color=new Color(.08f,.08f,.1f,.96f);GUI.Box(new Rect(12,12,Screen.width-24,Screen.height-24),"");GUI.color=Color.white;GUI.Label(new Rect(28,28,Screen.width-56,Screen.height-56),startupError);}
 }
 public class CameraFollow:MonoBehaviour{
+    static readonly RaycastHit[] cameraHits=new RaycastHit[24];
     public Transform target;
     float yaw=0f,pitch=32f,distance=7.4f;
     float savedYaw,savedPitch,savedDistance,cinematicUntil;
@@ -903,7 +995,16 @@ public class CameraFollow:MonoBehaviour{
     }
     void Update(){
         if(cinematic&&Time.time>=cinematicUntil){cinematic=false;yaw=savedYaw;pitch=savedPitch;distance=savedDistance;}
-        if(indoor||cinematic||menuOverview)return;
+        if(cinematic||menuOverview)return;
+        if(Input.touchCount>=2){
+            Touch first=Input.GetTouch(0),second=Input.GetTouch(1);
+            float previous=Vector2.Distance(first.position-first.deltaPosition,second.position-second.deltaPosition);
+            float current=Vector2.Distance(first.position,second.position);
+            float minimum=indoor?2.4f:4.8f,maximum=indoor?5.2f:12f;
+            distance=Mathf.Clamp(distance-(current-previous)*.012f,minimum,maximum);
+            orbitFinger=int.MinValue;
+            return;
+        }
         if(Input.touchCount>0){
             for(int i=0;i<Input.touchCount;i++){
                 Touch touch=Input.GetTouch(i);
@@ -941,9 +1042,9 @@ public class CameraFollow:MonoBehaviour{
     Vector3 ResolveCameraPosition(Vector3 look,Vector3 desired){
         Vector3 ray=desired-look;float distance=ray.magnitude;if(distance<=.01f)return desired;
         Vector3 direction=ray/distance;float nearest=distance;
-        RaycastHit[] hits=Physics.SphereCastAll(look,.22f,direction,distance);
-        for(int i=0;i<hits.Length;i++){
-            Collider hitCollider=hits[i].collider;
+        int hitCount=Physics.SphereCastNonAlloc(look,.22f,direction,cameraHits,distance);
+        for(int i=0;i<hitCount;i++){
+            Collider hitCollider=cameraHits[i].collider;
             if(hitCollider==null||hitCollider.transform==target||hitCollider.transform.IsChildOf(target))continue;
             if(hits[i].distance>0f&&hits[i].distance<nearest)nearest=hits[i].distance;
         }
@@ -980,6 +1081,9 @@ public class TouchStick:MonoBehaviour,IPointerDownHandler,IDragHandler,IPointerU
         if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,e.position,e.pressEventCamera,out local))return;
         Vector2 normalized=new Vector2(local.x/(rect.sizeDelta.x*.5f),local.y/(rect.sizeDelta.y*.5f));
         Value=Vector2.ClampMagnitude(normalized,1);
+        float magnitude=Value.magnitude;
+        if(magnitude<.12f)Value=Vector2.zero;
+        else Value=Value.normalized*((magnitude-.12f)/.88f);
         handle.anchoredPosition=Value*Radius;
     }
     public void ResetInput(){pointer=int.MinValue;Value=Vector2.zero;if(handle)handle.anchoredPosition=Vector2.zero;}
