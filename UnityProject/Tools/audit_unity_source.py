@@ -135,7 +135,8 @@ def main():
     results.append(require("village district, rural fields and enterable village kahvehane exist", all(x in world for x in ("BuildVillageDistrict();", "void BuildVillageDistrict()", "KÖYÜMÜZE HOŞ GELDİN", "KÖY KAHVEHANESİ", "Village crop row")) and all(x in game for x in ("currentShopIsVillage", "KÖY KAHVEHANESİNE GİR", "shopInteriorDoor", "Köy kahvehanesine girdin."))))
     results.append(require("shops are walkable inside and controls unlock after closing menus", "worldBootstrap.SetMovementEnabled(true)" in game and "SetControlsLocked(false)" in game and "if(Vector3.Distance(player.position,shopInteriorDoor)<2.8f)" in game))
     results.append(require("joystick is moved inward and has a drift deadzone", "new Vector2(164,148)" in world and "magnitude<.12f" in world))
-    results.append(require("expanded Kenney models and rural PBR maps are included in build preparation", 'for name in "abcdefghijklmnopqrstu":' in (ROOT / "UnityProject" / "Tools" / "download_cc0_assets.py").read_text(encoding="utf-8") and "Metal063_2K-JPG" in (ROOT / "UnityProject" / "Tools" / "download_cc0_assets.py").read_text(encoding="utf-8"))))
+    asset_downloader = (ROOT / "UnityProject" / "Tools" / "download_cc0_assets.py").read_text(encoding="utf-8")
+    results.append(require("expanded Kenney models and rural PBR maps are included in build preparation", 'for name in "abcdefghijklmnopqrstu":' in asset_downloader and "Metal063_2K-JPG" in asset_downloader))
     results.append(require("joystick hides while menus/dialogs lock player movement", "stick.gameObject.SetActive(enabled)" in world and "stick.ResetInput()" in world))
     results.append(require("no malformed literal newline tokens remain in character construction", not re.search(r";\\n\s+(?:Part|HumanPart)\(", world) and not re.search(r";\\n\s+(?:Part|HumanPart)\(", game)))
 
