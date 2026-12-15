@@ -1123,7 +1123,7 @@ public class CameraFollow:MonoBehaviour{
     void ApplyOrbit(Vector2 delta){
         // Match the camera's orbit to the user's drag direction: dragging right
         // rotates the view right instead of making the camera feel reversed.
-        yaw=Mathf.Repeat(yaw-delta.x*.22f,360f);
+        yaw=Mathf.Repeat(yaw+delta.x*.22f,360f);
         pitch=Mathf.Clamp(pitch-delta.y*.16f,firstPerson?-45f:16f,firstPerson?50f:58f);
     }
     public void SetMoving(bool moving){playerMoving=moving;}
