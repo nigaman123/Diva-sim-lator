@@ -478,8 +478,8 @@ public class DivaGameplaySystems : MonoBehaviour
         Image panelImage=panel.GetComponent<Image>();if(panelImage){if(KekoUiAssetLibrary.PanelSprite!=null){panelImage.sprite=KekoUiAssetLibrary.PanelSprite;panelImage.type=Image.Type.Sliced;}panelImage.color=new Color(.025f,.04f,.055f,.82f);}
         Label(panel.transform,"KEKO SİMÜLATÖR",new Vector2(.25f,.87f),Vector2.zero,new Vector2(560,78),44,TextAnchor.MiddleCenter);
         Label(panel.transform,"MAHALLE SENİN, YOL SENİN",new Vector2(.25f,.79f),Vector2.zero,new Vector2(520,34),18,TextAnchor.MiddleCenter);
-        Button(panel.transform,"OYUNA BAŞLA",new Vector2(.25f,.60f),Vector2.zero,new Vector2(370,62),StartGameFromMenu);
-        Button(panel.transform,"MOTOR GALERİSİ",new Vector2(.25f,.46f),Vector2.zero,new Vector2(370,56),OpenMotorShop);
+        Button(panel.transform,"BAŞLAT",new Vector2(.25f,.60f),Vector2.zero,new Vector2(370,62),StartGameFromMenu);
+        Button(panel.transform,"MOTOR AL",new Vector2(.25f,.46f),Vector2.zero,new Vector2(370,56),OpenMotorShop);
         Button(panel.transform,"MOTOR MODİFİYE",new Vector2(.25f,.33f),Vector2.zero,new Vector2(370,56),OpenMotorbikeMods);
         Button(panel.transform,"AYARLAR",new Vector2(.24f,.20f),Vector2.zero,new Vector2(360,58),OpenSettings);
         string garage=selectedBikeType>=0?"Garajındaki motor: "+bikeNames[selectedBikeType]:"Henüz motorun yok. İlk motorunu galeriden al.";
