@@ -810,7 +810,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     GameObject CreatePedal(Transform parent,string label,Vector2 anchor,Vector2 position,Color color){
         GameObject button=new GameObject(label+" pedal",typeof(Image));button.transform.SetParent(parent,false);
         RectTransform rect=button.GetComponent<RectTransform>();rect.anchorMin=rect.anchorMax=anchor;rect.pivot=new Vector2(.5f,.5f);rect.anchoredPosition=position;rect.sizeDelta=new Vector2(label.Length>6?148:118,82);
-        Image image=button.GetComponent<Image>();image.color=new Color(color.r,color.g,color.b,.88f);
+        Image image=button.GetComponent<Image>();if(KekoUiAssetLibrary.ButtonSprite!=null){image.sprite=KekoUiAssetLibrary.ButtonSprite;image.type=Image.Type.Sliced;}image.color=new Color(color.r,color.g,color.b,.88f);
         GameObject textObject=new GameObject(label+" label",typeof(Text));textObject.transform.SetParent(button.transform,false);
         RectTransform textRect=textObject.GetComponent<RectTransform>();textRect.anchorMin=Vector2.zero;textRect.anchorMax=Vector2.one;textRect.offsetMin=Vector2.zero;textRect.offsetMax=Vector2.zero;
         Text text=textObject.GetComponent<Text>();text.text=label;text.alignment=TextAnchor.MiddleCenter;text.font=Resources.GetBuiltinResource<Font>("Arial.ttf");text.fontSize=label.Length>6?17:24;text.fontStyle=FontStyle.Bold;text.color=Color.white;text.raycastTarget=false;
