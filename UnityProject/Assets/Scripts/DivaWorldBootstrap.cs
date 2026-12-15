@@ -314,13 +314,13 @@ public class DivaWorldBootstrap : MonoBehaviour
         float frontZ=center.z-side*4.3f;
         char model=(char)('a'+((number-1)%11));
         if(TryBuildCityAsset("building-type-"+model,center,new Vector3(9.2f,10.5f,8.6f),side==1?180f:0f,"Kenney suburban building "+number,true)){
-            GameObject sign=new GameObject("Apartment number sign "+number);
-            sign.transform.position=new Vector3(center.x,2.45f,frontZ-side*.22f);
-            sign.transform.rotation=Quaternion.Euler(0,side==1?180f:0f,0);
-            TextMesh label=sign.AddComponent<TextMesh>();
-            label.text="NO "+number;label.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
-            label.fontSize=30;label.characterSize=.16f;label.anchor=TextAnchor.MiddleCenter;
-            label.alignment=TextAlignment.Center;label.color=Color.white;
+            GameObject assetSign=new GameObject("Apartment number sign "+number);
+            assetSign.transform.position=new Vector3(center.x,2.45f,frontZ-side*.22f);
+            assetSign.transform.rotation=Quaternion.Euler(0,side==1?180f:0f,0);
+            TextMesh assetLabel=sign.AddComponent<TextMesh>();
+            assetLabel.text="NO "+number;assetLabel.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
+            assetLabel.fontSize=30;assetLabel.characterSize=.16f;assetLabel.anchor=TextAnchor.MiddleCenter;
+            assetLabel.alignment=TextAlignment.Center;assetLabel.color=Color.white;
             return;
         }
         B("Outer apartment block "+number,center+Vector3.up*5.25f,new Vector3(9.2f,10.5f,8.6f),facade);
