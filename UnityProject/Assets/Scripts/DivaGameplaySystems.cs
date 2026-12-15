@@ -21,7 +21,7 @@ public class DivaGameplaySystems : MonoBehaviour
     GameObject panel;
     int money = 120, inventory = 0, waterCount = 0, snackCount = 0, bagCount = 0, fame = 0, storyChapter = 0, defeatedRivals = 0, debt = 0, activeJob = -1, jobTarget = -1, activeJobChapter = 0;
     int activeJobKind=0,activeJobReward=150,jobProgress=0,jobRequired=1; GameObject[] jobCleanupItems=new GameObject[4];
-    readonly string[] bikeNames={"Scooter","Enduro","Naked","Chopper","Sport"};
+    readonly string[] bikeNames={"CG 125","Enduro","Naked","Chopper","Sport"};
     readonly int[] bikePrices={10000,20000,32000,45000,60000};
     readonly string[] paintNames={"Kırmızı","Mavi","Sarı","Yeşil","Siyah","Beyaz"};
     bool[] ownedBikes=new bool[5]; int selectedBikeType=-1,previewBikeType; int bikePaintIndex,bikeUpgradeLevel; 
@@ -38,7 +38,7 @@ public class DivaGameplaySystems : MonoBehaviour
     bool insideShop, insideHome, insideNightHut, initialized,homeOwned,nightHutSealReceived; Vector3 nightHutReturnPosition; bool[] homeFurnitureOwned=new bool[3]; GameObject[] homeFurnitureObjects=new GameObject[3]; int currentShopSide; float currentShopZ; bool currentShopIsVillage; GameObject interiorRoom; Vector3 shopExitPosition,shopInteriorDoor;
     int energy=100,hunger=100,thirst=100; float energyDrainTimer,survivalDrainTimer; float nextHudRefresh; Vector3 homeReturnPosition; float nextNpcBumpCheck;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
-    int currentShopIndex=-1, activeJobShopIndex=-1; Transform richUncle; GameObject[] uncleCollectibles=new GameObject[6]; bool uncleMissionActive; int uncleCollected,uncleLastMissionDay; bool motorRacePending,motorRaceActive; int motorRaceCheckpoint; float motorRaceStartedAt; GameObject motorRaceMarker; readonly Vector3[] motorRacePoints={new Vector3(0,.1f,-33),new Vector3(32,.1f,-33),new Vector3(32,.1f,33),new Vector3(-32,.1f,33),new Vector3(-32,.1f,-33),new Vector3(0,.1f,-33)}; int[] shopAffinity=new int[10]; long[] lastShopTalkTicks=new long[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
+    int currentShopIndex=-1, activeJobShopIndex=-1; Transform richUncle; GameObject[] uncleCollectibles=new GameObject[6]; bool uncleMissionActive; int uncleCollected,uncleLastMissionDay; bool motorRacePending,motorRaceActive; int motorRaceCheckpoint; float motorRaceStartedAt; GameObject motorRaceMarker; readonly Vector3[] motorRacePoints={new Vector3(0,.1f,-33),new Vector3(32,.1f,-33),new Vector3(32,.1f,33),new Vector3(-32,.1f,33),new Vector3(-32,.1f,-33),new Vector3(0,.1f,-33)}; int[] shopAffinity=new int[10]; long[] lastShopTalkTicks=new long[10]; bool footstepsEnabled=true,musicEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
     readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Tamirci"};
     readonly string[] shopOwners={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Dayı Rıza","Usta Cemil","Hakan Abi","Misket","Usta Rıza"};
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -58,6 +58,8 @@ public class DivaGameplaySystems : MonoBehaviour
     void Start()
     {
         DivaGraphicsProfile.Apply(PlayerPrefs.GetInt("diva_quality",1),false);
+        musicEnabled=PlayerPrefs.GetInt("diva_music_enabled",1)==1;
+        if(DivaAudioManager.Instance!=null)DivaAudioManager.Instance.SetMusicEnabled(musicEnabled);
         TryInitialize();
     }
     void TryInitialize() {
@@ -72,6 +74,8 @@ public class DivaGameplaySystems : MonoBehaviour
         if(saved.shopAffinity!=null&&saved.shopAffinity.Length==10)shopAffinity=(int[])saved.shopAffinity.Clone();
         for(int i=0;i<10;i++)long.TryParse(PlayerPrefs.GetString("diva_shop_talk_ticks_"+i,"0"),out lastShopTalkTicks[i]);
         for(int i=0;i<ownedBikes.Length;i++)ownedBikes[i]=PlayerPrefs.GetInt("diva_bike_owned_"+i,0)==1;
+        bool hasAnyBike=false;for(int i=0;i<ownedBikes.Length;i++)if(ownedBikes[i])hasAnyBike=true;
+        if(!hasAnyBike){ownedBikes[0]=true;PlayerPrefs.SetInt("diva_bike_owned_0",1);PlayerPrefs.SetInt("diva_bike_selected",0);PlayerPrefs.Save();}
         selectedBikeType=PlayerPrefs.GetInt("diva_bike_selected",-1);
         if(selectedBikeType<0||selectedBikeType>=ownedBikes.Length||!ownedBikes[selectedBikeType]){
             selectedBikeType=-1;
@@ -86,7 +90,9 @@ public class DivaGameplaySystems : MonoBehaviour
         if(worldBootstrap!=null)worldBootstrap.ApplyPlayerLook(lookTop,lookPants,lookShoes,lookHat,lookGlasses);
         if(worldBootstrap!=null)worldBootstrap.ConfigureGarageMotorbike(previewBikeType,bikePaintIndex,bikeUpgradeLevel,selectedBikeType>=0,true);
         footstepsEnabled=PlayerPrefs.GetInt("diva_footsteps_enabled",1)==1;
+        musicEnabled=PlayerPrefs.GetInt("diva_music_enabled",1)==1;
         if(worldBootstrap!=null)worldBootstrap.SetFootstepsEnabled(footstepsEnabled);
+        if(DivaAudioManager.Instance!=null)DivaAudioManager.Instance.SetMusicEnabled(musicEnabled);
         BuildPeople(); BuildRichUncle();
         uncleMissionActive=PlayerPrefs.GetInt("keko_uncle_active",0)==1;uncleCollected=Mathf.Clamp(PlayerPrefs.GetInt("keko_uncle_collected",0),0,6);uncleLastMissionDay=PlayerPrefs.GetInt("keko_uncle_last_day",0);if(uncleMissionActive)SpawnUncleCollectibles();
         BuildHud(); initialized = true; ShowMainMenu();
@@ -579,6 +585,7 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(panel.transform,"ORTA",new Vector2(.5f,.63f),Vector2.zero,new Vector2(160,54),()=>SetGraphics(1));
         Button(panel.transform,"YÜKSEK",new Vector2(.5f,.63f),new Vector2(185,0),new Vector2(160,54),()=>SetGraphics(2));
         Button(panel.transform,footstepsEnabled?"YÜRÜME SESİ: AÇIK":"YÜRÜME SESİ: KAPALI",new Vector2(.5f,.43f),Vector2.zero,new Vector2(330,58),ToggleFootsteps);
+        Button(panel.transform,musicEnabled?"FON MÜZİĞİ: AÇIK":"FON MÜZİĞİ: KAPALI",new Vector2(.5f,.13f),Vector2.zero,new Vector2(330,52),ToggleMusic);
         CameraFollow cameraMode=FindObjectOfType<CameraFollow>();
         bool firstPerson=cameraMode!=null&&cameraMode.IsFirstPerson;
         Button(panel.transform,firstPerson?"KAMERA: 1. ŞAHIS":"KAMERA: 3. ŞAHIS",new Vector2(.5f,.28f),Vector2.zero,new Vector2(330,58),ToggleCameraMode);
@@ -600,6 +607,11 @@ public class DivaGameplaySystems : MonoBehaviour
     void ToggleFootsteps(){
         footstepsEnabled=!footstepsEnabled;PlayerPrefs.SetInt("diva_footsteps_enabled",footstepsEnabled?1:0);PlayerPrefs.Save();
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();if(worldBootstrap!=null)worldBootstrap.SetFootstepsEnabled(footstepsEnabled);OpenSettings();
+    }
+    void ToggleMusic(){
+        musicEnabled=!musicEnabled;PlayerPrefs.SetInt("diva_music_enabled",musicEnabled?1:0);PlayerPrefs.Save();
+        if(DivaAudioManager.Instance!=null)DivaAudioManager.Instance.SetMusicEnabled(musicEnabled);
+        OpenSettings();
     }
     void OpenNeighborhood(){
         OpenPanel("MAHALLE","Küçük meydan, dükkânlar, park, çeşme ve mahalle sakinleri seni bekliyor. Her dükkânda sahibiyle konuşabilir ve iş sorabilirsin.\n\nAçık dükkân sayısı: 10\nFAKİR EV kuzey caddesinde. Yatağa yaklaşarak uyu veya kısa dinlen. Parktaki pembe motosiklete yaklaş ve ETKİLEŞİM düğmesine basarak bin.");
@@ -1071,6 +1083,7 @@ public class DivaGameplaySystems : MonoBehaviour
         int reward=Mathf.Clamp(activeJobReward,140,160),chapter=activeJobChapter,shopIndex=activeJobShopIndex;
         bool storyJob=shopIndex<0;
         money+=reward;fame+=8+chapter*3+Mathf.Min(8,jobRequired*2);
+        if(!storyJob&&shopIndex>=0&&DivaAudioManager.Instance!=null)DivaAudioManager.Instance.PlayCoinReward();
         if(!storyJob&&shopIndex>=0&&shopIndex<shopAffinity.Length)
             shopAffinity[shopIndex]=Mathf.Clamp(shopAffinity[shopIndex]+1,0,100);
         if(storyJob&&storyChapter<3)storyChapter++;
@@ -1158,6 +1171,7 @@ public class DivaGameplaySystems : MonoBehaviour
     void EnterShop()
     {
         insideShop=true;
+        if(DivaAudioManager.Instance!=null)DivaAudioManager.Instance.PlayShopBell();
         if(interiorRoom!=null)Destroy(interiorRoom);
         if(shopkeeperVisual!=null)Destroy(shopkeeperVisual);
         interiorRoom=new GameObject(currentShopIsVillage?"Köy kahvehanesi iç mekânı":"Dükkân iç mekânı");
