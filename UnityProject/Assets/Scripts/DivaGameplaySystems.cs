@@ -516,6 +516,9 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(panel.transform,"ORTA",new Vector2(.5f,.63f),Vector2.zero,new Vector2(160,54),()=>SetGraphics(1));
         Button(panel.transform,"YÜKSEK",new Vector2(.5f,.63f),new Vector2(185,0),new Vector2(160,54),()=>SetGraphics(2));
         Button(panel.transform,footstepsEnabled?"YÜRÜME SESİ: AÇIK":"YÜRÜME SESİ: KAPALI",new Vector2(.5f,.43f),Vector2.zero,new Vector2(330,58),ToggleFootsteps);
+        CameraFollow cameraMode=FindObjectOfType<CameraFollow>();
+        bool firstPerson=cameraMode!=null&&cameraMode.IsFirstPerson;
+        Button(panel.transform,firstPerson?"KAMERA: 1. ŞAHIS":"KAMERA: 3. ŞAHIS",new Vector2(.5f,.28f),Vector2.zero,new Vector2(330,58),ToggleCameraMode);
         Button(panel.transform,"ANA MENÜ",new Vector2(.5f,0),new Vector2(0,28),new Vector2(220,54),ShowMainMenu);
         panel.SetActive(true);SetControlsLocked(true);
     }
@@ -524,6 +527,11 @@ public class DivaGameplaySystems : MonoBehaviour
         DivaGraphicsProfile.Apply(level);
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
         if(worldBootstrap!=null)worldBootstrap.ApplyGraphicsPreset();
+        OpenSettings();
+    }
+    void ToggleCameraMode(){
+        CameraFollow follow=FindObjectOfType<CameraFollow>();
+        if(follow!=null)follow.SetFirstPerson(!follow.IsFirstPerson);
         OpenSettings();
     }
     void ToggleFootsteps(){
