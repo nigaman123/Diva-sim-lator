@@ -22,7 +22,8 @@ public sealed class KekoAssetTextureImporter : AssetPostprocessor
         else
         {
             importer.textureType = TextureImporterType.Default;
-            importer.sRGBTexture = true;
+            // Roughness is a data map, not a color image: keep it linear.
+            importer.sRGBTexture = !assetPath.EndsWith("_Roughness.jpg");
         }
     }
 }
