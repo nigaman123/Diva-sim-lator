@@ -114,7 +114,7 @@ public class DivaCloudSave : MonoBehaviour
                 {
                     var cloud = JsonUtility.FromJson<SaveData>(req.downloadHandler.text);
                     if(cloud!=null){cloud.shopAffinity=NormalizeAffinity(cloud.shopAffinity);cloud.debt=Mathf.Clamp(cloud.debt,0,1000000);}
-                    if (cloud != null && cloud.found && cloud.revision >= local.revision)
+                    if (cloud != null && cloud.found && cloud.revision > local.revision)
                     {
                         revision=cloud.revision;
                         PlayerPrefs.SetString(DataKey,JsonUtility.ToJson(cloud));
@@ -125,7 +125,7 @@ public class DivaCloudSave : MonoBehaviour
                     // The device has a newer local revision or the cloud record is empty.
                     // Push it now, instead of waiting for another gameplay purchase/reward.
                     int cloudRevision=cloud!=null?Mathf.Max(0,cloud.revision):0;
-                    if(local.found && local.revision>cloudRevision)StartCoroutine(Upload(local));
+                    if(local.found && local.revision>=cloudRevision)StartCoroutine(Upload(local));
                 }
                 catch (Exception e) { Debug.LogWarning("Diva cloud save parse failed: " + e.Message); }
             }
