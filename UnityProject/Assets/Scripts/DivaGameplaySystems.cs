@@ -293,6 +293,9 @@ public class DivaGameplaySystems : MonoBehaviour
             Vector3[] patrol={spots[i]+new Vector3(2.45f,0,-.25f),spots[i]+new Vector3(2.15f,0,2.25f),spots[i]+new Vector3(-.3f,0,3.15f),spots[i]+new Vector3(-2.45f,0,1.85f),spots[i]+new Vector3(-2.1f,0,-.75f),spots[i]};
             int level=rival?i-(NeighbourCount-1):0;long ticks=0L;long.TryParse(PlayerPrefs.GetString("diva_npc_ask_ticks_"+i,"0"),out ticks);
             people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,patrolPoints=patrol,patrolIndex=0,moveSpeed=1.05f+(i%4)*.13f,rival=rival,rivalLevel=level,defeated=rival&&level<=defeatedRivals,animator=anim,uprightRotation=root.rotation,lastAskedUtcTicks=ticks};
+            // Use imported Low Poly Animated People models when the user has installed the selected pack.
+            // Keep the detailed procedural NPC as a safe fallback when no prefab is present.
+            KekoHumanModelLibrary.AttachNpc(root,i);
         }
     }
     void BuildHud()
