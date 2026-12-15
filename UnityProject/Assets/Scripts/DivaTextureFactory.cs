@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum DivaSurface { Asphalt, Grass, Plaster, Brick, Concrete, Fabric, Leather, BrushedMetal, Wood }
+public enum DivaSurface { Asphalt, Grass, Plaster, Brick, Concrete, Soil, Fabric, Leather, BrushedMetal, Wood }
 
 /// <summary>Shared tileable mobile albedo and normal maps for the Keko neighbourhood.</summary>
 public static class DivaTextureFactory
@@ -23,6 +23,8 @@ public static class DivaTextureFactory
             case DivaSurface.Plaster: realStem = "Concrete012"; break;
             case DivaSurface.Brick: realStem = "Bricks066"; break;
             case DivaSurface.Concrete: realStem = "Concrete012"; break;
+            case DivaSurface.Soil: realStem = "Ground037"; break;
+            case DivaSurface.BrushedMetal: realStem = "Metal063"; break;
         }
         if(!string.IsNullOrEmpty(realStem))
         {
