@@ -2,7 +2,6 @@
 using System;
 using System.IO;
 using System.Text;
-using System.Diagnostics;
 using UnityEditor;
 using UnityEngine;
 
@@ -49,7 +48,7 @@ public static class KekoReadyAssetSetup
             if (imported < 20)
                 throw new InvalidOperationException("Unity imported only " + imported + " building prefabs. Check the Console and FBX import errors.");
 
-            Debug.Log("KEKO READY ASSETS: imported " + city.Length + " suburban city prefabs and " + modular.Length + " modular building prefabs.\n" + output);
+            UnityEngine.Debug.Log("KEKO READY ASSETS: imported " + city.Length + " suburban city prefabs and " + modular.Length + " modular building prefabs.\n" + output);
             EditorUtility.DisplayDialog("Keko Simulator",
                 "Ready-made assets downloaded and imported.\n\nCity prefabs: " + city.Length +
                 "\nModular building prefabs: " + modular.Length +
@@ -58,7 +57,7 @@ public static class KekoReadyAssetSetup
         }
         catch (Exception ex)
         {
-            Debug.LogError("Keko asset setup failed: " + ex);
+            UnityEngine.Debug.LogError("Keko asset setup failed: " + ex);
             EditorUtility.DisplayDialog("Keko Simulator - Asset Setup Failed", ex.Message, "OK");
         }
         finally
@@ -75,7 +74,7 @@ public static class KekoReadyAssetSetup
         exitCode = -1;
         try
         {
-            ProcessStartInfo info = new ProcessStartInfo();
+            System.Diagnostics.ProcessStartInfo info = new System.Diagnostics.ProcessStartInfo();
             info.FileName = executable;
             info.Arguments = "-u \"" + script + "\"";
             info.WorkingDirectory = workingDirectory;
@@ -84,7 +83,7 @@ public static class KekoReadyAssetSetup
             info.RedirectStandardOutput = true;
             info.RedirectStandardError = true;
 
-            using (Process process = new Process())
+            using (System.Diagnostics.Process process = new System.Diagnostics.Process())
             {
                 process.StartInfo = info;
                 StringBuilder stdout = new StringBuilder();
