@@ -30,8 +30,14 @@ public static class DivaTextureFactory
         {
             Texture2D realAlbedo = Resources.Load<Texture2D>("Textures/Real/"+realStem+"_Color");
             Texture2D realNormal = Resources.Load<Texture2D>("Textures/Real/"+realStem+"_NormalGL");
+            Texture2D realRoughness = Resources.Load<Texture2D>("Textures/Real/"+realStem+"_Roughness");
             if(realAlbedo!=null)albedo=realAlbedo;
             if(realNormal!=null)normal=realNormal;
+            if(material.HasProperty("_RoughnessMap"))
+            {
+                material.SetTexture("_RoughnessMap", realRoughness);
+                material.SetFloat("_UseRoughnessMap", realRoughness!=null ? 1f : 0f);
+            }
         }
         if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", albedo);
         if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", albedo);
