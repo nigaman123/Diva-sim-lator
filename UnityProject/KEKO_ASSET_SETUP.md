@@ -1,26 +1,36 @@
-# Keko Simulator — selected asset setup
+# Keko Simulator — free assets only
 
-## Selected city
-The project uses the Kenney City Kit Suburban + Kenney Modular Buildings set, with ambientCG PBR ground/surface maps. These are permissively licensed assets. The existing city builder already tries to load the imported suburban building FBXs and tree models, and falls back to its procedural geometry when an asset is absent.
+No paid Asset Store package is required or selected.
 
-1. Open `UnityProject` in the Unity Editor.
-2. Run **Tools → Keko Simulator → Download and Import Ready Assets**.
-3. Wait for the FBX and texture import to finish. Check the Console for import errors.
+## City and environment (free CC0)
+The Android build downloads these free assets automatically:
+- Kenney City Kit Suburban — buildings, trees, fences and street props.
+- Kenney Modular Buildings — modular walls, windows, doors and roof pieces.
+- ambientCG surface maps — asphalt, brick, concrete, grass, ground and metal PBR textures.
+- Kenney UI Pack — interface sprites.
 
-## Selected characters (the two Asset Store packs are paid)
-- Player: Advanced People Pack 2.
-- NPCs: Low Poly Animated People.
+All downloaded environment packs are permissively licensed; the Kenney packs and ambientCG maps are CC0. The download step is part of `.github/workflows/unity-android.yml`.
 
-The paid packs are not included in this repository. After obtaining and importing them through your Unity Asset Store account:
+## Player model (free CC0)
+**Quaternius Universal Base Characters** — six Humanoid-rigged bases and 20 hairstyles; 5.0/5 from 21 ratings on the itch.io listing. Download the Standard ZIP at no cost; do not choose the optional paid Source ZIP.
+Official page: https://quaternius.itch.io/universal-base-characters
 
-1. Open **Tools → Keko Simulator → Character Pack Installer**.
-2. Drag one Advanced People Pack 2 character prefab into **Player prefab**.
-3. Drag up to 12 Low Poly Animated People prefabs into the NPC list. Prefer varied adult human characters with casual/streetwear outfits.
-4. Click **Install selected character prefabs**.
-5. The player prefab is copied to `Assets/Resources/Characters/KekoPlayer.prefab`; NPC prefabs are copied to `Assets/Resources/Characters/LowPolyPeople/`.
-6. Reimport and run the scene. The player loader uses the custom prefab when present; NPCs use the selected Low Poly prefabs when present. If the folders are empty, the procedural fallbacks remain active.
+## NPC models (free)
+**City-Themed Low-Poly Characters – Free Pack** — five rigged city characters (casual urban, athlete, doctor, delivery worker and office worker), Mixamo-compatible and mobile optimized. Free on the Unity Asset Store.
+Official page: https://assetstore.unity.com/packages/3d/characters/city-themed-low-poly-characters-free-pack-324242
 
-For best results, select upright humanoid prefabs facing Unity forward (+Z), with feet near the model origin. Keep animation controllers on NPC prefabs if the pack provides them.
+## Free animations (CC0)
+**Quaternius Universal Animation Library** — free Standard ZIP, humanoid locomotion and other animations, CC0.
+Official page: https://quaternius.itch.io/universal-animation-library
 
-## Honest build status
-Importing these files does not by itself validate the scene. Run a Unity Editor playtest and an Android build after importing. The repository does not include the paid model pack files, and this setup cannot purchase them or download them from a user's Asset Store account.
+## Import steps
+1. Add the two free character packs above to the Unity project. The Quaternius Standard download is free; the optional Source version is not needed.
+2. Open **Tools → Keko Simulator → Free Character Pack Installer**.
+3. Choose the Regular Male base from Quaternius as **Player model**.
+4. Add the five different City-Themed characters as NPCs.
+5. Click **Install free character models**.
+
+The installer creates actual Unity prefabs under `Assets/Resources/Characters`. It uses `PrefabUtility.SaveAsPrefabAsset`, so FBX model files are not merely renamed to `.prefab`.
+
+## Honest status
+The source project has free-asset integration code and a CC0 city downloader. The character model files are not committed to this repository until the free packs are imported into Unity. Importing and device testing are still required before calling the APK complete.
