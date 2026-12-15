@@ -277,6 +277,7 @@ public class DivaGameplaySystems : MonoBehaviour
         clockText=Label(go.transform,"GÜN 1 • 08:00",new Vector2(0,1),new Vector2(28,-126),new Vector2(230,30),16,TextAnchor.MiddleLeft);
         energyText=Label(go.transform,"ENERJİ: "+energy,new Vector2(0,1),new Vector2(28,-158),new Vector2(230,30),16,TextAnchor.MiddleLeft);
         BuildMinimap(go.transform);
+        BuildDestinationShortcuts(go.transform);
         messageText=Label(go.transform,"",new Vector2(.5f,1),new Vector2(0,-112),new Vector2(850,56),23,TextAnchor.MiddleCenter);
         Button(go.transform,"DEFTER",new Vector2(0,1),new Vector2(28,-28),new Vector2(170,58),OpenNotebook);
         Button(go.transform,"MENÜ",new Vector2(1,1),new Vector2(-145,-132),new Vector2(180,54),OpenMenu);
@@ -338,34 +339,82 @@ public class DivaGameplaySystems : MonoBehaviour
         if(interactButtonLabel!=null&&prompt!=null)interactButtonLabel.text="◆  "+prompt;
     }
     void BuildMinimap(Transform parent){
-        const int size=128;Texture2D texture=new Texture2D(size,size,TextureFormat.RGBA32,false);
-        Color grass=new Color(.2f,.39f,.24f),road=new Color(.2f,.22f,.24f),plaza=new Color(.66f,.59f,.48f),shop=new Color(.87f,.62f,.27f);
+        const int size=128;
+        Texture2D texture=new Texture2D(size,size,TextureFormat.RGBA32,false);
+        Color grass=new Color(.17f,.32f,.2f),forest=new Color(.09f,.2f,.13f);
+        Color road=new Color(.19f,.21f,.23f),plaza=new Color(.58f,.53f,.44f);
+        Color block=new Color(.68f,.65f,.57f),village=new Color(.47f,.39f,.28f);
         for(int y=0;y<size;y++)for(int x=0;x<size;x++){
-            float dx=x-63.5f,dy=y-63.5f;Color color=dx*dx+dy*dy<=60f*60f?grass:Color.clear;
-            if(color.a>0){
-                bool roadBand=Mathf.Abs(x-31)<3||Mathf.Abs(x-97)<3||Mathf.Abs(y-24)<3||Mathf.Abs(y-104)<3||Mathf.Abs(y-17)<3||Mathf.Abs(y-113)<3;
-                bool centerRoad=Mathf.Abs(x-63.5f)<3||Mathf.Abs(y-63.5f)<3;
-                if(roadBand||centerRoad)color=road;
-                else if(Mathf.Abs(x-63.5f)<25&&Mathf.Abs(y-63.5f)<34)color=plaza;
-            }
-            texture.SetPixel(x,y,color);
+            Color c=y>78?forest:grass;
+            bool roads=Mathf.Abs(x-64)<=2||Mathf.Abs(x-40)<=1||Mathf.Abs(x-88)<=1||
+                Mathf.Abs(y-20)<=2||Mathf.Abs(y-38)<=2||Mathf.Abs(y-56)<=2||Mathf.Abs(y-60)<=1;
+            if(roads)c=road;
+            if(x>43&&x<85&&y>27&&y<69)c=plaza;
+            if(y>103&&x>46&&x<82)c=village;
+            if(y>28&&y<69&&x>25&&x<103&&((x%13)<6)&&((y%13)<7))c=block;
+            if(y>80&&y<100&&x>20&&x<108&&((x/9+y/7)%4==0))c=forest;
+            texture.SetPixel(x,y,c);
         }
-        for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++){
-            int cx=64+side*48,cy=64+Mathf.RoundToInt((-26+i*13)*1.02f);
-            for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)if(x*x+y*y<=5)texture.SetPixel(Mathf.Clamp(cx+x,0,127),Mathf.Clamp(cy+y,0,127),shop);
+        // Main roads connect the square, outer residences, forest trail and village.
+        for(int x=27;x<102;x++)for(int w=-1;w<=1;w++){
+            texture.SetPixel(x,38+w,road);
+            texture.SetPixel(x,56+w,road);
         }
-        // Mark the ten new apartment blocks on the outer residential streets.
+        for(int y=38;y<116;y++)for(int w=-1;w<=1;w++)texture.SetPixel(64+w,y,road);
+        // Store markers on both sides of the market street.
         for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++){
-            float[] blockPositions={-42f,-21f,21f,42f,53f};
-            int cx=64+Mathf.RoundToInt(blockPositions[i]*1.02f),cy=64+Mathf.RoundToInt(side*54*1.02f);
+            int cx=64+side*34,cy=26+i*8;
             for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)
-                if(Mathf.Abs(x)<=1||Mathf.Abs(y)<=1)texture.SetPixel(Mathf.Clamp(cx+x,0,127),Mathf.Clamp(cy+y,0,127),new Color(.78f,.79f,.82f));
+                if(x*x+y*y<=5)texture.SetPixel(Mathf.Clamp(cx+x,0,127),Mathf.Clamp(cy+y,0,127),new Color(.94f,.67f,.28f));
         }
+        // The village square and its houses.
+        for(int x=48;x<81;x+=7)for(int y=106;y<121;y+=6)
+            texture.SetPixel(x,y,new Color(.78f,.65f,.48f));
+        // Distinct forest clearing for the hidden hut.
+        for(int y=83;y<91;y++)for(int x=20;x<40;x++)texture.SetPixel(x,y,new Color(.33f,.34f,.2f));
         texture.Apply(false,true);
-        GameObject map=new GameObject("Round neighbourhood minimap",typeof(Image));map.transform.SetParent(parent,false);
-        RectTransform mapRect=map.GetComponent<RectTransform>();mapRect.anchorMin=mapRect.anchorMax=new Vector2(0,1);mapRect.pivot=new Vector2(.5f,.5f);mapRect.anchoredPosition=new Vector2(96,-240);mapRect.sizeDelta=new Vector2(132,132);
-        Image mapImage=map.GetComponent<Image>();mapImage.sprite=Sprite.Create(texture,new Rect(0,0,size,size),new Vector2(.5f,.5f),100);mapImage.color=Color.white;mapImage.raycastTarget=false;
-        Text arrow=Label(map.transform,"▲",new Vector2(.5f,.5f),Vector2.zero,new Vector2(30,30),23,TextAnchor.MiddleCenter);arrow.color=new Color(1f,.94f,.62f);minimapPlayerMarker=arrow.rectTransform;
+        GameObject map=new GameObject("Right-side top-down neighbourhood map",typeof(Image));
+        map.transform.SetParent(parent,false);
+        RectTransform mapRect=map.GetComponent<RectTransform>();
+        mapRect.anchorMin=mapRect.anchorMax=new Vector2(1,1);mapRect.pivot=new Vector2(.5f,.5f);
+        mapRect.anchoredPosition=new Vector2(-110,-205);mapRect.sizeDelta=new Vector2(164,164);
+        Image mapImage=map.GetComponent<Image>();
+        mapImage.sprite=Sprite.Create(texture,new Rect(0,0,size,size),new Vector2(.5f,.5f),100);
+        mapImage.color=Color.white;mapImage.raycastTarget=false;
+        Outline outline=map.AddComponent<Outline>();outline.effectColor=new Color(.75f,.7f,.56f,.9f);outline.effectDistance=new Vector2(2,-2);
+        Text arrow=Label(map.transform,"▲",new Vector2(.5f,.5f),Vector2.zero,new Vector2(28,28),22,TextAnchor.MiddleCenter);
+        arrow.color=new Color(1f,.94f,.62f);minimapPlayerMarker=arrow.rectTransform;
+        Text destination=Label(map.transform,"◆",new Vector2(.5f,.5f),Vector2.zero,new Vector2(22,22),20,TextAnchor.MiddleCenter);
+        destination.color=new Color(1f,.78f,.16f);minimapDestinationMarker=destination.rectTransform;
+        destination.gameObject.SetActive(false);
+    }
+    void BuildDestinationShortcuts(Transform parent){
+        string[] labels={"BAKKAL","BERBER","ÇAY OCAĞI","KAHVEHANE","MARKET","BUTİK","FIRIN","TAMİRCİ","KÖY KAHVESİ"};
+        for(int i=0;i<labels.Length;i++){
+            int index=i;
+            Button(parent,labels[i],new Vector2(1,1),new Vector2(-110,-300-i*26),new Vector2(164,23),()=>SetDestinationShortcut(index));
+        }
+    }
+    void SetDestinationShortcut(int index){
+        Vector3[] locations={
+            new Vector3(-44f,0f,-26f),new Vector3(-44f,0f,-13f),new Vector3(-44f,0f,0f),
+            new Vector3(-44f,0f,13f),new Vector3(-44f,0f,26f),new Vector3(44f,0f,-26f),
+            new Vector3(44f,0f,13f),new Vector3(44f,0f,26f),new Vector3(-30f,0f,153f)
+        };
+        string[] labels={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Fırın","Tamirci","Köy kahvehanesi"};
+        if(index<0||index>=locations.Length)return;
+        SetDestinationTarget(locations[index],labels[index]);
+    }
+    void SetDestinationTarget(Vector3 target,string label){
+        if(insideShop||insideHome||insideNightHut){Show("İç mekândayken haritada hedef seçemezsin.");return;}
+        destinationTarget=new Vector3(target.x,0f,target.z);destinationActive=true;
+        if(destinationMarker!=null)Destroy(destinationMarker);
+        destinationMarker=new GameObject("Player map destination marker");destinationMarker.transform.position=destinationTarget+Vector3.up*.04f;
+        GameObject ring=GameObject.CreatePrimitive(PrimitiveType.Cylinder);ring.name="Destination ring";
+        ring.transform.SetParent(destinationMarker.transform,false);ring.transform.localPosition=new Vector3(0,.08f,0);
+        ring.transform.localScale=new Vector3(.62f,.055f,.62f);ring.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.72f,.08f));
+        Destroy(ring.GetComponent<Collider>());
+        Show(label+" haritada işaretlendi. Sarı işareti takip et.");
     }
     void UpdateHudLocation(){
         if(player==null)return;
@@ -375,9 +424,17 @@ public class DivaGameplaySystems : MonoBehaviour
         int minute=worldBootstrap!=null?worldBootstrap.CurrentMinute:0;
         if(clockText)clockText.text="GÜN "+day+" • "+hour.ToString("00")+":"+minute.ToString("00");
         if(areaText){string area=Mathf.Abs(player.position.x)>35f?"ÇARŞI":player.position.z>17f?"MEYDAN":player.position.z< -17f?"MAHALLE":"MEYDAN";areaText.text=area;}
+        Vector2 mapPosition=new Vector2(Mathf.Clamp((player.position.x+84f)/168f,0f,1f)-.5f,Mathf.Clamp((player.position.z+84f)/282f,0f,1f)-.5f);
         if(minimapPlayerMarker){
-            minimapPlayerMarker.anchoredPosition=new Vector2(Mathf.Clamp(player.position.x/55f,-1f,1f)*53f,Mathf.Clamp(player.position.z/55f,-1f,1f)*53f);
+            minimapPlayerMarker.anchoredPosition=new Vector2(mapPosition.x*140f,mapPosition.y*140f);
             minimapPlayerMarker.localRotation=Quaternion.Euler(0,0,-player.eulerAngles.y);
+        }
+        if(minimapDestinationMarker){
+            minimapDestinationMarker.gameObject.SetActive(destinationActive);
+            if(destinationActive){
+                Vector2 destinationPosition=new Vector2(Mathf.Clamp((destinationTarget.x+84f)/168f,0f,1f)-.5f,Mathf.Clamp((destinationTarget.z+84f)/282f,0f,1f)-.5f);
+                minimapDestinationMarker.anchoredPosition=new Vector2(destinationPosition.x*140f,destinationPosition.y*140f);
+            }
         }
     }
     void ShowMainMenu(){
@@ -721,10 +778,7 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void SetDestinationFromMap(Vector2 uv){
         if(insideShop||insideHome){Show("Binanın içindeyken haritada hedef seçemezsin.");return;}
-        destinationTarget=new Vector3(Mathf.Lerp(-80f,80f,uv.x),0,Mathf.Lerp(-80f,120f,uv.y));destinationActive=true;
-        if(destinationMarker!=null)Destroy(destinationMarker);
-        destinationMarker=new GameObject("Player map destination marker");destinationMarker.transform.position=destinationTarget+Vector3.up*.04f;
-        GameObject ring=GameObject.CreatePrimitive(PrimitiveType.Cylinder);ring.name="Destination ring";ring.transform.SetParent(destinationMarker.transform,false);ring.transform.localPosition=new Vector3(0,.08f,0);ring.transform.localScale=new Vector3(.62f,.055f,.62f);ring.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.72f,.08f));Destroy(ring.GetComponent<Collider>());
+        SetDestinationTarget(new Vector3(Mathf.Lerp(-84f,84f,uv.x),0f,Mathf.Lerp(-84f,198f,uv.y)),"Harita hedefi");
         GameObject beacon=GameObject.CreatePrimitive(PrimitiveType.Sphere);beacon.name="Destination beacon";beacon.transform.SetParent(destinationMarker.transform,false);beacon.transform.localPosition=new Vector3(0,1.6f,0);beacon.transform.localScale=Vector3.one*.42f;beacon.GetComponent<Renderer>().sharedMaterial=Mat(new Color(1f,.25f,.12f));Destroy(beacon.GetComponent<Collider>());
         Show("HEDEF HARİTADA İŞARETLENDİ! Joystick ile oraya ilerle.");ClosePanel();
     }
