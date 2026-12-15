@@ -377,7 +377,7 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void ShowMainMenu(){
         foreach(Transform child in panel.transform)Destroy(child.gameObject);
-        Image panelImage=panel.GetComponent<Image>();if(panelImage)panelImage.color=new Color(.025f,.04f,.055f,.42f);
+        Image panelImage=panel.GetComponent<Image>();if(panelImage){if(KekoUiAssetLibrary.PanelSprite!=null){panelImage.sprite=KekoUiAssetLibrary.PanelSprite;panelImage.type=Image.Type.Sliced;}panelImage.color=new Color(.025f,.04f,.055f,.82f);}
         Label(panel.transform,"KEKO SİMÜLATÖR",new Vector2(.24f,.84f),Vector2.zero,new Vector2(520,86),42,TextAnchor.MiddleCenter);
         Label(panel.transform,"MAHALLEDE KENDİ YOLUNU ÇİZ",new Vector2(.24f,.76f),Vector2.zero,new Vector2(520,40),19,TextAnchor.MiddleCenter);
         Button(panel.transform,"BAŞLAT",new Vector2(.24f,.62f),Vector2.zero,new Vector2(360,58),StartGameFromMenu);
@@ -774,6 +774,8 @@ public class DivaGameplaySystems : MonoBehaviour
         else if(key.Contains("HARİTA")||key.Contains("DEFTER")||key.Contains("AYAR")){fill=new Color(.10f,.28f,.43f,.98f);edge=new Color(.35f,.72f,1f,.95f);}
         else if(key.Contains("KAPAT")||key.Contains("ÇIK")||key.Contains("İPTAL")){fill=new Color(.32f,.12f,.15f,.98f);edge=new Color(1f,.42f,.42f,.95f);}
         else if(key.Contains("İŞ")||key.Contains("GÖREV")||key.Contains("MOTOR")){fill=new Color(.38f,.25f,.09f,.98f);edge=new Color(1f,.72f,.25f,.95f);}
+        Sprite kenneyButton=KekoUiAssetLibrary.ButtonSprite;
+        if(kenneyButton!=null){buttonImage.sprite=kenneyButton;buttonImage.type=Image.Type.Sliced;}
         buttonImage.color=fill;
         Outline buttonOutline=g.AddComponent<Outline>();buttonOutline.effectColor=edge;buttonOutline.effectDistance=new Vector2(2f,-2f);
         var r=g.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=anchor;r.pivot=anchor;r.anchoredPosition=pos;r.sizeDelta=size;
