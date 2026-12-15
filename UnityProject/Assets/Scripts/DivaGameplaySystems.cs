@@ -321,10 +321,10 @@ public class DivaGameplaySystems : MonoBehaviour
     GameObject CreateInteractionButton(Transform parent){
         GameObject g=new GameObject("Yaklaşınca beliren etkileşim",typeof(Image),typeof(Button));
         g.transform.SetParent(parent,false);
-        RectTransform r=g.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=new Vector2(1,0);r.pivot=new Vector2(.5f,.5f);r.anchoredPosition=new Vector2(-130,135);r.sizeDelta=new Vector2(218,72);
+        RectTransform r=g.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=new Vector2(1,0);r.pivot=new Vector2(.5f,.5f);r.anchoredPosition=new Vector2(-126,142);r.sizeDelta=new Vector2(196,60);
         Image image=g.GetComponent<Image>();image.color=new Color(.08f,.42f,.68f,.97f);
-        Outline outline=g.AddComponent<Outline>();outline.effectColor=new Color(.35f,.82f,1f,.95f);outline.effectDistance=new Vector2(2f,-2f);
-        interactButtonLabel=Label(g.transform,"YAKLAŞ",new Vector2(.5f,.5f),Vector2.zero,new Vector2(204,64),22,TextAnchor.MiddleCenter);
+        Outline outline=g.AddComponent<Outline>();outline.effectColor=new Color(.35f,.82f,1f,.95f);outline.effectDistance=new Vector2(1.5f,-1.5f);
+        interactButtonLabel=Label(g.transform,"YAKLAŞ",new Vector2(.5f,.5f),Vector2.zero,new Vector2(184,54),18,TextAnchor.MiddleCenter);
         Button button=g.GetComponent<Button>();button.onClick.AddListener(Interact);
         g.SetActive(false);return g;
     }
@@ -356,7 +356,7 @@ public class DivaGameplaySystems : MonoBehaviour
                 float d=Vector3.Distance(player.position,person.root.position);
                 if(d<best){best=d;nearest=person;}
             }
-            if(nearest!=null)prompt="KONUŞ";
+            if(nearest!=null)prompt="KONUŞ: "+nearest.name;
             else{
                 float[] sx={-44f,44f};
                 for(int side=0;side<2;side++)for(int index=0;index<5;index++){
