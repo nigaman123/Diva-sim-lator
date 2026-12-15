@@ -35,7 +35,7 @@ public class DivaGameplaySystems : MonoBehaviour
         new[]{"Siyah çerçeve gözlük","Mavi spor gözlük","Altın çerçeve gözlük"}
     };
     readonly int[][] wardrobePrices={new[]{0,420,460,520,390},new[]{0,280,360,250,310},new[]{0,300,340,420,380},new[]{0,180,180,220,250},new[]{0,160,190}};
-    bool insideShop, insideHome, initialized,homeOwned; bool[] homeFurnitureOwned=new bool[3]; GameObject[] homeFurnitureObjects=new GameObject[3]; int currentShopSide; float currentShopZ; GameObject interiorRoom; Vector3 shopExitPosition;
+    bool insideShop, insideHome, initialized,homeOwned; bool[] homeFurnitureOwned=new bool[3]; GameObject[] homeFurnitureObjects=new GameObject[3]; int currentShopSide; float currentShopZ; bool currentShopIsVillage; GameObject interiorRoom; Vector3 shopExitPosition,shopInteriorDoor;
     int energy=100,hunger=100,thirst=100; float energyDrainTimer,survivalDrainTimer; float nextHudRefresh; Vector3 homeReturnPosition; float nextNpcBumpCheck;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
     int currentShopIndex=-1, activeJobShopIndex=-1; Transform richUncle; GameObject[] uncleCollectibles=new GameObject[6]; bool uncleMissionActive; int uncleCollected,uncleLastMissionDay; bool motorRacePending,motorRaceActive; int motorRaceCheckpoint; float motorRaceStartedAt; GameObject motorRaceMarker; readonly Vector3[] motorRacePoints={new Vector3(0,.1f,-33),new Vector3(32,.1f,-33),new Vector3(32,.1f,33),new Vector3(-32,.1f,33),new Vector3(-32,.1f,-33),new Vector3(0,.1f,-33)}; int[] shopAffinity=new int[10]; long[] lastShopTalkTicks=new long[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
@@ -302,8 +302,10 @@ public class DivaGameplaySystems : MonoBehaviour
         if(interactButton==null||player==null)return;
         if(panel!=null&&panel.activeSelf){interactButton.SetActive(false);return;}
         string prompt=null;
-        if(insideShop)prompt="DÜKKÂNDAN ÇIK";
-        else if(insideHome){
+        if(insideShop){
+            if(Vector3.Distance(player.position,shopInteriorDoor)<2.75f)prompt="DÜKKÂNDAN ÇIK";
+            else if(shopkeeperVisual!=null&&Vector3.Distance(player.position,shopkeeperVisual.transform.position)<3.5f)prompt="ESNAFLA KONUŞ";
+        }else if(insideHome){
             if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeBedPosition)<2.8f)prompt="UYU / DİNLEN";
             else if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeDoorPosition)<2.8f)prompt="DIŞARI ÇIK";
         }else if(worldBootstrap!=null&&worldBootstrap.IsRiding)prompt="MOTORDAN İN";
@@ -327,6 +329,9 @@ public class DivaGameplaySystems : MonoBehaviour
                     Vector3 door=new Vector3(sx[side]+(side==0?4.68f:-4.68f),0,z-2.55f);
                     if(Vector3.Distance(player.position,door)<3.6f)prompt="DÜKKÂNA GİR";
                 }
+                Vector3 villageDoor=new Vector3(-25.44f,0,150.45f);
+                if(string.IsNullOrEmpty(prompt)&&Vector3.Distance(player.position,villageDoor)<3.6f)
+                    prompt="KÖY KAHVEHANESİNE GİR";
             }
         }
         interactButton.SetActive(!string.IsNullOrEmpty(prompt));
@@ -798,7 +803,7 @@ public class DivaGameplaySystems : MonoBehaviour
     void ClosePanel()
     {
         if(panel!=null)panel.SetActive(false);
-        SetControlsLocked(insideShop);
+        SetControlsLocked(false);
     }
     void OpenPanel(string title,string body)
     {
@@ -828,7 +833,12 @@ public class DivaGameplaySystems : MonoBehaviour
             if(worldBootstrap!=null&&Vector3.Distance(player.position,worldBootstrap.HomeDoorPosition)<2.8f){ExitHome();return;}
             Show("Yatağa yaklaşarak uyuyabilir, kapıya yaklaşarak dışarı çıkabilirsin.");return;
         }
-        if(insideShop){ExitShop();return;}
+        if(insideShop){
+            if(Vector3.Distance(player.position,shopInteriorDoor)<2.8f){ExitShop();return;}
+            if(shopkeeperVisual!=null&&Vector3.Distance(player.position,shopkeeperVisual.transform.position)<3.6f){OpenShop();return;}
+            Show("Dışarı çıkmak için kapıya, sohbet etmek için esnafa yaklaş.");
+            return;
+        }
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
         if(worldBootstrap!=null&&worldBootstrap.IsRiding){worldBootstrap.DismountMotorbike(player);Show("Motordan indin. Yeniden binmek için motosiklete yaklaş.");return;}
         if(richUncle!=null&&Vector3.Distance(player.position,richUncle.position)<3.2f){OpenUncleMission();return;}
@@ -863,7 +873,13 @@ public class DivaGameplaySystems : MonoBehaviour
                 shopExitPosition=new Vector3(door.x-currentShopSide*1.5f,.12f,door.z);
             }
         }
-        if(shop>=0){EnterShop();return;}
+        if(shop>=0){currentShopIsVillage=false;EnterShop();return;}
+        Vector3 villageDoor=new Vector3(-25.44f,0,150.45f);
+        if(Vector3.Distance(player.position,villageDoor)<3.6f){
+            currentShopIndex=3;currentShopSide=-1;currentShopZ=153f;currentShopIsVillage=true;
+            shopExitPosition=new Vector3(-23.94f,.12f,150.45f);
+            EnterShop();return;
+        }
         Show("Bir mahalleliye veya dükkân kapısına yaklaş.");
     }
     void OpenHomePurchaseMenu(){
@@ -1041,27 +1057,32 @@ public class DivaGameplaySystems : MonoBehaviour
     {
         insideShop=true;
         if(interiorRoom!=null)Destroy(interiorRoom);
-        interiorRoom=new GameObject("Opaque 2D shop interior");
-        Vector3 center=new Vector3(currentShopSide*48f,0,currentShopZ);
+        if(shopkeeperVisual!=null)Destroy(shopkeeperVisual);
+        interiorRoom=new GameObject(currentShopIsVillage?"Köy kahvehanesi iç mekânı":"Dükkân iç mekânı");
+        Vector3 center=currentShopIsVillage?new Vector3(-30f,0,153f):new Vector3(currentShopSide*48f,0,currentShopZ);
+        shopInteriorDoor=center+new Vector3(-currentShopSide*3.2f,.12f,-2.55f);
         RoomBlock(center+Vector3.down*.12f,new Vector3(8,.24f,8),new Color(.56f,.43f,.32f));
         RoomBlock(center+new Vector3(0,1.6f,4f),new Vector3(8,3.2f,.2f),new Color(.82f,.76f,.67f));
         RoomBlock(center+new Vector3(currentShopSide*4f,1.6f,0),new Vector3(.2f,3.2f,8),new Color(.82f,.76f,.67f));
         RoomBlock(center+new Vector3(-currentShopSide*4f,1.6f,0),new Vector3(.2f,3.2f,8),new Color(.82f,.76f,.67f));
         RoomBlock(center+new Vector3(0,1.6f,-4f),new Vector3(8,3.2f,.2f),new Color(.82f,.76f,.67f));
         var backdrop=GameObject.CreatePrimitive(PrimitiveType.Quad);
-        backdrop.name="2D outside-view backdrop";backdrop.transform.SetParent(interiorRoom.transform);
+        backdrop.name="Street view through shop window";backdrop.transform.SetParent(interiorRoom.transform);
         backdrop.transform.position=center+new Vector3(0,1.65f,3.86f);backdrop.transform.rotation=Quaternion.Euler(0,180,0);backdrop.transform.localScale=new Vector3(7.5f,2.8f,1);
         Destroy(backdrop.GetComponent<Collider>());
         var mat=new Material(ResolveDivaShader());
         if(mat.HasProperty("_MainTex"))mat.mainTexture=MakeOutdoorIllustration();
         backdrop.GetComponent<Renderer>().sharedMaterial=mat;
-        player.position=center+new Vector3(0,.12f,0);
+        player.position=center+new Vector3(0,.12f,-.85f);
+        player.rotation=Quaternion.LookRotation(Vector3.forward);
         BuildShopInteriorProps(center,currentShopIndex);
         BuildShopkeeper(center+new Vector3(0,.12f,2.1f),currentShopIndex);
         if(worldBootstrap==null)worldBootstrap=FindObjectOfType<DivaWorldBootstrap>();
-        if(worldBootstrap!=null)worldBootstrap.SetMovementEnabled(false);
+        if(worldBootstrap!=null)worldBootstrap.SetMovementEnabled(true);
         CameraFollow cameraFollow=FindObjectOfType<CameraFollow>();if(cameraFollow!=null)cameraFollow.SetIndoor(true);
-        OpenShop();
+        if(panel!=null)panel.SetActive(false);
+        SetControlsLocked(false);
+        Show(currentShopIsVillage?"Köy kahvehanesine girdin. Esnafın yanına veya çıkış kapısına yaklaş.":"Dükkâna girdin. Esnafın yanına veya çıkış kapısına yaklaş.");
     }
     void RoomBlock(Vector3 position,Vector3 scale,Color color)
     {
@@ -1338,6 +1359,7 @@ public class DivaGameplaySystems : MonoBehaviour
     }
     void ExitShop(){
         insideShop=false;
+        currentShopIsVillage=false;
         if(interiorRoom!=null){Destroy(interiorRoom);interiorRoom=null;}
         if(shopkeeperVisual!=null){Destroy(shopkeeperVisual);shopkeeperVisual=null;}
         player.position=shopExitPosition;
