@@ -394,7 +394,7 @@ public class DivaGameplaySystems : MonoBehaviour
         destination.gameObject.SetActive(false);
     }
     void BuildDestinationShortcuts(Transform parent){
-        string[] labels={"BAKKAL","BERBER","ÇAY OCAĞI","KAHVEHANE","MARKET","BUTİK","FIRIN","TAMİRCİ","KÖY KAHVESİ"};
+        string[] labels={"BAKKAL","BERBER","ÇAY OCAĞI","KAHVEHANE","MARKET","BUTİK","KUAFÖR","AKSESUARCI","FIRIN","TAMİRCİ","KÖY KAHVESİ"};
         for(int i=0;i<labels.Length;i++){
             int index=i;
             Button(parent,labels[i],new Vector2(1,1),new Vector2(-110,-300-i*26),new Vector2(164,23),()=>SetDestinationShortcut(index));
@@ -404,9 +404,10 @@ public class DivaGameplaySystems : MonoBehaviour
         Vector3[] locations={
             new Vector3(-44f,0f,-26f),new Vector3(-44f,0f,-13f),new Vector3(-44f,0f,0f),
             new Vector3(-44f,0f,13f),new Vector3(-44f,0f,26f),new Vector3(44f,0f,-26f),
-            new Vector3(44f,0f,13f),new Vector3(44f,0f,26f),new Vector3(-30f,0f,153f)
+            new Vector3(44f,0f,-13f),new Vector3(44f,0f,0f),new Vector3(44f,0f,13f),
+            new Vector3(44f,0f,26f),new Vector3(-30f,0f,153f)
         };
-        string[] labels={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Fırın","Tamirci","Köy kahvehanesi"};
+        string[] labels={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Tamirci","Köy kahvehanesi"};
         if(index<0||index>=locations.Length)return;
         SetDestinationTarget(locations[index],labels[index]);
     }
