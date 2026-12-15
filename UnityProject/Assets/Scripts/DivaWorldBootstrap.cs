@@ -282,8 +282,47 @@ public class DivaWorldBootstrap : MonoBehaviour
             S("Fountain bollard cap",new Vector3(x,.88f,23.5f),new Vector3(.28f,.18f,.28f),gold);
         }
     }
+    bool TryBuildCityAsset(string assetName,Vector3 center,Vector3 targetSize,float yaw,string instanceName,bool addCollider=true){
+        GameObject prefab=Resources.Load<GameObject>("Environment/City/"+assetName);
+        if(prefab==null)return false;
+        GameObject instance=Instantiate(prefab);
+        instance.name=instanceName;
+        instance.transform.rotation=Quaternion.Euler(0,yaw,0);
+        instance.transform.position=Vector3.zero;
+        Renderer[] renderers=instance.GetComponentsInChildren<Renderer>(true);
+        if(renderers==null||renderers.Length==0){Destroy(instance);return false;}
+        Bounds bounds=renderers[0].bounds;
+        for(int i=1;i<renderers.Length;i++)bounds.Encapsulate(renderers[i].bounds);
+        Vector3 size=bounds.size;
+        if(size.x<.001f||size.y<.001f||size.z<.001f){Destroy(instance);return false;}
+        float fit=Mathf.Min(targetSize.x/size.x,targetSize.y/size.y,targetSize.z/size.z);
+        instance.transform.localScale=Vector3.one*fit;
+        bounds=renderers[0].bounds;
+        for(int i=1;i<renderers.Length;i++)bounds.Encapsulate(renderers[i].bounds);
+        instance.transform.position+=new Vector3(center.x-bounds.center.x,center.y-bounds.min.y,center.z-bounds.center.z);
+        if(addCollider){
+            BoxCollider box=instance.GetComponent<BoxCollider>();
+            if(box==null)box=instance.AddComponent<BoxCollider>();
+            Vector3 worldCenter=center+Vector3.up*(targetSize.y*.5f);
+            Vector3 scale=instance.transform.lossyScale;
+            box.center=instance.transform.InverseTransformPoint(worldCenter);
+            box.size=new Vector3(targetSize.x/Mathf.Max(.001f,Mathf.Abs(scale.x)),targetSize.y/Mathf.Max(.001f,Mathf.Abs(scale.y)),targetSize.z/Mathf.Max(.001f,Mathf.Abs(scale.z)));
+        }
+        return true;
+    }
     void BuildResidentialBlock(Vector3 center,int side,Material facade,int number){
         float frontZ=center.z-side*4.3f;
+        char model=(char)('a'+((number-1)%11));
+        if(TryBuildCityAsset("building-type-"+model,center,new Vector3(9.2f,10.5f,8.6f),side==1?180f:0f,"Kenney suburban building "+number,true)){
+            GameObject sign=new GameObject("Apartment number sign "+number);
+            sign.transform.position=new Vector3(center.x,2.45f,frontZ-side*.22f);
+            sign.transform.rotation=Quaternion.Euler(0,side==1?180f:0f,0);
+            TextMesh label=sign.AddComponent<TextMesh>();
+            label.text="NO "+number;label.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
+            label.fontSize=30;label.characterSize=.16f;label.anchor=TextAnchor.MiddleCenter;
+            label.alignment=TextAlignment.Center;label.color=Color.white;
+            return;
+        }
         B("Outer apartment block "+number,center+Vector3.up*5.25f,new Vector3(9.2f,10.5f,8.6f),facade);
         B("Apartment ground floor plinth "+number,center+new Vector3(0,.42f,0),new Vector3(9.35f,.84f,8.72f),stone);
         BVisual("Apartment roof trim "+number,center+Vector3.up*10.62f,new Vector3(9.55f,.25f,8.95f),roof);
@@ -478,6 +517,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         IsRiding=false;CurrentSpeedKmh=0f;SetVehiclePedalsVisible(false);motorbikeInteractAfter=Time.time+1.5f;CameraFollow follow=FindObjectOfType<CameraFollow>();if(follow!=null)follow.SetRideMode(false);
     }
     void Tree(Vector3 p){
+        if(TryBuildCityAsset("tree-large",p,new Vector3(4.8f,5.5f,4.8f),0f,"Kenney low-poly tree",false))return;
         C("Mature tree trunk",p+Vector3.up*1.55f,new Vector3(.48f,1.55f,.48f),bark,Quaternion.identity);
         for(int side=-1;side<=1;side+=2){
             C("Tree branch",p+new Vector3(side*.48f,2.65f,.02f),new Vector3(.18f,.82f,.18f),bark,Quaternion.Euler(0,0,side*-28));
