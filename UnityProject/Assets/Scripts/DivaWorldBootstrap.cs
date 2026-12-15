@@ -271,10 +271,9 @@ public class DivaWorldBootstrap : MonoBehaviour
             BVisual("Village field fence upper rail",new Vector3(x+2f,.92f,187f),new Vector3(4f,.12f,.12f),villageTrim);
         }
         for(int i=0;i<5;i++){
-            C("Village hay bale",new Vector3(37f+i*2.2f,.56f,181f),new Vector3(1.15f,.75f,1.15f),gold,Quaternion.identity);
-            GameObject bale=GameObject.Find("Village hay bale");
-            // The visual hay props are decorative and should not obstruct the player.
-            if(bale!=null){Collider baleCollider=bale.GetComponent<Collider>();if(baleCollider!=null)Destroy(baleCollider);}
+            GameObject bale=C("Village hay bale",new Vector3(37f+i*2.2f,.56f,181f),new Vector3(1.15f,.75f,1.15f),gold,Quaternion.identity);
+            // Decorative hay props should not obstruct the player.
+            Collider baleCollider=bale.GetComponent<Collider>();if(baleCollider!=null)Destroy(baleCollider);
         }
         Tree(new Vector3(-45f,0,145f));Tree(new Vector3(-45f,0,174f));
         Tree(new Vector3(34f,0,143f));Tree(new Vector3(72f,0,160f));Tree(new Vector3(72f,0,180f));
