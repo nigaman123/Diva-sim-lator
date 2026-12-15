@@ -4,43 +4,48 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>Copies user-selected Asset Store character prefabs into Resources paths used by the game.</summary>
+/// <summary>
+/// Imports only free character assets selected by the project owner.
+/// Player source: Quaternius Universal Base Characters (free CC0).
+/// NPC source: City-Themed Low-Poly Characters (free Unity Asset Store pack).
+/// </summary>
 public sealed class KekoCharacterPackInstaller : EditorWindow
 {
-    GameObject playerPrefab;
-    readonly List<GameObject> npcPrefabs = new List<GameObject>();
+    GameObject playerModel;
+    readonly List<GameObject> npcModels = new List<GameObject>();
 
-    [MenuItem("Tools/Keko Simulator/Character Pack Installer")]
+    [MenuItem("Tools/Keko Simulator/Free Character Pack Installer")]
     static void Open()
     {
-        GetWindow<KekoCharacterPackInstaller>("Keko Character Packs");
+        GetWindow<KekoCharacterPackInstaller>("Free Keko Characters");
     }
 
     void OnGUI()
     {
         EditorGUILayout.HelpBox(
-            "Player: choose one Advanced People Pack 2 prefab. NPCs: choose varied Low Poly Animated People prefabs. " +
-            "The paid packs must first be imported through your own Unity Asset Store account.",
+            "FREE ONLY. Player: choose the Regular Male model from Quaternius Universal Base Characters. " +
+            "NPCs: choose varied models from City-Themed Low-Poly Characters. Both packs have free downloads; " +
+            "no paid Asset Store package is required.",
             MessageType.Info);
 
-        EditorGUILayout.LabelField("Player — Advanced People Pack 2", EditorStyles.boldLabel);
-        playerPrefab = (GameObject)EditorGUILayout.ObjectField("Player prefab", playerPrefab, typeof(GameObject), false);
+        EditorGUILayout.LabelField("Player — Quaternius Universal Base Characters (CC0)", EditorStyles.boldLabel);
+        playerModel = (GameObject)EditorGUILayout.ObjectField("Player model", playerModel, typeof(GameObject), false);
 
         EditorGUILayout.Space(8);
-        EditorGUILayout.LabelField("NPCs — Low Poly Animated People", EditorStyles.boldLabel);
-        for (int i = 0; i < npcPrefabs.Count; i++)
+        EditorGUILayout.LabelField("NPCs — City-Themed Low-Poly Characters (FREE)", EditorStyles.boldLabel);
+        for (int i = 0; i < npcModels.Count; i++)
         {
             EditorGUILayout.BeginHorizontal();
-            npcPrefabs[i] = (GameObject)EditorGUILayout.ObjectField("NPC " + (i + 1), npcPrefabs[i], typeof(GameObject), false);
-            if (GUILayout.Button("−", GUILayout.Width(24))) { npcPrefabs.RemoveAt(i); i--; }
+            npcModels[i] = (GameObject)EditorGUILayout.ObjectField("NPC " + (i + 1), npcModels[i], typeof(GameObject), false);
+            if (GUILayout.Button("−", GUILayout.Width(24))) { npcModels.RemoveAt(i); i--; }
             EditorGUILayout.EndHorizontal();
         }
-        if (npcPrefabs.Count < 12 && GUILayout.Button("Add NPC slot")) npcPrefabs.Add(null);
+        if (npcModels.Count < 12 && GUILayout.Button("Add NPC slot")) npcModels.Add(null);
 
         EditorGUILayout.Space(12);
-        using (new EditorGUI.DisabledScope(playerPrefab == null && npcPrefabs.TrueForAll(x => x == null)))
+        using (new EditorGUI.DisabledScope(playerModel == null && npcModels.TrueForAll(x => x == null)))
         {
-            if (GUILayout.Button("Install selected character prefabs", GUILayout.Height(32)))
+            if (GUILayout.Button("Install free character models", GUILayout.Height(32)))
                 Install();
         }
     }
@@ -53,41 +58,55 @@ public sealed class KekoCharacterPackInstaller : EditorWindow
         Directory.CreateDirectory(npcFolder);
 
         int copied = 0;
-        if (playerPrefab != null)
+        if (playerModel != null && SaveAsPrefab(playerModel, characters + "/KekoPlayer.prefab"))
+            copied++;
+
+        // Clear only installer-owned NPC prefabs, leaving imported source assets untouched.
+        string[] oldPrefabs = AssetDatabase.FindAssets("t:Prefab", new[] { npcFolder });
+        foreach (string guid in oldPrefabs)
         {
-            if (CopyPrefab(playerPrefab, characters + "/KekoPlayer.prefab")) copied++;
+            string oldPath = AssetDatabase.GUIDToAssetPath(guid);
+            if (oldPath.EndsWith(".prefab")) AssetDatabase.DeleteAsset(oldPath);
         }
 
         int npcNumber = 0;
-        for (int i = 0; i < npcPrefabs.Count; i++)
+        for (int i = 0; i < npcModels.Count; i++)
         {
-            if (npcPrefabs[i] == null) continue;
+            if (npcModels[i] == null) continue;
             string destination = npcFolder + "/NPC_" + npcNumber.ToString("00") + ".prefab";
-            if (CopyPrefab(npcPrefabs[i], destination)) { copied++; npcNumber++; }
+            if (SaveAsPrefab(npcModels[i], destination)) { copied++; npcNumber++; }
         }
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         EditorUtility.DisplayDialog("Keko Simulator",
-            copied + " prefab asset(s) copied. Player: " + (playerPrefab != null ? "selected" : "fallback") +
-            ". NPC prefabs: " + npcNumber + ". Run a Play Mode test and check the Console.",
+            copied + " free character prefab(s) installed. Player: " + (playerModel != null ? "selected" : "built-in fallback") +
+            ". NPC models: " + npcNumber + ". Check the Console and test in Play Mode.",
             "OK");
     }
 
-    static bool CopyPrefab(GameObject source, string destination)
+    static bool SaveAsPrefab(GameObject source, string destination)
     {
         string sourcePath = AssetDatabase.GetAssetPath(source);
         if (string.IsNullOrEmpty(sourcePath) || !sourcePath.StartsWith("Assets/"))
         {
-            Debug.LogError("Selected character must be an imported project asset: " + source.name);
+            Debug.LogError("Choose a model imported into this Unity project: " + source.name);
             return false;
         }
-        if (sourcePath == destination) return true;
-        if (AssetDatabase.LoadAssetAtPath<GameObject>(destination) != null)
-            AssetDatabase.DeleteAsset(destination);
-        bool success = AssetDatabase.CopyAsset(sourcePath, destination);
-        if (!success) Debug.LogError("Could not copy " + sourcePath + " to " + destination);
-        return success;
+
+        GameObject instance = null;
+        try
+        {
+            instance = PrefabUtility.InstantiatePrefab(source) as GameObject;
+            if (instance == null) instance = Instantiate(source);
+            instance.name = source.name;
+            PrefabUtility.SaveAsPrefabAsset(instance, destination);
+            return AssetDatabase.LoadAssetAtPath<GameObject>(destination) != null;
+        }
+        finally
+        {
+            if (instance != null) DestroyImmediate(instance);
+        }
     }
 }
 #endif
