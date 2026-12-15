@@ -930,6 +930,7 @@ public class DivaWorldBootstrap : MonoBehaviour
     }
     public void SetMovementMultiplier(float multiplier){movementMultiplier=Mathf.Clamp(multiplier,.65f,1f);}
     public void ApplyGraphicsPreset(){DivaGraphicsProfile.ApplyLighting(sunLight);DivaGraphicsProfile.ApplyCamera(cam);}
+    public void PlayVictoryDance(){if(humanoidAnimator!=null)humanoidAnimator.PlayVictoryDance();}
     public Vector3 PublicBenchPosition { get { return new Vector3(11f,.12f,13f); } }
     public bool IsNearPublicBench(Vector3 position){return Vector3.Distance(new Vector3(position.x,0,position.z),new Vector3(PublicBenchPosition.x,0,PublicBenchPosition.z))<2.8f;}
     public void ApplyPlayerLook(int top,int pants,int shoes,int hat,int glasses){
