@@ -15,6 +15,22 @@ public static class DivaTextureFactory
         if (material == null) return;
         Texture2D albedo = GetAlbedo(surface);
         Texture2D normal = GetNormal(surface);
+        string realStem = null;
+        switch(surface)
+        {
+            case DivaSurface.Asphalt: realStem = "Asphalt021"; break;
+            case DivaSurface.Grass: realStem = "Grass004"; break;
+            case DivaSurface.Plaster: realStem = "Concrete012"; break;
+            case DivaSurface.Brick: realStem = "Bricks066"; break;
+            case DivaSurface.Concrete: realStem = "Concrete012"; break;
+        }
+        if(!string.IsNullOrEmpty(realStem))
+        {
+            Texture2D realAlbedo = Resources.Load<Texture2D>("Textures/Real/"+realStem+"_Color");
+            Texture2D realNormal = Resources.Load<Texture2D>("Textures/Real/"+realStem+"_NormalGL");
+            if(realAlbedo!=null)albedo=realAlbedo;
+            if(realNormal!=null)normal=realNormal;
+        }
         if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", albedo);
         if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", albedo);
         if (material.HasProperty("_BumpMap")) material.SetTexture("_BumpMap", normal);
