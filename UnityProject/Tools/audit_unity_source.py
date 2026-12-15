@@ -171,6 +171,7 @@ def main():
     results.append(require("shoe sole material is declared before it is textured", world.find("Material sole=M(") >= 0 and world.find("Material sole=M(") < world.find("DivaTextureFactory.Apply(sole,")))
     results.append(require("optional user FBX player model overrides only the visual mesh and keeps a procedural fallback", all(x in world for x in ('Resources.Load<GameObject>("Characters/KekoPlayer")', "TryLoadCustomPlayerModel(root.transform);", "The built-in character remains active", "controller=root.AddComponent<CharacterController>()"))))
 
+    results.append(require("cloud sync preserves local progress on equal revisions", "cloud.revision > local.revision" in save and "local.revision>=cloudRevision" in save))
     results.append(require("runtime materials always request the Resources shader fallback before Shader.Find", all(x in world for x in ('Resources.Load<Shader>("DivaFallback")', 'new Material(ResolveDivaShader())')) and all(x in game for x in ('Resources.Load<Shader>("DivaFallback")', 'new Material(ResolveDivaShader())'))))
     results.append(require("race standings use the actual displayed contestant names", "contestantName=people!=null&&i<people.Length?people[i].name" in game and "string[] rivals={" not in game))
     results.append(require("the home is marked on the expanded map", '"FAKİR EV"' in game and 'new Vector2(.5f,.73f)' in game and "Mathf.Lerp(-80f,120f,uv.y)" in game))
