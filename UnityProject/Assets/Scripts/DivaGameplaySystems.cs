@@ -15,7 +15,7 @@ public class DivaGameplaySystems : MonoBehaviour
     DivaWorldBootstrap worldBootstrap;
     Canvas canvas;
     Text walletText, fameText, messageText, inventoryLabel, clockText, areaText, energyText, speedText;
-    RectTransform minimapPlayerMarker;
+    RectTransform minimapPlayerMarker,minimapDestinationMarker;
     GameObject interactButton;
     Text interactButtonLabel;
     GameObject panel;
@@ -35,7 +35,7 @@ public class DivaGameplaySystems : MonoBehaviour
         new[]{"Siyah çerçeve gözlük","Mavi spor gözlük","Altın çerçeve gözlük"}
     };
     readonly int[][] wardrobePrices={new[]{0,420,460,520,390},new[]{0,280,360,250,310},new[]{0,300,340,420,380},new[]{0,180,180,220,250},new[]{0,160,190}};
-    bool insideShop, insideHome, initialized,homeOwned; bool[] homeFurnitureOwned=new bool[3]; GameObject[] homeFurnitureObjects=new GameObject[3]; int currentShopSide; float currentShopZ; bool currentShopIsVillage; GameObject interiorRoom; Vector3 shopExitPosition,shopInteriorDoor;
+    bool insideShop, insideHome, insideNightHut, initialized,homeOwned,nightHutSealReceived; Vector3 nightHutReturnPosition; bool[] homeFurnitureOwned=new bool[3]; GameObject[] homeFurnitureObjects=new GameObject[3]; int currentShopSide; float currentShopZ; bool currentShopIsVillage; GameObject interiorRoom; Vector3 shopExitPosition,shopInteriorDoor;
     int energy=100,hunger=100,thirst=100; float energyDrainTimer,survivalDrainTimer; float nextHudRefresh; Vector3 homeReturnPosition; float nextNpcBumpCheck;
     GameObject jobMarker, destinationMarker, shopkeeperVisual; Vector3 destinationTarget; bool destinationActive;
     int currentShopIndex=-1, activeJobShopIndex=-1; Transform richUncle; GameObject[] uncleCollectibles=new GameObject[6]; bool uncleMissionActive; int uncleCollected,uncleLastMissionDay; bool motorRacePending,motorRaceActive; int motorRaceCheckpoint; float motorRaceStartedAt; GameObject motorRaceMarker; readonly Vector3[] motorRacePoints={new Vector3(0,.1f,-33),new Vector3(32,.1f,-33),new Vector3(32,.1f,33),new Vector3(-32,.1f,33),new Vector3(-32,.1f,-33),new Vector3(0,.1f,-33)}; int[] shopAffinity=new int[10]; long[] lastShopTalkTicks=new long[10]; bool footstepsEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
@@ -67,7 +67,7 @@ public class DivaGameplaySystems : MonoBehaviour
         worldBootstrap = FindObjectOfType<DivaWorldBootstrap>();
         var saved = DivaCloudSave.LoadLocal();
         money = Mathf.Max(0,saved.money); inventory = Mathf.Max(0,saved.inventory); waterCount=Mathf.Max(0,saved.waterCount); snackCount=Mathf.Max(0,saved.snackCount); bagCount=Mathf.Max(0,saved.bagCount); fame=Mathf.Max(0,saved.fame); storyChapter=Mathf.Clamp(saved.storyChapter,0,6); defeatedRivals=Mathf.Clamp(saved.defeatedRivals,0,3); debt=Mathf.Clamp(saved.debt,0,1000000);
-        homeOwned=PlayerPrefs.GetInt("keko_home_owned",0)==1;for(int i=0;i<homeFurnitureOwned.Length;i++)homeFurnitureOwned[i]=PlayerPrefs.GetInt("keko_home_furniture_"+i,0)==1;
+        homeOwned=PlayerPrefs.GetInt("keko_home_owned",0)==1;nightHutSealReceived=PlayerPrefs.GetInt("keko_night_hut_seal",0)==1;for(int i=0;i<homeFurnitureOwned.Length;i++)homeFurnitureOwned[i]=PlayerPrefs.GetInt("keko_home_furniture_"+i,0)==1;
         energy=Mathf.Clamp(PlayerPrefs.GetInt("diva_energy",100),0,100);hunger=Mathf.Clamp(PlayerPrefs.GetInt("keko_hunger",100),0,100);thirst=Mathf.Clamp(PlayerPrefs.GetInt("keko_thirst",100),0,100);
         if(saved.shopAffinity!=null&&saved.shopAffinity.Length==10)shopAffinity=(int[])saved.shopAffinity.Clone();
         for(int i=0;i<10;i++)long.TryParse(PlayerPrefs.GetString("diva_shop_talk_ticks_"+i,"0"),out lastShopTalkTicks[i]);
