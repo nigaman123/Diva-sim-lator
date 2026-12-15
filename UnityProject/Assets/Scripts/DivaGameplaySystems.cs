@@ -585,7 +585,7 @@ public class DivaGameplaySystems : MonoBehaviour
         Button(panel.transform,"ORTA",new Vector2(.5f,.63f),Vector2.zero,new Vector2(160,54),()=>SetGraphics(1));
         Button(panel.transform,"YÜKSEK",new Vector2(.5f,.63f),new Vector2(185,0),new Vector2(160,54),()=>SetGraphics(2));
         Button(panel.transform,footstepsEnabled?"YÜRÜME SESİ: AÇIK":"YÜRÜME SESİ: KAPALI",new Vector2(.5f,.43f),Vector2.zero,new Vector2(330,58),ToggleFootsteps);
-        Button(panel.transform,musicEnabled?"FON MÜZİĞİ: AÇIK":"FON MÜZİĞİ: KAPALI",new Vector2(.5f,.13f),Vector2.zero,new Vector2(330,52),ToggleMusic);
+        Button(panel.transform,musicEnabled?"FON MÜZİĞİ: AÇIK":"FON MÜZİĞİ: KAPALI",new Vector2(.5f,.16f),Vector2.zero,new Vector2(330,48),ToggleMusic);
         CameraFollow cameraMode=FindObjectOfType<CameraFollow>();
         bool firstPerson=cameraMode!=null&&cameraMode.IsFirstPerson;
         Button(panel.transform,firstPerson?"KAMERA: 1. ŞAHIS":"KAMERA: 3. ŞAHIS",new Vector2(.5f,.28f),Vector2.zero,new Vector2(330,58),ToggleCameraMode);
