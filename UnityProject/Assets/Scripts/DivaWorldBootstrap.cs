@@ -447,8 +447,8 @@ public class DivaWorldBootstrap : MonoBehaviour
             S("Fountain bollard cap",new Vector3(x,.88f,23.5f),new Vector3(.28f,.18f,.28f),gold);
         }
     }
-    bool TryBuildCityAsset(string assetName,Vector3 center,Vector3 targetSize,float yaw,string instanceName,bool addCollider=true){
-        GameObject prefab=Resources.Load<GameObject>("Environment/City/"+assetName);
+    bool TryBuildCityAsset(string assetName,Vector3 center,Vector3 targetSize,float yaw,string instanceName,bool addCollider=true,string resourceFolder="Environment/City"){
+        GameObject prefab=Resources.Load<GameObject>(resourceFolder+"/"+assetName);
         if(prefab==null)return false;
         GameObject instance=Instantiate(prefab);
         instance.name=instanceName;
@@ -478,7 +478,12 @@ public class DivaWorldBootstrap : MonoBehaviour
     void BuildResidentialBlock(Vector3 center,int side,Material facade,int number){
         float frontZ=center.z-side*4.3f;
         char model=(char)('a'+((number-1)%21));
-        if(TryBuildCityAsset("building-type-"+model,center,new Vector3(9.2f,10.5f,8.6f),side==1?180f:0f,"Kenney suburban building "+number,true)){
+        bool builtModular=false;
+        if(number%6==0){
+            char sample=(char)('a'+((number/6)%3));
+            builtModular=TryBuildCityAsset("building-sample-house-"+sample,center,new Vector3(9.2f,10.5f,8.6f),side==1?180f:0f,"Kenney modular sample house "+number,true,"Environment/Modular");
+        }
+        if(builtModular||TryBuildCityAsset("building-type-"+model,center,new Vector3(9.2f,10.5f,8.6f),side==1?180f:0f,"Kenney suburban building "+number,true)){
             GameObject assetSign=new GameObject("Apartment number sign "+number);
             assetSign.transform.position=new Vector3(center.x,2.45f,frontZ-side*.22f);
             assetSign.transform.rotation=Quaternion.Euler(0,side==1?180f:0f,0);
