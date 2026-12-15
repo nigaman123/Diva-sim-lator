@@ -6,6 +6,8 @@ Shader "Diva/FallbackLit"
         _MainTex ("Albedo", 2D) = "white" {}
         _BumpMap ("Normal Map", 2D) = "bump" {}
         _BumpScale ("Normal Strength", Range(0,2)) = 1
+        _RoughnessMap ("Roughness", 2D) = "white" {}
+        _UseRoughnessMap ("Use Roughness Map", Float) = 0
         _Glossiness ("Smoothness", Range(0,1)) = 0.2
         _Metallic ("Metallic", Range(0,1)) = 0.0
     }
@@ -18,8 +20,10 @@ Shader "Diva/FallbackLit"
         #pragma target 3.0
         sampler2D _MainTex;
         sampler2D _BumpMap;
+        sampler2D _RoughnessMap;
         fixed4 _Color;
         half _Glossiness;
+        half _UseRoughnessMap;
         half _Metallic;
         half _BumpScale;
         struct Input { float2 uv_MainTex; };
@@ -29,7 +33,8 @@ Shader "Diva/FallbackLit"
             o.Albedo = c.rgb;
             o.Normal = UnpackScaleNormal(tex2D(_BumpMap, IN.uv_MainTex), _BumpScale);
             o.Metallic = _Metallic;
-            o.Smoothness = _Glossiness;
+            half roughness = tex2D(_RoughnessMap, IN.uv_MainTex).r;
+            o.Smoothness = _UseRoughnessMap > 0.5 ? saturate(1.0 - roughness) : _Glossiness;
             o.Alpha = c.a;
         }
         ENDCG
