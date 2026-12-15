@@ -4,12 +4,12 @@ Kenney City Kit Suburban
 - Creator: Kenney
 - License: CC0 1.0 Universal
 - Source: https://kenney.nl/assets/city-kit-suburban
-- Imported subset: building-type-a through building-type-k, tree-large, tree-small, planter, fence, colormap.
+- Imported subset: building-type-a through building-type-u, tree-large, tree-small, planter, fence variants, driveways, paths, stone paths and colormap.
 
 ambientCG PBR materials
 - Source collection: https://ambientcg.com/
 - License: CC0 1.0
-- Imported maps: Asphalt021, Bricks066, Concrete012, Grass004, Road001, Ground037.
+- Imported maps: Asphalt021, Bricks066, Concrete012, Grass004, Road001, Ground037 and Metal063.
 - Selected Color, NormalGL and Roughness maps. Runtime uses Color and NormalGL maps.
 
 The build downloads these files into UnityProject/Assets/Resources before Unity imports the project.
