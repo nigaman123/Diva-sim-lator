@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Fetch a small, pinned CC0 asset subset for the Keko Simulator Android build.
+"""Fetch pinned CC0 city, modular-building and PBR assets for the Keko Simulator Android build.
 
 Sources:
 - Kenney City Kit Suburban (CC0): mirrored in petroulacl/fps-buildings-env-kit.
 - ambientCG PBR maps (CC0): mirrored in the same repository.
-Only selected mobile-sized FBX and 2K JPG maps are downloaded.
+The suburban set, complete modular-building FBX kit and selected 2K JPG maps are downloaded.
 """
 from pathlib import Path
 from urllib.request import urlopen
@@ -49,6 +49,46 @@ for folder, (stem,) in materials.items():
         src = f"environment/ground-textures/ambientcg/{folder}/{stem}_2K-JPG_{suffix}.{ext}"
         dst = REAL / f"{stem}_{suffix}.{ext}"
         FILES.append((src, dst))
+
+
+# Kenney Modular Buildings (CC0): import the complete FBX kit, including
+# sample houses/towers, modular wall/window/door pieces and roof variants.
+MODULAR_ROOT = ROOT / "Environment/Modular"
+MODULAR_BASE = "buildings/kenney-modular-buildings/Models/FBX format/"
+MODULAR_MODELS = """building-block building-corner-bottom building-corner-top
+building-corner-window-middle building-corner-window-narrow building-corner-window-sill
+building-corner-window-top-round building-corner-window-top-square building-corner-window
+building-corner building-door-window-narrow building-door-window building-door
+building-edges-door building-sample-house-a building-sample-house-b building-sample-house-c
+building-sample-tower-a building-sample-tower-b building-sample-tower-c building-sample-tower-d
+building-steps-narrow-windows-round building-steps-narrow-windows building-steps-narrow
+building-steps-wide building-window-awnings building-window-balcony
+building-window-door-window-round building-window-door-window building-window-large-left
+building-window-large-middle building-window-large-right building-window-large
+building-window-left-sill building-window-left building-window-right-sill building-window-right
+building-window-sill building-window-wide-sill building-window-wide building-window
+building-windows-high-middle building-windows-high-top-round building-windows-high-top-square
+building-windows-round building-windows-sills-round building-windows-sills
+building-windows detail-ac-a detail-ac-b door-brown-glass door-brown-window door-brown
+door-white-glass door-white-window door-white roof-flat-awning-a roof-flat-awning-b
+roof-flat-awning-c roof-flat-border-center-corner roof-flat-border-center
+roof-flat-border-corner-slanted-passage roof-flat-border-corner-slanted
+roof-flat-border-corner roof-flat-border-end roof-flat-border-side roof-flat-border-straight
+roof-flat-center roof-flat-corner-high roof-flat-corner roof-flat-detail-a roof-flat-detail-b
+roof-flat-detail-c roof-flat-detail-d roof-flat-top roof-gable-corner roof-gable-end
+roof-gable roof-slanted-corner-a roof-slanted-corner-b roof-slanted-corner-c
+roof-slanted-corner-inner roof-slanted-detail roof-slanted-flat roof-slanted-window
+roof-slanted window-brown-detailed window-brown-large window-brown-narrow
+window-brown-round-low window-brown-round-middle window-brown-round-narrow
+window-brown-round-top window-brown-round-wide window-brown-tall window-brown-wide
+window-brown window-white-detailed window-white-large window-white-narrow
+window-white-round-low window-white-round-middle window-white-round-narrow
+window-white-round-top window-white-round-wide window-white-tall window-white-wide
+window-white""".split()
+for model in MODULAR_MODELS:
+    FILES.append((MODULAR_BASE + model + ".fbx", MODULAR_ROOT / (model + ".fbx")))
+FILES.append((MODULAR_BASE + "Textures/colormap.png", MODULAR_ROOT / "Textures/colormap.png"))
+FILES.append(("buildings/kenney-modular-buildings/License.txt", MODULAR_ROOT / "KENNEY-LICENSE.txt"))
 
 for source, destination in FILES:
     destination.parent.mkdir(parents=True, exist_ok=True)
