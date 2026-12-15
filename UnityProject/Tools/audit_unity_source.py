@@ -14,6 +14,7 @@ COLLISION_PATH = SCRIPTS / "DivaCollisionRelay.cs"
 POLE_PATH = SCRIPTS / "DivaWobblePole.cs"
 HUMANOID_PATH = SCRIPTS / "DivaHumanoidAnimator.cs"
 IMPORTER_PATH = ROOT / "UnityProject" / "Assets" / "Editor" / "DivaRiggedModelImporter.cs"
+AUDIO_PATH = SCRIPTS / "DivaAudioManager.cs"
 TEXTURE_IMPORTER_PATH = ROOT / "UnityProject" / "Assets" / "Editor" / "KekoAssetTextureImporter.cs"
 TEXTURE_FACTORY_PATH = SCRIPTS / "DivaTextureFactory.cs"
 FALLBACK_SHADER_PATH = ROOT / "UnityProject" / "Assets" / "Resources" / "DivaFallback.shader"
@@ -93,6 +94,7 @@ def main():
     pole = POLE_PATH.read_text(encoding="utf-8")
     humanoid = HUMANOID_PATH.read_text(encoding="utf-8")
     importer = IMPORTER_PATH.read_text(encoding="utf-8")
+    audio = AUDIO_PATH.read_text(encoding="utf-8")
     texture_importer = TEXTURE_IMPORTER_PATH.read_text(encoding="utf-8")
     texture_factory = TEXTURE_FACTORY_PATH.read_text(encoding="utf-8")
     fallback_shader = FALLBACK_SHADER_PATH.read_text(encoding="utf-8")
@@ -113,6 +115,7 @@ def main():
         (POLE_PATH, pole),
         (HUMANOID_PATH, humanoid),
         (IMPORTER_PATH, importer),
+        (AUDIO_PATH, audio),
         (TEXTURE_IMPORTER_PATH, texture_importer),
         (TEXTURE_FACTORY_PATH, texture_factory),
     ):
@@ -216,6 +219,12 @@ def main():
     except SyntaxError:
         generator_syntax_ok = False
     results.append(require("Blender character generator has valid Python syntax", generator_syntax_ok))
+
+
+    results.append(require("procedural original audio manager includes quiet looping music, CG engine and reward/shop chimes", all(x in audio for x in ("CreateOriginalAmbientMusic()", "CreateCgEngineLoop()", "CreateCoinReward()", "CreateShopBell()", "SetBikeEngine(", "PlayCoinReward()", "PlayShopBell()", "SetMusicEnabled(bool enabled)"))))
+    results.append(require("player motorcycle engine is volume-driven by throttle and does not add NPC traffic loops", all(x in world for x in ("SetBikeEngine(IsRiding,vehicleThrottle&&!vehicleBrake,CurrentSpeedKmh/85f)", "SetBikeEngine(IsRiding,false,0f)")) and "npcEngineSource" not in world.lower()))
+    results.append(require("settings persist separate background music and footstep toggles", all(x in game for x in ('PlayerPrefs.GetInt("diva_music_enabled",1)', "void ToggleMusic()", "FON MÜZİĞİ: AÇIK", "YÜRÜME SESİ: AÇIK")) and "PlayCoinReward()" in game and "PlayShopBell()" in game))
+    results.append(require("starter motorcycle is a free CG 125 and uses CG commuter geometry", all(x in game for x in ('readonly string[] bikeNames={"CG 125"', 'PlayerPrefs.SetInt("diva_bike_owned_0",1)')) and all(x in world for x in ('"Keko CG 125"', "CG exhaust pipe", "CG chain cover"))))
 
     if not results or not all(results):
         print("Unity source audit failed.")
