@@ -6,6 +6,7 @@ public sealed class KekoAssetTextureImporter : AssetPostprocessor
 {
     void OnPreprocessTexture()
     {
+        if (assetPath.Contains("/Assets/Resources/Art/UI/Kenney/")) { TextureImporter ui=(TextureImporter)assetImporter; ui.textureType=TextureImporterType.Sprite; ui.spriteImportMode=SpriteImportMode.Single; ui.alphaIsTransparency=true; ui.maxTextureSize=512; ui.textureCompression=TextureImporterCompression.Compressed; ui.mipmapEnabled=false; return; }
         if (!assetPath.Contains("/Assets/Resources/Textures/Real/")) return;
         TextureImporter importer = (TextureImporter)assetImporter;
         importer.maxTextureSize = 1024;
