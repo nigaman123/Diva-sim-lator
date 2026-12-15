@@ -9,6 +9,7 @@ Only selected mobile-sized FBX and 2K JPG maps are downloaded.
 from pathlib import Path
 from urllib.request import urlopen
 from urllib.parse import quote
+from zipfile import ZipFile
 
 BASE = "https://raw.githubusercontent.com/petroulacl/fps-buildings-env-kit/main/"
 ROOT = Path("UnityProject/Assets/Resources")
@@ -56,4 +57,24 @@ for source, destination in FILES:
         print(f"Downloaded {destination} ({len(data)} bytes)")
     except Exception as exc:
         raise SystemExit(f"Asset download failed: {url}: {exc}")
-print(f"Prepared {len(FILES)} CC0 asset files.")
+
+# Kenney UI Pack (CC0): compact menu/button/panel sprites.
+UI_ZIP = Path("/tmp/kenney-ui-pack.zip")
+UI_URL = "https://raw.githubusercontent.com/bill2432/kenney-2d-mirror/main/packs/ui-pack.zip"
+with urlopen(UI_URL, timeout=60) as response:
+    UI_ZIP.write_bytes(response.read())
+ui_root = ROOT / "Art/UI/Kenney"
+ui_root.mkdir(parents=True, exist_ok=True)
+with ZipFile(UI_ZIP) as archive:
+    pngs = [name for name in archive.namelist() if name.lower().endswith(".png") and not name.endswith("/")]
+    for name in pngs:
+        # Keep the pack's actual PNG sprite files; ignore previews and metadata.
+        leaf = Path(name).name
+        if not leaf or leaf.startswith("."):
+            continue
+        destination = ui_root / leaf
+        if not destination.exists():
+            destination.write_bytes(archive.read(name))
+    print(f"Extracted {len(pngs)} Kenney UI PNG sprites.")
+
+print(f"Prepared {len(FILES)} CC0 3D/PBR files plus Kenney UI sprites.")
