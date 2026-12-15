@@ -3,6 +3,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.Rendering;
 
 // Lightweight mobile gameplay layer: shops, NPC dialogue, repeatable jobs and wallet.
 public class DivaGameplaySystems : MonoBehaviour
@@ -255,29 +256,40 @@ public class DivaGameplaySystems : MonoBehaviour
             Transform ra=new GameObject("NPC right arm pivot").transform;ra.SetParent(torso,false);ra.localPosition=new Vector3(.22f,.31f,0);
             foreach(Transform arm in new Transform[]{la,ra}){
                 Part(arm,"Sleeve",PrimitiveType.Capsule,new Vector3(0,-.19f,0),new Vector3(.095f,.23f,.1f),top);
-                Part(arm,"Sleeve seam",PrimitiveType.Cube,new Vector3(0,-.31f,.075f),new Vector3(.12f,.025f,.025f),gold);
+                Part(arm,"Sleeve seam",PrimitiveType.Cube,new Vector3(0,-.31f,.075f),new Vector3(.12f,.025f,.025f),kekoStyle?white:gold);
                 Part(arm,"Forearm",PrimitiveType.Capsule,new Vector3(0,-.43f,.012f),new Vector3(.075f,.2f,.08f),top);
+                if(kekoStyle)for(int stripe=0;stripe<3;stripe++)
+                    Part(arm,"Tracksuit sleeve triple stripe",PrimitiveType.Cube,new Vector3(-.065f+stripe*.065f,-.19f,.087f),new Vector3(.018f,.29f,.014f),white);
                 Part(arm,"Hand",PrimitiveType.Sphere,new Vector3(0,-.59f,.02f),new Vector3(.075f,.09f,.07f),skin);
-                Part(arm,"Cuff",PrimitiveType.Cylinder,new Vector3(0,-.39f,.01f),new Vector3(.078f,.035f,.078f),gold);
+                Part(arm,"Cuff",PrimitiveType.Cylinder,new Vector3(0,-.39f,.01f),new Vector3(.078f,.035f,.078f),kekoStyle?white:gold);
             }
             Transform ll=new GameObject("NPC left leg pivot").transform;ll.SetParent(hips,false);ll.localPosition=new Vector3(-.13f,-.02f,0);
             Transform rl=new GameObject("NPC right leg pivot").transform;rl.SetParent(hips,false);rl.localPosition=new Vector3(.13f,-.02f,0);
             foreach(Transform leg in new Transform[]{ll,rl}){
                 Part(leg,"Trouser leg",PrimitiveType.Capsule,new Vector3(0,-.22f,0),new Vector3(.12f,.27f,.13f),trouser);
-                Part(leg,"Cargo knee panel",PrimitiveType.Cube,new Vector3(0,-.24f,.12f),new Vector3(.15f,.1f,.025f),top);
+                if(!kekoStyle)Part(leg,"Cargo knee panel",PrimitiveType.Cube,new Vector3(0,-.24f,.12f),new Vector3(.15f,.1f,.025f),top);
+                else for(int stripe=0;stripe<3;stripe++)
+                    Part(leg,"Tracksuit trouser triple stripe",PrimitiveType.Cube,new Vector3(-.075f+stripe*.075f,-.24f,.112f),new Vector3(.018f,.43f,.014f),white);
                 Part(leg,"Lower leg",PrimitiveType.Capsule,new Vector3(0,-.49f,.01f),new Vector3(.09f,.23f,.1f),trouser);
                 Part(leg,"Sneaker",PrimitiveType.Capsule,new Vector3(0,-.69f,.07f),new Vector3(.13f,.09f,.2f),shoe);
                 Part(leg,"Sneaker sole",PrimitiveType.Cube,new Vector3(0,-.76f,.08f),new Vector3(.25f,.035f,.34f),white);
                 for(int lace=0;lace<3;lace++)Part(leg,"Sneaker lace",PrimitiveType.Cube,new Vector3(0,-.665f+lace*.035f,.17f),new Vector3(.095f,.012f,.016f),white);
             }
-            Part(root,"Backpack",PrimitiveType.Cube,new Vector3(0,1.15f,-.17f),new Vector3(.34f,.4f,.13f),trouser);
-            Part(torso,"Left backpack strap",PrimitiveType.Cube,new Vector3(-.19f,.16f,.125f),new Vector3(.05f,.44f,.025f),trouser);
-            Part(torso,"Right backpack strap",PrimitiveType.Cube,new Vector3(.19f,.16f,.125f),new Vector3(.05f,.44f,.025f),trouser);
+            if(!kekoStyle){
+                Part(root,"Backpack",PrimitiveType.Cube,new Vector3(0,1.15f,-.17f),new Vector3(.34f,.4f,.13f),trouser);
+                Part(torso,"Left backpack strap",PrimitiveType.Cube,new Vector3(-.19f,.16f,.125f),new Vector3(.05f,.44f,.025f),trouser);
+                Part(torso,"Right backpack strap",PrimitiveType.Cube,new Vector3(.19f,.16f,.125f),new Vector3(.05f,.44f,.025f),trouser);
+            }
             if(rival){Part(torso,"Red crew chest stripe",PrimitiveType.Cube,new Vector3(0,.12f,.125f),new Vector3(.38f,.09f,.025f),new Color(.9f,.12f,.12f));}
-            else if(i%3==0)Part(torso,"Neighbour scarf",PrimitiveType.Cube,new Vector3(0,.34f,.13f),new Vector3(.27f,.07f,.035f),white);
-            else if(i%3==1)Part(torso,"Neighbour badge",PrimitiveType.Sphere,new Vector3(.18f,.17f,.1f),new Vector3(.075f,.075f,.035f),gold);
-            else Part(torso,"Neighbour pocket",PrimitiveType.Cube,new Vector3(-.12f,.04f,.12f),new Vector3(.09f,.1f,.025f),white);
+            else if(!kekoStyle&&i%3==0)Part(torso,"Neighbour scarf",PrimitiveType.Cube,new Vector3(0,.34f,.13f),new Vector3(.27f,.07f,.035f),white);
+            else if(!kekoStyle&&i%3==1)Part(torso,"Neighbour badge",PrimitiveType.Sphere,new Vector3(.18f,.17f,.1f),new Vector3(.075f,.075f,.035f),gold);
+            else if(!kekoStyle)Part(torso,"Neighbour pocket",PrimitiveType.Cube,new Vector3(-.12f,.04f,.12f),new Vector3(.09f,.1f,.025f),white);
             DivaHumanoidAnimator anim=root.gameObject.AddComponent<DivaHumanoidAnimator>();anim.Configure(torso,hips,la,ra,ll,rl);
+            if(kekoStyle){
+                Renderer[] npcRenderers=root.GetComponentsInChildren<Renderer>(true);
+                for(int rendererIndex=0;rendererIndex<npcRenderers.Length;rendererIndex++)
+                    if(npcRenderers[rendererIndex]!=null)npcRenderers[rendererIndex].shadowCastingMode=ShadowCastingMode.Off;
+            }
             Vector3[] patrol={spots[i]+new Vector3(2.45f,0,-.25f),spots[i]+new Vector3(2.15f,0,2.25f),spots[i]+new Vector3(-.3f,0,3.15f),spots[i]+new Vector3(-2.45f,0,1.85f),spots[i]+new Vector3(-2.1f,0,-.75f),spots[i]};
             int level=rival?i-(NeighbourCount-1):0;long ticks=0L;long.TryParse(PlayerPrefs.GetString("diva_npc_ask_ticks_"+i,"0"),out ticks);
             people[i]=new Person{root=root,name=names[i],index=i,home=spots[i],phase=i*1.7f,patrolPoints=patrol,patrolIndex=0,moveSpeed=1.05f+(i%4)*.13f,rival=rival,rivalLevel=level,defeated=rival&&level<=defeatedRivals,animator=anim,uprightRotation=root.rotation,lastAskedUtcTicks=ticks};
