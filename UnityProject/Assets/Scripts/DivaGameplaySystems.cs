@@ -307,7 +307,6 @@ public class DivaGameplaySystems : MonoBehaviour
         clockText=Label(go.transform,"GÜN 1 • 08:00",new Vector2(0,1),new Vector2(28,-126),new Vector2(230,30),16,TextAnchor.MiddleLeft);
         energyText=Label(go.transform,"ENERJİ: "+energy,new Vector2(0,1),new Vector2(28,-158),new Vector2(230,30),16,TextAnchor.MiddleLeft);
         BuildMinimap(go.transform);
-        BuildDestinationShortcuts(go.transform);
         messageText=Label(go.transform,"",new Vector2(.5f,1),new Vector2(0,-112),new Vector2(850,56),23,TextAnchor.MiddleCenter);
         Button(go.transform,"DEFTER",new Vector2(0,1),new Vector2(28,-28),new Vector2(170,58),OpenNotebook);
         Button(go.transform,"MENÜ",new Vector2(1,1),new Vector2(-145,-132),new Vector2(180,54),OpenMenu);
@@ -807,6 +806,17 @@ public class DivaGameplaySystems : MonoBehaviour
         Label(map.transform,"ÇEŞME",new Vector2(.5f,.57f),new Vector2(0,-35),new Vector2(100,24),12,TextAnchor.MiddleCenter);
         Label(map.transform,"FAKİR EV",new Vector2(.5f,.73f),new Vector2(0,-24),new Vector2(100,22),11,TextAnchor.MiddleCenter);
         Label(map.transform,"ORMAN",new Vector2(.5f,.95f),Vector2.zero,new Vector2(120,22),13,TextAnchor.MiddleCenter);
+        // Every shop is shown as a named, tappable destination as soon as the map opens.
+        string[] placeNames={"BAKKAL","BERBER","ÇAY OCAĞI","KAHVEHANE","MARKET","BUTİK","KUAFÖR","AKSESUARCI","FIRIN","TAMİRCİ"};
+        for(int side=0;side<2;side++)for(int i=0;i<5;i++){
+            int destinationIndex=side*5+i;
+            float worldX=side==0?-44f:44f;
+            float worldZ=-26f+i*13f;
+            float anchorX=(worldX+84f)/168f;
+            float anchorY=(worldZ+84f)/282f;
+            Button(map.transform,placeNames[destinationIndex],new Vector2(anchorX,anchorY),Vector2.zero,new Vector2(104,30),()=>SetDestinationShortcut(destinationIndex));
+        }
+        Button(map.transform,"KÖY KAHVESİ",new Vector2((-30f+84f)/168f,(153f+84f)/282f),Vector2.zero,new Vector2(130,30),()=>SetDestinationShortcut(10));
         map.GetComponent<DivaMapTap>().onPicked=SetDestinationFromMap;
         Label(panel.transform,"Haritada bir noktaya dokunarak hedef koy. Orman dâhil tüm açık alanlar haritaya işlendi.",new Vector2(.5f,0),new Vector2(0,108),new Vector2(850,42),16,TextAnchor.MiddleCenter);
         Button(panel.transform,"HEDEFİ KALDIR",new Vector2(.5f,0),new Vector2(-145,36),new Vector2(250,54),()=>{ClearDestination(true);OpenMap();});
@@ -1357,6 +1367,8 @@ public class DivaGameplaySystems : MonoBehaviour
         };
         string firstNote=firstConversation?"\n\nİlk kez tanıştınız. Yakınlık puanı henüz artmadı.":"\n\nYeniden sohbet ettiniz. Yakınlığınız yavaşça arttı.";
         OpenPanel(shopOwners[index]+" — "+shopNames[index],dialogue[index]+firstNote+"\nYakınlık: "+shopAffinity[index]+"/100. Tamamlanan dükkân işleri daha fazla güven kazandırır.");
+        if(activeJob<0)Button(panel.transform,"İŞ VAR MI? GÖREV AL",new Vector2(.5f,.22f),Vector2.zero,new Vector2(340,54),AskShopForWork);
+        else Button(panel.transform,"AÇIK GÖREVİ GÖR",new Vector2(.5f,.22f),Vector2.zero,new Vector2(340,54),()=>OpenPanel("AÇIK GÖREV","Önce mevcut işini tamamla. Yeni bir iş aynı anda alamazsın."));
         AddMechanicRacePrompt(index);
     }
     void AddMechanicRacePrompt(int shopIndex){
@@ -1510,8 +1522,7 @@ public class DivaGameplaySystems : MonoBehaviour
         int index=Mathf.Clamp(currentShopIndex,0,9);
         Label(panel.transform,shopNames[index].ToUpper(),new Vector2(.5f,1),new Vector2(0,-48),new Vector2(700,60),31,TextAnchor.MiddleCenter);
         Label(panel.transform,shopOwners[index]+" — Dükkân sahibi\nYakınlık: "+shopAffinity[index]+"/100",new Vector2(.5f,.78f),Vector2.zero,new Vector2(640,64),21,TextAnchor.MiddleCenter);
-        Button(panel.transform,"SOHBET ET",new Vector2(.5f,.58f),Vector2.zero,new Vector2(280,58),TalkToShopkeeper);
-        Button(panel.transform,"İŞ VAR MI?",new Vector2(.5f,.42f),Vector2.zero,new Vector2(280,58),AskShopForWork); 
+        Button(panel.transform,"ESNAFLA SOHBET ET",new Vector2(.5f,.50f),Vector2.zero,new Vector2(320,62),TalkToShopkeeper); 
         if(index==5)Button(panel.transform,"KIYAFET DENE / SATIN AL",new Vector2(.5f,.26f),Vector2.zero,new Vector2(360,54),OpenWardrobe);
         if(index==9)Button(panel.transform,"YARIŞ HAKKINDA KONUŞ",new Vector2(.5f,.26f),Vector2.zero,new Vector2(330,54),TalkToShopkeeper);
         if(index==0||index==4)Button(panel.transform,"ÜRÜNLERE BAK",new Vector2(.5f,.26f),Vector2.zero,new Vector2(280,54),OpenShopProducts);
