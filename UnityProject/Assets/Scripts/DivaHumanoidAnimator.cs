@@ -8,8 +8,8 @@ public sealed class DivaHumanoidAnimator : MonoBehaviour
 {
     Transform torso, hips, leftArm, rightArm, leftLeg, rightLeg;
     Quaternion torsoRest, hipsRest, leftArmRest, rightArmRest, leftLegRest, rightLegRest;
-    bool moving, running, riding, tucked, wheelie;
-    float gait;
+    bool moving, running, riding, tucked, wheelie, victoryDance;
+    float gait,victoryDanceEndsAt;
 
     public void Configure(Transform torsoPivot, Transform hipsPivot, Transform armL, Transform armR, Transform legL, Transform legR)
     {
@@ -29,9 +29,23 @@ public sealed class DivaHumanoidAnimator : MonoBehaviour
         riding = isRiding;
     }
     public void SetVehicleTrick(bool isTucked,bool isWheelie){tucked=isTucked;wheelie=isWheelie;}
+    public void PlayVictoryDance(){
+        moving=false;running=false;riding=false;tucked=false;wheelie=false;
+        victoryDance=true;victoryDanceEndsAt=Time.time+4.2f;
+    }
 
     void Update()
     {
+        if(victoryDance){
+            float rhythm=Time.time*8.5f;
+            float wave=Mathf.Sin(rhythm);
+            if(leftArm!=null)leftArm.localRotation=Quaternion.Slerp(leftArm.localRotation,leftArmRest*Quaternion.Euler(-35f+wave*18f,0f,-48f),Time.deltaTime*10f);
+            if(rightArm!=null)rightArm.localRotation=Quaternion.Slerp(rightArm.localRotation,rightArmRest*Quaternion.Euler(-35f-wave*18f,0f,48f),Time.deltaTime*10f);
+            if(torso!=null)torso.localRotation=Quaternion.Slerp(torso.localRotation,torsoRest*Quaternion.Euler(0f,wave*18f,Mathf.Cos(rhythm)*8f),Time.deltaTime*9f);
+            if(hips!=null)hips.localRotation=Quaternion.Slerp(hips.localRotation,hipsRest*Quaternion.Euler(0f,-wave*12f,Mathf.Sin(rhythm*.5f)*6f),Time.deltaTime*9f);
+            if(Time.time>=victoryDanceEndsAt)victoryDance=false;
+            return;
+        }
         float speed = moving ? (running ? 13.5f : 9.5f) : 2.2f;
         gait += Time.deltaTime * speed;
         float stride = moving && !riding ? Mathf.Sin(gait) * (running ? 39f : 27f) : 0f;
