@@ -205,10 +205,20 @@ public class DivaGameplaySystems : MonoBehaviour
         people=new Person[spots.Length];
         for(int i=0;i<spots.Length;i++){
             bool rival=i>=NeighbourCount;Transform root=new GameObject((rival?"Red crew ":"Black crew ")+names[i]).transform;root.position=rival?new Vector3(-31f,0f,-18f+(i-NeighbourCount)*3.2f):spots[i];
-            Color top=rival?new Color(.68f,.035f,.045f):tops[i],skin=skins[i],hair=hairs[i];
+            bool kekoStyle=i<7;
+            Color top=rival?new Color(.68f,.035f,.045f):(kekoStyle?new Color(.018f,.02f,.025f):tops[i]),skin=skins[i],hair=hairs[i];
             Color capColor=rival?new Color(.62f,.025f,.035f):capColors[i%capColors.Length];
             Transform torso=new GameObject("NPC torso pivot").transform;torso.SetParent(root,false);torso.localPosition=new Vector3(0,1.02f,0);
-            Part(torso,"Tailored jacket",PrimitiveType.Capsule,new Vector3(0,.08f,0),new Vector3(.32f,.43f,.22f),top);
+            if(kekoStyle){
+                Part(torso,"Black sports tracksuit",PrimitiveType.Capsule,new Vector3(0,.08f,0),new Vector3(.32f,.43f,.22f),top);
+                for(int stripe=0;stripe<3;stripe++){
+                    float x=-.19f+stripe*.025f;
+                    Part(torso,"White sports chest stripe",PrimitiveType.Cube,new Vector3(x,.08f,.115f),new Vector3(.012f,.38f,.012f),white);
+                    Part(torso,"White sports sleeve stripe",PrimitiveType.Cube,new Vector3(-.27f,-.02f,.075f),new Vector3(.12f,.012f,.012f),white);
+                }
+                Part(torso,"Sports jacket zipper",PrimitiveType.Cube,new Vector3(0,.1f,.12f),new Vector3(.012f,.4f,.015f),white);
+            }else{
+                Part(torso,"Tailored jacket",PrimitiveType.Capsule,new Vector3(0,.08f,0),new Vector3(.32f,.43f,.22f),top);
             Part(torso,"Jacket lapel",PrimitiveType.Cube,new Vector3(0,.34f,.105f),new Vector3(.22f,.13f,.035f),white);
             Part(torso,"Jacket buttons",PrimitiveType.Sphere,new Vector3(0,.1f,.116f),new Vector3(.025f,.16f,.018f),gold);
             Part(torso,"Left chest pocket",PrimitiveType.Cube,new Vector3(-.19f,.12f,.11f),new Vector3(.085f,.13f,.025f),trouser);
@@ -216,6 +226,7 @@ public class DivaGameplaySystems : MonoBehaviour
             Part(torso,"Pocket stitching",PrimitiveType.Cube,new Vector3(-.19f,.19f,.128f),new Vector3(.095f,.018f,.025f),gold);
             Part(torso,"Jacket zipper",PrimitiveType.Cube,new Vector3(0,.11f,.12f),new Vector3(.014f,.42f,.018f),gold);
             Part(torso,"Jacket lower hem",PrimitiveType.Cube,new Vector3(0,-.105f,.015f),new Vector3(.29f,.035f,.22f),gold);
+            }
             Part(torso,"Neck",PrimitiveType.Cylinder,new Vector3(0,.43f,0),new Vector3(.085f,.11f,.085f),skin);
             Part(torso,"Human face",PrimitiveType.Sphere,new Vector3(0,.68f,.012f),new Vector3(.285f,.34f,.27f),skin);
             Part(torso,"Close cropped buzz cut",PrimitiveType.Sphere,new Vector3(0,.81f,-.018f),new Vector3(.3f,.13f,.285f),hair);
@@ -225,13 +236,14 @@ public class DivaGameplaySystems : MonoBehaviour
             Part(torso,"Hair back",PrimitiveType.Sphere,new Vector3(0,.61f,-.105f),new Vector3(.29f,.28f,.17f),hair);
             for(int side=-1;side<=1;side+=2){Part(torso,"Side hair",PrimitiveType.Sphere,new Vector3(side*.135f,.68f,.025f),new Vector3(.08f,.2f,.13f),hair);Part(torso,"Ear",PrimitiveType.Sphere,new Vector3(side*.145f,.66f,.01f),new Vector3(.055f,.085f,.06f),skin);Part(torso,"Eye",PrimitiveType.Sphere,new Vector3(side*.067f,.69f,.13f),new Vector3(.027f,.037f,.018f),new Color(.025f,.02f,.018f));Part(torso,"Eyebrow",PrimitiveType.Cube,new Vector3(side*.068f,.745f,.13f),new Vector3(.065f,.014f,.018f),hair);}
             Part(torso,"Nose",PrimitiveType.Sphere,new Vector3(0,.625f,.15f),new Vector3(.035f,.055f,.04f),skin);
-            Part(torso,"Cheek black spots",PrimitiveType.Sphere,new Vector3(-.105f,.61f,.145f),new Vector3(.04f,.027f,.018f),new Color(.025f,.018f,.015f));
-            Part(torso,"Cheek second spot",PrimitiveType.Sphere,new Vector3(-.065f,.585f,.15f),new Vector3(.018f,.018f,.012f),new Color(.025f,.018f,.015f));
+            if(kekoStyle)Part(torso,"Single cheek mole",PrimitiveType.Sphere,new Vector3(-.105f,.61f,.151f),new Vector3(.024f,.024f,.012f),new Color(.018f,.012f,.01f));
+            else Part(torso,"Cheek black spots",PrimitiveType.Sphere,new Vector3(-.105f,.61f,.145f),new Vector3(.04f,.027f,.018f),new Color(.025f,.018f,.015f));
+            if(!kekoStyle)Part(torso,"Cheek second spot",PrimitiveType.Sphere,new Vector3(-.065f,.585f,.15f),new Vector3(.018f,.018f,.012f),new Color(.025f,.018f,.015f));
             // Extra face marks make the whole crew read as the same rough, shaved-head keko gang.
-            Part(torso,"Right cheek black spot 1",PrimitiveType.Sphere,new Vector3(.105f,.61f,.145f),new Vector3(.026f,.023f,.016f),new Color(.025f,.018f,.015f));
-            Part(torso,"Right cheek black spot 2",PrimitiveType.Sphere,new Vector3(.145f,.582f,.135f),new Vector3(.018f,.018f,.014f),new Color(.025f,.018f,.015f));
-            Part(torso,"Left cheek black spot 3",PrimitiveType.Sphere,new Vector3(-.145f,.575f,.14f),new Vector3(.018f,.02f,.014f),new Color(.025f,.018f,.015f));
-            Part(torso,"Chin stubble",PrimitiveType.Sphere,new Vector3(.035f,.535f,.135f),new Vector3(.045f,.018f,.012f),new Color(.025f,.018f,.015f));
+            if(!kekoStyle)Part(torso,"Right cheek black spot 1",PrimitiveType.Sphere,new Vector3(.105f,.61f,.145f),new Vector3(.026f,.023f,.016f),new Color(.025f,.018f,.015f));
+            if(!kekoStyle)Part(torso,"Right cheek black spot 2",PrimitiveType.Sphere,new Vector3(.145f,.582f,.135f),new Vector3(.018f,.018f,.014f),new Color(.025f,.018f,.015f));
+            if(!kekoStyle)Part(torso,"Left cheek black spot 3",PrimitiveType.Sphere,new Vector3(-.145f,.575f,.14f),new Vector3(.018f,.02f,.014f),new Color(.025f,.018f,.015f));
+            if(!kekoStyle)Part(torso,"Chin stubble",PrimitiveType.Sphere,new Vector3(.035f,.535f,.135f),new Vector3(.045f,.018f,.012f),new Color(.025f,.018f,.015f));
             Part(torso,"Uneven keko eyebrow left",PrimitiveType.Cube,new Vector3(-.067f,.75f,.14f),new Vector3(.085f,.024f,.025f),hair);
             Part(torso,"Uneven keko eyebrow right",PrimitiveType.Cube,new Vector3(.07f,.745f,.14f),new Vector3(.095f,.03f,.025f),hair);
             Part(torso,"Crooked keko mouth",PrimitiveType.Cube,new Vector3(.018f,.56f,.16f),new Vector3(.085f,.016f,.02f),new Color(.025f,.018f,.015f));
@@ -452,11 +464,11 @@ public class DivaGameplaySystems : MonoBehaviour
     void ShowMainMenu(){
         foreach(Transform child in panel.transform)Destroy(child.gameObject);
         Image panelImage=panel.GetComponent<Image>();if(panelImage){if(KekoUiAssetLibrary.PanelSprite!=null){panelImage.sprite=KekoUiAssetLibrary.PanelSprite;panelImage.type=Image.Type.Sliced;}panelImage.color=new Color(.025f,.04f,.055f,.82f);}
-        Label(panel.transform,"KEKO SİMÜLATÖR",new Vector2(.24f,.84f),Vector2.zero,new Vector2(520,86),42,TextAnchor.MiddleCenter);
-        Label(panel.transform,"MAHALLEDE KENDİ YOLUNU ÇİZ",new Vector2(.24f,.76f),Vector2.zero,new Vector2(520,40),19,TextAnchor.MiddleCenter);
-        Button(panel.transform,"BAŞLAT",new Vector2(.24f,.62f),Vector2.zero,new Vector2(360,58),StartGameFromMenu);
-        Button(panel.transform,"MOTOR AL",new Vector2(.24f,.48f),Vector2.zero,new Vector2(360,58),OpenMotorShop);
-        Button(panel.transform,"MODİFİYE",new Vector2(.24f,.34f),Vector2.zero,new Vector2(360,58),OpenMotorbikeMods);
+        Label(panel.transform,"KEKO SİMÜLATÖR",new Vector2(.25f,.87f),Vector2.zero,new Vector2(560,78),44,TextAnchor.MiddleCenter);
+        Label(panel.transform,"MAHALLE SENİN, YOL SENİN",new Vector2(.25f,.79f),Vector2.zero,new Vector2(520,34),18,TextAnchor.MiddleCenter);
+        Button(panel.transform,"OYUNA BAŞLA",new Vector2(.25f,.60f),Vector2.zero,new Vector2(370,62),StartGameFromMenu);
+        Button(panel.transform,"MOTOR GALERİSİ",new Vector2(.25f,.46f),Vector2.zero,new Vector2(370,56),OpenMotorShop);
+        Button(panel.transform,"MOTOR MODİFİYE",new Vector2(.25f,.33f),Vector2.zero,new Vector2(370,56),OpenMotorbikeMods);
         Button(panel.transform,"AYARLAR",new Vector2(.24f,.20f),Vector2.zero,new Vector2(360,58),OpenSettings);
         string garage=selectedBikeType>=0?"Garajındaki motor: "+bikeNames[selectedBikeType]:"Henüz motorun yok. İlk motorunu galeriden al.";
         BuildMenuMapPreview(panel.transform);
