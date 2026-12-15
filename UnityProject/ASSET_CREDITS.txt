@@ -13,3 +13,9 @@ ambientCG PBR materials
 - Selected Color, NormalGL and Roughness maps. Runtime uses Color and NormalGL maps.
 
 The build downloads these files into UnityProject/Assets/Resources before Unity imports the project.
+
+Kenney UI Pack
+- Creator: Kenney
+- License: CC0 1.0 Universal
+- Source: https://kenney.nl/assets/ui-pack
+- Imported PNG interface sprites are used as sliced button and panel backgrounds.
