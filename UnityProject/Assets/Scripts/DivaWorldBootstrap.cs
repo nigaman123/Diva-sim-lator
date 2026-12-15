@@ -6,6 +6,7 @@ using UnityEngine.EventSystems;
 public class DivaWorldBootstrap : MonoBehaviour
 {
     Transform player; CharacterController controller; Camera cam; TouchStick stick; DivaRiggedCharacter riggedPlayer; DivaHumanoidAnimator humanoidAnimator;
+    GameObject nightHutUncleRoot; public Vector3 NightHutDoorPosition { get; private set; } public bool IsNightHutGuestAvailable { get; private set; }
     float nextVehicleBumpTime;
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
     AudioSource footstepSource; AudioClip footstepClip; float nextFootstep; bool footstepEnabled=true; CameraFollow cameraFollow; Light sunLight;
@@ -119,7 +120,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         BuildMotorbike(new Vector3(9,.12f,-9),motorbikeType,motorbikePaint,motorbikeUpgrade,motorbikeOwned,motorbikeOwned);
         StreetBin(new Vector3(-19,0,-29));StreetBin(new Vector3(19,0,29));StreetBin(new Vector3(19,0,-29));
         BuildHome();
-        BuildOuterDistrict(); BuildForest(); BuildVillageDistrict(); BuildWorldBoundaries();
+        BuildOuterDistrict(); BuildForest(); BuildNightHut(); BuildVillageDistrict(); BuildWorldBoundaries();
         RenderSettings.ambientLight=new Color(.72f,.73f,.76f);RenderSettings.fog=true;
         RenderSettings.fogColor=new Color(.55f,.68f,.78f);RenderSettings.fogMode=FogMode.Linear;
         RenderSettings.fogStartDistance=70;RenderSettings.fogEndDistance=145;
@@ -235,6 +236,79 @@ public class DivaWorldBootstrap : MonoBehaviour
             BVisual("Forest trail marker",new Vector3(4.2f,.65f,z),new Vector3(.12f,1.3f,.12f),wood);
             BVisual("Forest trail marker cap",new Vector3(4.2f,1.28f,z),new Vector3(.34f,.18f,.34f),gold);
         }
+    }
+    void BuildNightHut(){
+        // Hidden forest cabin with two adult shamans, a friendly dog, and a visitor who appears only after 23:00.
+        Vector3 center=new Vector3(-55f,0f,112f);
+        NightHutDoorPosition=new Vector3(-55f,.12f,107.72f);
+        Material darkWood=M(new Color(.19f,.12f,.08f));
+        Material hutWall=M(new Color(.32f,.25f,.18f));
+        Material hutRoof=M(new Color(.13f,.12f,.11f));
+        Material candle=M(new Color(.98f,.56f,.14f),.35f);
+        B("Hidden hut stone foundation",center+new Vector3(0,.06f,0),new Vector3(9f,.22f,9.4f),stone);
+        B("Hidden hut wooden floor",center+new Vector3(0,.2f,0),new Vector3(8.5f,.12f,8.8f),wood);
+        B("Hidden hut left wall",center+new Vector3(-4.15f,1.7f,0),new Vector3(.3f,3.2f,8.6f),hutWall);
+        B("Hidden hut right wall",center+new Vector3(4.15f,1.7f,0),new Vector3(.3f,3.2f,8.6f),hutWall);
+        B("Hidden hut rear wall",center+new Vector3(0,1.7f,4.15f),new Vector3(8.6f,3.2f,.3f),hutWall);
+        B("Hidden hut front left",center+new Vector3(-2.95f,1.7f,-4.15f),new Vector3(2.4f,3.2f,.3f),hutWall);
+        B("Hidden hut front right",center+new Vector3(2.95f,1.7f,-4.15f),new Vector3(2.4f,3.2f,.3f),hutWall);
+        BVisual("Hidden hut door lintel",center+new Vector3(0,3.2f,-4.15f),new Vector3(3.6f,.22f,.36f),darkWood);
+        BVisual("Hidden hut porch",center+new Vector3(0,.17f,-5.1f),new Vector3(3.4f,.2f,1.8f),stone);
+        GameObject roofLeft=BVisual("Hidden hut roof left",center+new Vector3(0,3.95f,-2.05f),new Vector3(9.3f,.34f,5.5f),hutRoof);
+        roofLeft.transform.rotation=Quaternion.Euler(-19f,0,0);
+        GameObject roofRight=BVisual("Hidden hut roof right",center+new Vector3(0,3.95f,2.05f),new Vector3(9.3f,.34f,5.5f),hutRoof);
+        roofRight.transform.rotation=Quaternion.Euler(19f,0,0);
+        BVisual("Hidden hut roof ridge",center+new Vector3(0,4.75f,0),new Vector3(9.4f,.18f,.3f),darkWood);
+        BVisual("Hidden hut hanging lantern",center+new Vector3(0,2.8f,0),new Vector3(.26f,.42f,.26f),candle);
+        for(int side=-1;side<=1;side+=2){
+            BVisual("Hidden hut front candle",center+new Vector3(side*2.1f,1.05f,-3.65f),new Vector3(.18f,.65f,.18f),gold);
+            S("Hidden hut candle glow",center+new Vector3(side*2.1f,1.5f,-3.65f),new Vector3(.22f,.3f,.22f),candle);
+        }
+        BuildHutAdult("Forest shaman elder",center+new Vector3(-1.8f,.2f,1.05f),new Color(.19f,.27f,.22f),new Color(.63f,.45f,.31f),new Color(.16f,.13f,.1f),true);
+        BuildHutAdult("Forest shaman keeper",center+new Vector3(1.8f,.2f,1.05f),new Color(.2f,.22f,.34f),new Color(.73f,.54f,.39f),new Color(.24f,.19f,.14f),false);
+        BuildHutDog(center+new Vector3(0,.22f,-1.65f));
+        nightHutUncleRoot=BuildHutAdult("Night visitor uncle",center+new Vector3(0,.2f,2.75f),new Color(.26f,.22f,.18f),new Color(.73f,.53f,.38f),new Color(.48f,.46f,.4f),false);
+        nightHutUncleRoot.SetActive(false);
+        Tree(new Vector3(-46f,0,108f));Tree(new Vector3(-66f,0,116f));
+        ForestBush(new Vector3(-48f,0,117f),1.1f);ForestBush(new Vector3(-65f,0,106f),1.2f);
+        BVisual("Hidden hut trail marker",new Vector3(-55f,.42f,102f),new Vector3(.12f,.84f,.12f),wood);
+        BVisual("Hidden hut marker cap",new Vector3(-55f,.9f,102f),new Vector3(.32f,.18f,.32f),gold);
+    }
+    GameObject BuildHutAdult(string name,Vector3 position,Color clothing,Color skinColor,Color hairColor,bool hood){
+        GameObject root=new GameObject(name);root.transform.position=position;
+        Material clothes=M(clothing),skin=M(skinColor),hair=M(hairColor),trousers=M(new Color(.09f,.085f,.08f));
+        Transform torso=HumanPivot(root.transform,name+" torso",new Vector3(0,1.02f,0));
+        HumanPart(torso,name+" robe",PrimitiveType.Capsule,new Vector3(0,.08f,0),new Vector3(.35f,.47f,.24f),clothes);
+        HumanPart(torso,name+" collar",PrimitiveType.Cube,new Vector3(0,.38f,.12f),new Vector3(.24f,.09f,.035f),gold);
+        HumanPart(torso,name+" head",PrimitiveType.Sphere,new Vector3(0,.69f,.01f),new Vector3(.29f,.35f,.28f),skin);
+        HumanPart(torso,name+" hair",PrimitiveType.Sphere,new Vector3(0,.84f,-.025f),new Vector3(.3f,.14f,.28f),hair);
+        if(hood)HumanPart(torso,name+" hood",PrimitiveType.Sphere,new Vector3(0,.78f,-.09f),new Vector3(.35f,.27f,.31f),clothes);
+        for(int side=-1;side<=1;side+=2){
+            HumanPart(torso,name+" eye",PrimitiveType.Sphere,new Vector3(side*.075f,.69f,.14f),new Vector3(.025f,.035f,.02f),hair);
+            Transform arm=HumanPivot(torso,name+" arm "+side,new Vector3(side*.23f,.3f,0));
+            HumanPart(arm,name+" sleeve",PrimitiveType.Capsule,new Vector3(0,-.2f,0),new Vector3(.09f,.23f,.1f),clothes);
+            HumanPart(arm,name+" hand",PrimitiveType.Sphere,new Vector3(0,-.43f,.02f),new Vector3(.075f,.08f,.07f),skin);
+        }
+        Transform hips=HumanPivot(root.transform,name+" hips",new Vector3(0,.78f,0));
+        HumanPart(hips,name+" trousers",PrimitiveType.Capsule,new Vector3(0,-.12f,0),new Vector3(.29f,.27f,.2f),trousers);
+        for(int side=-1;side<=1;side+=2)
+            HumanPart(hips,name+" shoe",PrimitiveType.Cube,new Vector3(side*.13f,-.61f,.08f),new Vector3(.18f,.1f,.3f),hair);
+        return root;
+    }
+    void BuildHutDog(Vector3 position){
+        GameObject dog=new GameObject("Friendly forest dog");dog.transform.position=position;
+        Material fur=M(new Color(.42f,.25f,.13f)),darkFur=M(new Color(.16f,.11f,.08f)),eye=M(new Color(.035f,.025f,.02f));
+        HumanPart(dog.transform,"Dog body",PrimitiveType.Capsule,new Vector3(0,.42f,0),new Vector3(.34f,.4f,.7f),fur);
+        HumanPart(dog.transform,"Dog head",PrimitiveType.Sphere,new Vector3(0,.72f,.5f),new Vector3(.36f,.34f,.36f),fur);
+        HumanPart(dog.transform,"Dog muzzle",PrimitiveType.Sphere,new Vector3(0,.62f,.79f),new Vector3(.2f,.16f,.24f),darkFur);
+        HumanPart(dog.transform,"Dog nose",PrimitiveType.Sphere,new Vector3(0,.65f,.99f),new Vector3(.08f,.07f,.07f),eye);
+        for(int side=-1;side<=1;side+=2){
+            HumanPart(dog.transform,"Dog ear",PrimitiveType.Capsule,new Vector3(side*.22f,.94f,.44f),new Vector3(.12f,.22f,.12f),darkFur);
+            HumanPart(dog.transform,"Dog eye",PrimitiveType.Sphere,new Vector3(side*.13f,.78f,.76f),new Vector3(.035f,.045f,.025f),eye);
+            HumanPart(dog.transform,"Dog leg",PrimitiveType.Capsule,new Vector3(side*.19f,.17f,.24f),new Vector3(.12f,.3f,.12f),fur);
+            HumanPart(dog.transform,"Dog rear leg",PrimitiveType.Capsule,new Vector3(side*.19f,.17f,-.27f),new Vector3(.12f,.3f,.12f),fur);
+        }
+        HumanPart(dog.transform,"Dog tail",PrimitiveType.Capsule,new Vector3(0,.62f,-.47f),new Vector3(.08f,.3f,.08f),darkFur);
     }
     void BuildVillageDistrict(){
         // A separate rural edge district, connected to the forest trail and still inside the playable ground.
@@ -916,6 +990,9 @@ public class DivaWorldBootstrap : MonoBehaviour
         if(sunLight==null)return;
         worldTimeMinutes+=Time.deltaTime*4f;
         while(worldTimeMinutes>=1440f){worldTimeMinutes-=1440f;worldDay=Mathf.Min(1000000,worldDay+1);SaveWorldClock();}
+        bool nightGuest=CurrentHour>=23 || CurrentHour<5;
+        IsNightHutGuestAvailable=nightGuest;
+        if(nightHutUncleRoot!=null && nightHutUncleRoot.activeSelf!=nightGuest)nightHutUncleRoot.SetActive(nightGuest);
         float cycle=worldTimeMinutes/1440f;
         float sunHeight=Mathf.Sin((cycle-.25f)*Mathf.PI*2f);
         float daylight=Mathf.Clamp01((sunHeight+.08f)/.95f);
@@ -1046,7 +1123,7 @@ public class CameraFollow:MonoBehaviour{
         for(int i=0;i<hitCount;i++){
             Collider hitCollider=cameraHits[i].collider;
             if(hitCollider==null||hitCollider.transform==target||hitCollider.transform.IsChildOf(target))continue;
-            if(hits[i].distance>0f&&hits[i].distance<nearest)nearest=hits[i].distance;
+            if(cameraHits[i].distance>0f&&cameraHits[i].distance<nearest)nearest=cameraHits[i].distance;
         }
         return nearest<distance?look+direction*Mathf.Max(.85f,nearest-.18f):desired;
     }
