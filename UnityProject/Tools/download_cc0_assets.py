@@ -17,10 +17,16 @@ CITY = ROOT / "Environment/City"
 REAL = ROOT / "Textures/Real"
 
 FILES = []
-for name in "abcdefghijk":
+for name in "abcdefghijklmnopqrstu":
     FILES.append((f"buildings/kenney-city-kit-suburban/Models/FBX format/building-type-{name}.fbx",
                   CITY / f"building-type-{name}.fbx"))
-for name in ("tree-large", "tree-small", "planter", "fence"):
+for name in (
+    "tree-large", "tree-small", "planter", "fence",
+    "driveway-long", "driveway-short",
+    "fence-1x2", "fence-1x3", "fence-1x4",
+    "fence-2x2", "fence-2x3", "fence-3x2", "fence-3x3", "fence-low",
+    "path-long", "path-short", "path-stones-long", "path-stones-messy", "path-stones-short"
+):
     FILES.append((f"buildings/kenney-city-kit-suburban/Models/FBX format/{name}.fbx",
                   CITY / f"{name}.fbx"))
 FILES.append(("buildings/kenney-city-kit-suburban/Models/FBX format/Textures/colormap.png",
@@ -35,6 +41,7 @@ materials = {
     "Grass004_2K-JPG": ("Grass004",),
     "Road001_2K-JPG": ("Road001",),
     "Ground037_2K-JPG": ("Ground037",),
+    "Metal063_2K-JPG": ("Metal063",),
 }
 for folder, (stem,) in materials.items():
     for suffix in ("Color", "NormalGL", "Roughness"):
