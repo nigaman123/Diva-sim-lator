@@ -1,0 +1,35 @@
+name: Deploy HikyeLand Worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out HikyeLand
+        uses: actions/checkout@v4
+        with:
+          repository: yavuz13k-collab/Hik-yeLand
+          ref: main
+          path: hikyeland
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check Worker syntax
+        working-directory: hikyeland
+        run: node --check worker.js
+
+      - name: Deploy HikyeLand Worker
+        working-directory: hikyeland
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy --config wrangler.toml
