@@ -27,6 +27,36 @@ jobs:
         working-directory: hikyeland
         run: node --check worker.js
 
+      - name: Ensure R2 bucket exists
+        working-directory: hikyeland
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          bucket_list="$(curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets")"
+          bucket_status="$(printf '%s' "$bucket_list" | node -e '
+            let input = "";
+            process.stdin.on("data", chunk => input += chunk);
+            process.stdin.on("end", () => {
+              const data = JSON.parse(input);
+              if (!data.success || !Array.isArray(data.result)) {
+                throw new Error("Unexpected Cloudflare R2 bucket-list response");
+              }
+              const buckets = data.result;
+              process.stdout.write(buckets.some(bucket => bucket.name === "hikyeland-media") ? "exists" : "missing");
+            });
+          ')"
+          if [ "$bucket_status" = "missing" ]; then
+            npx --yes wrangler@4 r2 bucket create hikyeland-media
+          elif [ "$bucket_status" = "exists" ]; then
+            echo "R2 bucket hikyeland-media already exists"
+          else
+            echo "Unexpected bucket status: $bucket_status" >&2
+            exit 1
+          fi
+
       - name: Deploy HikyeLand Worker
         working-directory: hikyeland
         env:
