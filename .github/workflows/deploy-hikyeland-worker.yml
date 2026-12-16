@@ -41,7 +41,14 @@ jobs:
             process.stdin.on("data", chunk => input += chunk);
             process.stdin.on("end", () => {
               const data = JSON.parse(input);
-              if (!data.success || !Array.isArray(data.result)) {
+              if (!data.success) {
+                const errors = Array.isArray(data.errors)
+                  ? data.errors.map(error => `${error.code}: ${error.message}`).join("; ")
+                  : "unknown API error";
+                console.error(`Cloudflare denied R2 access: ${errors}. Grant this token Account > Workers R2 Storage > Edit.`);
+                process.exit(1);
+              }
+              if (!Array.isArray(data.result)) {
                 throw new Error("Unexpected Cloudflare R2 bucket-list response");
               }
               const buckets = data.result;
