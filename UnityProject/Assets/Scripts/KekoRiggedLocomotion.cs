@@ -121,6 +121,7 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
             p.y += moveBlend > .01f ? Mathf.Abs(Mathf.Sin(gait * 2f)) * Mathf.Lerp(.012f, .026f, runBlend) : idle * .006f;
             chest.localPosition = Vector3.Lerp(chest.localPosition, p, blendSharpness);
         }
+        ApplyActionPose();
     }
 
     void ApplyActionPose()
