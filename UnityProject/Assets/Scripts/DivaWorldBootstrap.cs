@@ -44,6 +44,7 @@ public class DivaWorldBootstrap : MonoBehaviour
 
             BuildPlayer();
             BuildCamera();
+            BuildUI();
         }catch(Exception e){
             startupError=e.GetType().Name+": "+e.Message;
             Debug.LogError(startupError+"\\n"+e.StackTrace);
