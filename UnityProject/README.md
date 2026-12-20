@@ -1,41 +1,33 @@
-# KEKO SIMULATOR — Unity Mobile Project
+# KEKO SIMULATOR — Unity character-first project
 
-Unity 6 project targeting Android in landscape orientation.
+Unity 6 Android project. The current startup is intentionally a clean character preview:
+- Empty Main scene in the repository.
+- Landscape Android orientation; Unity splash screen disabled.
+- One imported, rigged human character from the free Quaternius Universal Base Characters pack.
+- A simple preview floor, directional light and third-person camera.
+- No city, neighbourhood, NPC crowd, shops or gameplay systems are started in this first stage.
 
-## Project structure
-- `Assets/Scenes`: Unity scenes.
-- `Assets/Scripts`: gameplay, player, NPC, UI, audio, save and world systems.
-- `Assets/Editor`: Android build settings and free-asset import tools.
-- `Assets/Resources`: runtime resources, shaders and imported character prefabs.
-- `Packages`: Unity package manifest.
-- `ProjectSettings`: Unity project and build settings.
-- `Tools`: source audit and CC0 environment asset downloader.
+## Character source
+The repository includes the free Quaternius FBX models and their texture files under
+`Assets/QuaterniusCharacters`. The pack is CC0 and the models use a Humanoid rig.
+The current prefab installer automatically creates:
+- `Assets/Resources/Characters/KekoPlayer.prefab`
+- `Assets/Resources/Characters/People/NPC_00.prefab`
+- `Assets/Resources/Characters/People/NPC_01.prefab`
 
-## Character art direction
-Use detailed, rigged stylized human 3D models with recognizable human proportions. Do not use cubes, primitive block people, or placeholder geometric characters as final player/NPC models.
+Open the project with Unity 6000.0.0f1 and wait for asset import. If the prefabs are not created,
+run **Tools → Keko Simulator → Install Bundled 3D Characters**. The visible player is loaded
+from the imported FBX prefab; no code-generated cube/primitive person is used as a fallback.
 
-The selected free character source is **Quaternius Universal Base Characters**:
-https://quaternius.com/packs/universalbasecharacters
+## Current limitations
+- Imported model and textures are included, but visual appearance and Humanoid mapping still need
+  an actual Unity Editor/Play Mode check.
+- Animation clips/controller have not yet been assigned or verified.
+- The old gameplay scripts are retained for later stages, but they are not auto-started.
+- City/environment downloads are disabled in the Android build workflow for this character-only stage.
 
-Use the free Standard download. It is CC0, supports Humanoid retargeting, and includes six base human models plus mix-and-match hairstyles. Import the FBX models into Unity, then use **Tools → Keko Simulator → Free Character Pack Installer** to create player and NPC prefabs. The character files are not bundled in this repository and must be imported before the final visual test.
-
-## Environment assets
-The Android workflow downloads free CC0 environment assets:
-- Kenney City Kit Suburban.
-- Kenney Modular Buildings.
-- ambientCG PBR surface maps.
-- Kenney UI Pack.
-
-The city asset importer checks that the downloaded prefab set is present before reporting success.
-
-## Implemented in source
-- Neighbourhood scene with roads, plaza, fountain, benches, trees and storefronts.
-- Player/NPC systems, mobile joystick, camera orbit and interaction controls.
-- Motorcycle controls, garage, upgrades and riding systems.
-- Clothing, jobs, missions, wallet, needs, day/night and save systems.
-
-## Build and verification
-- Unity version: 6000.0.0f1.
-- The Unity Android workflow requires repository Actions secrets `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD` and must be manually dispatched.
-- The source audit checks source structure and expected feature hooks. It is not a Unity Editor compile, Android APK build, or physical-device playtest.
-- Always verify compilation, imported model materials, humanoid rig, animations and Android performance before calling a build complete.
+## Android build
+The GitHub Actions workflow requires repository secrets `UNITY_LICENSE`, `UNITY_EMAIL`,
+and `UNITY_PASSWORD`. It builds an Android APK and publishes the APK as a release asset
+and a workflow artifact. A successful source audit is not a substitute for a Unity compile
+or a physical-device test.

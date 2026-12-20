@@ -37,9 +37,6 @@ jobs:
         with:
           lfs: true
 
-      - name: Download licensed CC0 city models and PBR textures
-        run: python3 UnityProject/Tools/download_cc0_assets.py
-
       - name: Build Unity Android APK
         uses: game-ci/unity-builder@v4
         env:

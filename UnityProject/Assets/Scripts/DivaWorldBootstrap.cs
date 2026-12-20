@@ -25,32 +25,29 @@ public class DivaWorldBootstrap : MonoBehaviour
 
     void Start(){
         try{
-            DivaGraphicsProfile.Apply(PlayerPrefs.GetInt("diva_quality",1),false); Screen.orientation=ScreenOrientation.LandscapeLeft;
-            worldDay=Mathf.Clamp(PlayerPrefs.GetInt("diva_world_day",1),1,1000000);
-            float savedWorldTime=PlayerPrefs.GetFloat("diva_world_time",480f);
-            worldTimeMinutes=float.IsNaN(savedWorldTime)||float.IsInfinity(savedWorldTime)?480f:Mathf.Repeat(savedWorldTime,1440f);
-            grass=M(new Color(.28f,.4f,.25f)); road=M(new Color(.16f,.17f,.18f));
-            tile=M(new Color(.67f,.61f,.53f)); tile2=M(new Color(.76f,.69f,.6f)); stone=M(new Color(.84f,.8f,.7f));
-            glass=M(new Color(.18f,.37f,.43f),.4f); wall1=M(new Color(.8f,.68f,.53f)); wall2=M(new Color(.78f,.48f,.34f));
-            wall3=M(new Color(.49f,.57f,.47f)); roof=M(new Color(.29f,.22f,.19f)); wood=M(new Color(.24f,.12f,.07f));
-            green=M(new Color(.12f,.29f,.13f)); bark=M(new Color(.25f,.15f,.09f)); pink=M(new Color(.83f,.13f,.4f));
-            metal=M(new Color(.13f,.15f,.17f),.55f); gold=M(new Color(.84f,.64f,.29f));
-            roachShell=M(new Color(.36f,.12f,.055f),.78f); roachUnder=M(new Color(.18f,.07f,.035f),.35f); roachLeg=M(new Color(.12f,.055f,.03f),.35f); roachGold=M(new Color(1f,.62f,.08f),.65f); roachWhite=M(new Color(.97f,.97f,.93f)); radioScreen=M(new Color(.15f,.58f,.38f)); shopPoster=MakeShopPoster();
-            DivaTextureFactory.Apply(grass,DivaSurface.Grass);
-            DivaTextureFactory.Apply(road,DivaSurface.Asphalt);
-            DivaTextureFactory.Apply(tile,DivaSurface.Concrete);
-            DivaTextureFactory.Apply(tile2,DivaSurface.Concrete);
-            DivaTextureFactory.Apply(stone,DivaSurface.Concrete);
-            DivaTextureFactory.Apply(wall1,DivaSurface.Plaster);
-            DivaTextureFactory.Apply(wall2,DivaSurface.Plaster);
-            DivaTextureFactory.Apply(wall3,DivaSurface.Plaster);
-            DivaTextureFactory.Apply(roof,DivaSurface.Brick);
-            DivaTextureFactory.Apply(wood,DivaSurface.Wood);
-            DivaTextureFactory.Apply(bark,DivaSurface.Soil);
-            DivaTextureFactory.Apply(metal,DivaSurface.BrushedMetal);
-            DivaTextureFactory.Apply(gold,DivaSurface.BrushedMetal);
-            BuildCity(); BuildPlayer(); BuildCamera(); BuildUI();
-        }catch(Exception e){startupError=e.GetType().Name+": "+e.Message;Debug.LogError(startupError+"\n"+e.StackTrace);}
+            Screen.orientation=ScreenOrientation.LandscapeLeft;
+            RenderSettings.ambientLight=new Color(.72f,.73f,.76f);
+            RenderSettings.fog=false;
+
+            Material floorMaterial=M(new Color(.28f,.34f,.27f));
+            GameObject floor=GameObject.CreatePrimitive(PrimitiveType.Plane);
+            floor.name="Keko Character Preview Ground";
+            floor.transform.position=Vector3.zero;
+            floor.transform.localScale=new Vector3(8f,1f,8f);
+            floor.GetComponent<Renderer>().sharedMaterial=floorMaterial;
+
+            GameObject sun=new GameObject("Character Preview Light");
+            Light sunLight=sun.AddComponent<Light>();
+            sunLight.type=LightType.Directional;
+            sunLight.intensity=1.2f;
+            sun.transform.rotation=Quaternion.Euler(48f,-32f,0f);
+
+            BuildPlayer();
+            BuildCamera();
+        }catch(Exception e){
+            startupError=e.GetType().Name+": "+e.Message;
+            Debug.LogError(startupError+"\\n"+e.StackTrace);
+        }
     }
     static Shader ResolveDivaShader(){
         Shader s=Resources.Load<Shader>("DivaFallback");
@@ -777,100 +774,40 @@ public class DivaWorldBootstrap : MonoBehaviour
         return root;
     }
     void BuildPlayer(){
-        GameObject root=new GameObject("Keko character");root.transform.position=new Vector3(0,.12f,-9);player=root.transform;
-        controller=root.AddComponent<CharacterController>();controller.height=2.1f;controller.radius=.32f;
-        controller.center=new Vector3(0,1.05f,0);controller.stepOffset=.25f;controller.skinWidth=.04f;controller.minMoveDistance=0;
-        Material skin=M(new Color(.72f,.48f,.32f),.24f);
-        Material hair=M(new Color(.12f,.075f,.055f),.12f);
-        Material shirt=M(new Color(.10f,.12f,.16f),.3f);
-        Material trousers=M(new Color(.075f,.085f,.11f),.12f);
-        Material shoe=M(new Color(.055f,.05f,.045f),.22f);
-        Material sole=M(new Color(.72f,.24f,.13f),.18f);
-        DivaTextureFactory.Apply(shirt,DivaSurface.Fabric);
-        DivaTextureFactory.Apply(trousers,DivaSurface.Fabric);
-        DivaTextureFactory.Apply(shoe,DivaSurface.Leather);
-        DivaTextureFactory.Apply(sole,DivaSurface.BrushedMetal);
-        Material eye=M(new Color(.035f,.025f,.02f),.1f);
-        Transform torso=HumanPivot(root.transform,"Human torso pivot",new Vector3(0,1.05f,0));
-        playerTopRenderer=HumanPart(torso,"Dark jacket torso",PrimitiveType.Capsule,new Vector3(0,.12f,0),new Vector3(.34f,.48f,.24f),shirt).GetComponent<Renderer>();
-        HumanPart(torso,"Jacket front zip",PrimitiveType.Cube,new Vector3(0,.13f,.124f),new Vector3(.018f,.55f,.012f),metal);
-        HumanPart(torso,"Left jacket chest pocket",PrimitiveType.Cube,new Vector3(-.205f,.12f,.112f),new Vector3(.09f,.14f,.025f),trousers);
-        HumanPart(torso,"Right jacket chest pocket",PrimitiveType.Cube,new Vector3(.205f,.12f,.112f),new Vector3(.09f,.14f,.025f),trousers);
-        HumanPart(torso,"Left jacket pocket flap",PrimitiveType.Cube,new Vector3(-.205f,.19f,.13f),new Vector3(.1f,.035f,.026f),metal);
-        HumanPart(torso,"Right jacket pocket flap",PrimitiveType.Cube,new Vector3(.205f,.19f,.13f),new Vector3(.1f,.035f,.026f),metal);
-        HumanPart(torso,"Jacket lower hem",PrimitiveType.Cube,new Vector3(0,-.105f,.018f),new Vector3(.29f,.035f,.235f),metal);
-        HumanPart(torso,"Left shoulder seam",PrimitiveType.Cube,new Vector3(-.2f,.34f,.04f),new Vector3(.07f,.018f,.19f),metal);
-        HumanPart(torso,"Right shoulder seam",PrimitiveType.Cube,new Vector3(.2f,.34f,.04f),new Vector3(.07f,.018f,.19f),metal);
-        HumanPart(torso,"Neck",PrimitiveType.Cylinder,new Vector3(0,.48f,0),new Vector3(.105f,.12f,.105f),skin);
-        HumanPart(torso,"Human head",PrimitiveType.Sphere,new Vector3(0,.69f,.015f),new Vector3(.32f,.39f,.3f),skin);
-        HumanPart(torso,"Close cropped buzz cut",PrimitiveType.Sphere,new Vector3(0,.83f,-.025f),new Vector3(.335f,.14f,.315f),hair);
-        playerHats[0]=HumanHat(torso,"Black baseball kep",M(new Color(.008f,.008f,.01f)),0);
-        playerHats[1]=HumanHat(torso,"Red baseball kep",M(new Color(.58f,.05f,.05f)),1);
-        playerHats[2]=HumanHat(torso,"Navy baseball kep",M(new Color(.05f,.12f,.28f)),2);
-        playerHats[3]=HumanHat(torso,"Grey beanie",M(new Color(.24f,.24f,.25f)),3);
-        playerHats[4]=HumanHat(torso,"Brown bucket hat",M(new Color(.42f,.31f,.08f)),4);
-        for(int i=0;i<playerHats.Length;i++)playerHats[i].SetActive(i==0);
-        HumanPart(torso,"Hair back",PrimitiveType.Sphere,new Vector3(0,.63f,-.12f),new Vector3(.31f,.3f,.19f),hair);
-        HumanPart(torso,"Left ear",PrimitiveType.Sphere,new Vector3(-.163f,.68f,0),new Vector3(.07f,.1f,.07f),skin);
-        HumanPart(torso,"Right ear",PrimitiveType.Sphere,new Vector3(.163f,.68f,0),new Vector3(.07f,.1f,.07f),skin);
-        HumanPart(torso,"Left eye",PrimitiveType.Sphere,new Vector3(-.075f,.7f,.145f),new Vector3(.035f,.045f,.025f),eye);
-        HumanPart(torso,"Right eye",PrimitiveType.Sphere,new Vector3(.075f,.7f,.145f),new Vector3(.035f,.045f,.025f),eye);
-        HumanPart(torso,"Nose",PrimitiveType.Sphere,new Vector3(0,.64f,.17f),new Vector3(.045f,.07f,.055f),skin);
-        HumanPart(torso,"Cheek black spot",PrimitiveType.Sphere,new Vector3(-.11f,.61f,.16f),new Vector3(.04f,.028f,.018f),eye);
-        HumanPart(torso,"Second cheek spot",PrimitiveType.Sphere,new Vector3(-.065f,.585f,.17f),new Vector3(.018f,.018f,.012f),eye);
-        // Distinctive shaved-head neighbourhood-keko face: asymmetric brows, stubble and scattered dark cheek marks.
-        HumanPart(torso,"Thick left keko eyebrow",PrimitiveType.Cube,new Vector3(-.078f,.755f,.151f),new Vector3(.105f,.026f,.035f),hair);
-        HumanPart(torso,"Thick right keko eyebrow",PrimitiveType.Cube,new Vector3(.078f,.748f,.151f),new Vector3(.11f,.032f,.035f),hair);
-        HumanPart(torso,"Crooked keko mouth",PrimitiveType.Cube,new Vector3(.018f,.565f,.177f),new Vector3(.095f,.018f,.022f),eye);
-        HumanPart(torso,"Right cheek black mark 1",PrimitiveType.Sphere,new Vector3(.105f,.615f,.15f),new Vector3(.026f,.023f,.016f),eye);
-        HumanPart(torso,"Right cheek black mark 2",PrimitiveType.Sphere,new Vector3(.145f,.585f,.137f),new Vector3(.018f,.018f,.014f),eye);
-        HumanPart(torso,"Left cheek black mark 3",PrimitiveType.Sphere,new Vector3(-.145f,.575f,.145f),new Vector3(.018f,.02f,.014f),eye);
-        HumanPart(torso,"Chin stubble 1",PrimitiveType.Sphere,new Vector3(-.045f,.535f,.145f),new Vector3(.014f,.014f,.01f),eye);
-        HumanPart(torso,"Chin stubble 2",PrimitiveType.Sphere,new Vector3(.055f,.535f,.145f),new Vector3(.014f,.014f,.01f),eye);
-        HumanPart(torso,"Jacket collar",PrimitiveType.Cube,new Vector3(0,.43f,.12f),new Vector3(.24f,.09f,.035f),metal);
-        Transform hips=HumanPivot(root.transform,"Human hips pivot",new Vector3(0,.79f,0));
-        playerPantsRenderers[playerPantsCount++]=HumanPart(hips,"Dark trousers",PrimitiveType.Capsule,new Vector3(0,-.13f,0),new Vector3(.31f,.31f,.22f),trousers).GetComponent<Renderer>();
-        HumanPart(hips,"Utility waist belt",PrimitiveType.Cube,new Vector3(0,.015f,.005f),new Vector3(.32f,.045f,.23f),metal);
-        HumanPart(hips,"Metal belt buckle",PrimitiveType.Cube,new Vector3(0,.015f,.126f),new Vector3(.075f,.065f,.025f),gold);
-        Transform leftArm=HumanPivot(torso,"Left arm pivot",new Vector3(-.23f,.35f,0));
-        Transform rightArm=HumanPivot(torso,"Right arm pivot",new Vector3(.23f,.35f,0));
-        foreach(Transform arm in new Transform[]{leftArm,rightArm}){
-            HumanPart(arm,"Jacket sleeve",PrimitiveType.Capsule,new Vector3(0,-.22f,0),new Vector3(.115f,.27f,.12f),shirt);
-            HumanPart(arm,"Forearm",PrimitiveType.Capsule,new Vector3(0,-.48f,.015f),new Vector3(.085f,.22f,.09f),shirt);
-            HumanPart(arm,"Hand",PrimitiveType.Sphere,new Vector3(0,-.66f,.025f),new Vector3(.095f,.11f,.09f),skin);
-            HumanPart(arm,"Sleeve cuff",PrimitiveType.Cylinder,new Vector3(0,-.42f,.015f),new Vector3(.09f,.045f,.09f),metal);
-        }
-        Transform leftLeg=HumanPivot(hips,"Left leg pivot",new Vector3(-.14f,-.04f,0));
-        Transform rightLeg=HumanPivot(hips,"Right leg pivot",new Vector3(.14f,-.04f,0));
-        foreach(Transform leg in new Transform[]{leftLeg,rightLeg}){
-            playerPantsRenderers[playerPantsCount++]=HumanPart(leg,"Trouser leg",PrimitiveType.Capsule,new Vector3(0,-.19f,0),new Vector3(.135f,.31f,.15f),trousers).GetComponent<Renderer>();
-            playerPantsRenderers[playerPantsCount++]=HumanPart(leg,"Lower trouser leg",PrimitiveType.Capsule,new Vector3(0,-.49f,.015f),new Vector3(.105f,.24f,.12f),trousers).GetComponent<Renderer>();
-            GameObject sneaker=HumanPart(leg,"Sneaker",PrimitiveType.Capsule,new Vector3(0,-.70f,.09f),new Vector3(.14f,.105f,.23f),shoe);playerShoesRenderers[playerShoesCount++]=sneaker.GetComponent<Renderer>();
-            HumanPart(leg,"Sneaker sole",PrimitiveType.Cube,new Vector3(0,-.79f,.1f),new Vector3(.27f,.045f,.39f),sole);
-            for(int lace=0;lace<3;lace++)HumanPart(leg,"Sneaker lace",PrimitiveType.Cube,new Vector3(0,-.665f+lace*.035f,.205f),new Vector3(.105f,.012f,.018f),stone);
-            HumanPart(leg,"Sneaker toe accent",PrimitiveType.Cube,new Vector3(0,-.72f,.19f),new Vector3(.16f,.025f,.025f),metal);
-            HumanPart(leg,"Cargo knee patch",PrimitiveType.Cube,new Vector3(0,-.22f,.132f),new Vector3(.18f,.11f,.025f),metal);
-        }
-        HumanPart(root.transform,"Small backpack",PrimitiveType.Cube,new Vector3(0,1.17f,-.2f),new Vector3(.38f,.48f,.16f),trousers);
-        HumanPart(torso,"Left backpack shoulder strap",PrimitiveType.Cube,new Vector3(-.2f,.18f,.13f),new Vector3(.055f,.48f,.035f),trousers);
-        HumanPart(torso,"Right backpack shoulder strap",PrimitiveType.Cube,new Vector3(.2f,.18f,.13f),new Vector3(.055f,.48f,.035f),trousers);
-        playerGlasses[0]=HumanGlasses(torso,"Black frame glasses",metal);
-        playerGlasses[1]=HumanGlasses(torso,"Sport glasses",M(new Color(.08f,.45f,.55f)));
-        playerGlasses[2]=HumanGlasses(torso,"Gold glasses",gold);
-        for(int i=0;i<playerGlasses.Length;i++)playerGlasses[i].SetActive(false);
-        humanoidAnimator=root.AddComponent<DivaHumanoidAnimator>();
-        humanoidAnimator.Configure(torso,hips,leftArm,rightArm,leftLeg,rightLeg);
+        GameObject root=new GameObject("Keko character");
+        root.transform.position=new Vector3(0,.12f,0);
+        player=root.transform;
+
+        controller=root.AddComponent<CharacterController>();
+        controller.height=1.85f;
+        controller.radius=.32f;
+        controller.center=new Vector3(0,.925f,0);
+        controller.stepOffset=.25f;
+        controller.skinWidth=.04f;
+        controller.minMoveDistance=0f;
+
+        // The visible character must come from the imported Quaternius FBX prefab.
+        // No procedural or primitive human is used as a fallback.
         TryLoadCustomPlayerModel(root.transform);
+
         footstepClip=CreateFootstepClip();
         footstepSource=root.AddComponent<AudioSource>();
-        footstepSource.playOnAwake=false;footstepSource.loop=false;footstepSource.spatialBlend=.25f;footstepSource.volume=.22f;
-        DivaCollisionRelay collisionRelay=root.AddComponent<DivaCollisionRelay>();collisionRelay.Owner=this;
+        footstepSource.playOnAwake=false;
+        footstepSource.loop=false;
+        footstepSource.spatialBlend=.25f;
+        footstepSource.volume=.22f;
+
+        DivaCollisionRelay collisionRelay=root.AddComponent<DivaCollisionRelay>();
+        collisionRelay.Owner=this;
     }
     // Optional user-made FBX override. If the file is absent, the procedural fallback stays visible.
     void TryLoadCustomPlayerModel(Transform host)
     {
         GameObject prefab=Resources.Load<GameObject>("Characters/KekoPlayer");
-        if(prefab==null)return;
+        if(prefab==null){
+            Debug.LogError("KekoPlayer prefab is missing. Run Tools > Keko Simulator > Install Bundled 3D Characters.");
+            return;
+        }
 
         GameObject instance=Instantiate(prefab,host,false);
         instance.name="Custom Keko Player Model";

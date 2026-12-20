@@ -42,8 +42,7 @@ public class DivaGameplaySystems : MonoBehaviour
     int currentShopIndex=-1, activeJobShopIndex=-1; Transform richUncle; GameObject[] uncleCollectibles=new GameObject[6]; bool uncleMissionActive; int uncleCollected,uncleLastMissionDay; bool motorRacePending,motorRaceActive; int motorRaceCheckpoint; float motorRaceStartedAt; GameObject motorRaceMarker; readonly Vector3[] motorRacePoints={new Vector3(0,.1f,-33),new Vector3(32,.1f,-33),new Vector3(32,.1f,33),new Vector3(-32,.1f,33),new Vector3(-32,.1f,-33),new Vector3(0,.1f,-33)}; int[] shopAffinity=new int[10]; long[] lastShopTalkTicks=new long[10]; bool footstepsEnabled=true,musicEnabled=true; int racePlayerScore=0,raceRound=0; bool raceActionPlaying; GameObject raceStageRoot; Vector3 raceReturnPosition;
     readonly string[] shopNames={"Bakkal","Berber","Çay Ocağı","Kahvehane","Market","Butik","Kuaför","Aksesuarcı","Fırın","Tamirci"};
     readonly string[] shopOwners={"Nermin","Fıstık","Ceviz","Boncuk","Karamel","Dayı Rıza","Usta Cemil","Hakan Abi","Misket","Usta Rıza"};
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void Boot() { if (FindObjectOfType<DivaGameplaySystems>() == null) new GameObject("Keko Gameplay Systems").AddComponent<DivaGameplaySystems>(); }
+    // Gameplay systems are intentionally not auto-started in the character-first preview stage.
     float messageUntil;
     string message = "";
     System.Random rng = new System.Random();
