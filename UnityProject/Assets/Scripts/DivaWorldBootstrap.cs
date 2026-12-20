@@ -29,7 +29,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             RenderSettings.ambientLight=new Color(.72f,.73f,.76f);
             RenderSettings.fog=false;
 
-            Material floorMaterial=M(new Color(.28f,.34f,.27f));
+            Material floorMaterial=M(new Color(.18f,.42f,.16f));
             GameObject floor=GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name="Keko Character Preview Ground";
             floor.transform.position=new Vector3(0f,-.25f,0f);
