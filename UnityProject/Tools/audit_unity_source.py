@@ -60,6 +60,17 @@ def main():
         require("keko streetwear outfit uses smooth wearable meshes",
                 "Keko black cap crown" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
                 "Keko left trouser stripe" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")),
+        require("walk and run animations blend smoothly and include foot articulation",
+                "Mathf.MoveTowards(moveBlend" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
+                "Mathf.MoveTowards(runBlend" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
+                "HumanBodyBones.LeftFoot" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
+                "Blend(leftFoot" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")),
+        require("camera pinch zoom ignores touches on the joystick and HUD",
+                "firstOverUI" in world and "secondOverUI" in world and
+                "if(!firstOverUI&&!secondOverUI)" in world),
+        require("joystick pointer handling is isolated and resets on release",
+                "class TouchStick:MonoBehaviour,IPointerDownHandler,IDragHandler,IPointerUpHandler" in world and
+                "if(e.pointerId!=pointer)return" in world and "public void ResetInput()" in world),
         require("preview ground is a solid green collider platform",
                 "PrimitiveType.Cube" in start_method and "new Vector3(80f,.5f,80f)" in start_method),
         require("gameplay systems are retained but not auto-started",
