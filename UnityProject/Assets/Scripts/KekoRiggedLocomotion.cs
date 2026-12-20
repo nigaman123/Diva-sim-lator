@@ -12,12 +12,13 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
     Quaternion leftUpperArmRest, rightUpperArmRest, leftLowerArmRest, rightLowerArmRest;
     Quaternion leftUpperLegRest, rightUpperLegRest, leftLowerLegRest, rightLowerLegRest, leftFootRest, rightFootRest;
     Vector3 chestPosition;
-    bool moving, running, riding, tucked, wheelie;
+    bool moving, running, riding, tucked, wheelie, usesImportedClips;
     float gait, gaitRate, moveBlend, runBlend;
 
     public void Initialize(Animator source)
     {
         avatar = source;
+        usesImportedClips = avatar != null && avatar.runtimeAnimatorController != null;
         if (avatar == null || avatar.avatar == null || !avatar.avatar.isHuman)
         {
             Debug.LogWarning("Keko locomotion: imported model has no Humanoid Avatar; using its static pose.");
@@ -136,6 +137,15 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
     void LateUpdate()
     {
         if (avatar == null) return;
+
+        // Prefer the actual walk/run takes shipped with the rigged CC0 FBX.
+        // The speed parameter blends through explicit Idle, Walk and Run states.
+        if (usesImportedClips)
+        {
+            float targetSpeed = !moving || riding ? 0f : (running ? 1f : .42f);
+            avatar.SetFloat("MoveSpeed", targetSpeed, .12f, Time.deltaTime);
+            return;
+        }
 
         // Smoothly blend from idle to walking and then running; no pose snapping.
         float targetMove = moving && !riding ? 1f : 0f;
