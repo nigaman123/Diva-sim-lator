@@ -37,6 +37,10 @@ jobs:
         with:
           lfs: true
 
+      - name: Download CC0 3D environment and PBR assets
+        shell: bash
+        run: python3 UnityProject/Tools/download_cc0_assets.py
+
       - name: Build Unity Android APK
         uses: game-ci/unity-builder@v4
         env:
