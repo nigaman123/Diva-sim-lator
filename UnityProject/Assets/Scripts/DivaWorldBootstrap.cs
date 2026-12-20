@@ -33,6 +33,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             // loaded a few isolated FBX props and never called the actual city builder.
             InitializeWorldMaterials();
             BuildCity();
+            SpawnTownNpcs();
 
             BuildPlayer();
             BuildCamera();
@@ -189,13 +190,95 @@ public class DivaWorldBootstrap : MonoBehaviour
         BuildMotorbike(new Vector3(9,.12f,-9),motorbikeType,motorbikePaint,motorbikeUpgrade,motorbikeOwned,motorbikeOwned);
         StreetBin(new Vector3(-19,0,-29));StreetBin(new Vector3(19,0,29));StreetBin(new Vector3(19,0,-29));
         BuildHome();
-        BuildOuterDistrict(); BuildForest(); BuildNightHut(); BuildVillageDistrict(); BuildImportedModularDistrict(); BuildWorldBoundaries();
+        BuildOuterDistrict(); BuildForest(); BuildNightHut(); BuildVillageDistrict(); BuildImportedModularDistrict(); BuildImportedStreetProps(); BuildWorldBoundaries();
         RenderSettings.ambientLight=new Color(.72f,.73f,.76f);RenderSettings.fog=true;
         RenderSettings.fogColor=new Color(.55f,.68f,.78f);RenderSettings.fogMode=FogMode.Linear;
         RenderSettings.fogStartDistance=70;RenderSettings.fogEndDistance=145;
         GameObject sun=new GameObject("Afternoon sun");sunLight=sun.AddComponent<Light>();
         sunLight.type=LightType.Directional;sunLight.intensity=1.25f;sun.transform.rotation=Quaternion.Euler(48,-32,0);DivaGraphicsProfile.ApplyLighting(sunLight);
     }
+    void SpawnTownNpcs()
+    {
+        GameObject malePrefab=Resources.Load<GameObject>("Characters/People/NPC_00");
+        GameObject femalePrefab=Resources.Load<GameObject>("Characters/People/NPC_01");
+        if(malePrefab==null)
+            throw new InvalidOperationException("Town NPC male prefab is missing. The character build preprocessor must create Characters/People/NPC_00.");
+        if(femalePrefab==null)
+            Debug.LogWarning("Female town NPC prefab is missing; the bundled male humanoid will be used for all town pedestrians.");
+
+        Vector3[] positions={
+            new Vector3(-17f,0f,-22f),new Vector3(-9f,0f,-22f),new Vector3(9f,0f,-22f),new Vector3(17f,0f,-22f),
+            new Vector3(-17f,0f,-7f),new Vector3(-9f,0f,-7f),new Vector3(9f,0f,-7f),new Vector3(17f,0f,-7f),
+            new Vector3(-17f,0f,25f),new Vector3(17f,0f,25f)
+        };
+        for(int i=0;i<positions.Length;i++)
+        {
+            GameObject source=(femalePrefab!=null && i%3==1)?femalePrefab:malePrefab;
+            GameObject npc=Instantiate(source,positions[i],Quaternion.Euler(0f,(i*47f)%360f));
+            npc.name="Town pedestrian "+(i+1).ToString("00");
+            Animator animator=npc.GetComponentInChildren<Animator>(true);
+            if(animator==null || animator.avatar==null || !animator.avatar.isHuman)
+            {
+                Destroy(npc);
+                throw new InvalidOperationException("Town NPC "+(i+1)+" has no valid Humanoid Avatar. Check the imported FBX rig.");
+            }
+            animator.applyRootMotion=false;
+            if(animator.runtimeAnimatorController==null)animator.enabled=false;
+            Renderer[] renderers=npc.GetComponentsInChildren<Renderer>(true);
+            bool found=false;
+            Bounds bounds=new Bounds(npc.transform.position,Vector3.zero);
+            foreach(Renderer renderer in renderers)
+            {
+                if(renderer==null || !renderer.enabled)continue;
+                if(!found){bounds=renderer.bounds;found=true;}else bounds.Encapsulate(renderer.bounds);
+            }
+            if(!found || bounds.size.y<.1f)
+            {
+                Destroy(npc);
+                throw new InvalidOperationException("Town NPC "+(i+1)+" has no visible model mesh.");
+            }
+            float scale=Mathf.Clamp(1.72f/bounds.size.y,.1f,8f);
+            Vector3 offset=bounds.center-npc.transform.position;
+            float feetOffset=bounds.min.y-npc.transform.position.y;
+            npc.transform.localScale=Vector3.one*scale;
+            npc.transform.position+=new Vector3(-offset.x*scale,-feetOffset*scale,-offset.z*scale);
+            KekoRiggedLocomotion motion=npc.GetComponent<KekoRiggedLocomotion>();
+            if(motion==null)motion=npc.AddComponent<KekoRiggedLocomotion>();
+            motion.Initialize(animator,false);
+            KekoTownNpc walker=npc.AddComponent<KekoTownNpc>();
+            walker.Configure(npc.transform.position,i*.37f,.62f+(i%3)*.08f);
+        }
+        Debug.Log("Town pedestrians spawned: "+positions.Length+" imported Humanoid NPCs.");
+    }
+
+    void BuildImportedStreetProps()
+    {
+        // Add real imported meshes around the town and village fringe instead of relying
+        // only on primitive trees, planters and path decoration.
+        Vector3[] treePositions={
+            new Vector3(-68f,0f,30f),new Vector3(-68f,0f,52f),new Vector3(-68f,0f,74f),
+            new Vector3(68f,0f,30f),new Vector3(68f,0f,52f),new Vector3(68f,0f,74f),
+            new Vector3(-29f,0f,25f),new Vector3(29f,0f,25f)
+        };
+        for(int i=0;i<treePositions.Length;i++)
+            TryBuildCityAsset(i%3==0?"tree-large":"tree-small",treePositions[i],
+                i%3==0?new Vector3(3.6f,7.5f,3.6f):new Vector3(2.6f,5.2f,2.6f),
+                (i*41)%360,"Imported Kenney street tree "+i,false);
+        Vector3[] planterPositions={
+            new Vector3(-20f,0f,-20f),new Vector3(20f,0f,-20f),
+            new Vector3(-20f,0f,20f),new Vector3(20f,0f,20f)
+        };
+        for(int i=0;i<planterPositions.Length;i++)
+            TryBuildCityAsset("planter",planterPositions[i],new Vector3(2.2f,1.1f,1.8f),
+                i*90,"Imported Kenney plaza planter "+i,false);
+        TryBuildCityAsset("path-stones-long",new Vector3(-8f,.04f,77f),
+            new Vector3(5.5f,.25f,12f),0f,"Imported Kenney village path stones",false);
+        TryBuildCityAsset("fence-1x4",new Vector3(-72f,0f,164f),
+            new Vector3(8f,1.5f,.35f),0f,"Imported Kenney village fence west",false);
+        TryBuildCityAsset("fence-1x4",new Vector3(-48f,0f,164f),
+            new Vector3(8f,1.5f,.35f),0f,"Imported Kenney village fence east",false);
+    }
+
     void StreetBin(Vector3 p){
         Material bin=M(new Color(.17f,.2f,.23f));
         C("Street rubbish bin",p+Vector3.up*.48f,new Vector3(.72f,.48f,.72f),bin,Quaternion.identity);
@@ -973,10 +1056,8 @@ public class DivaWorldBootstrap : MonoBehaviour
     void TryLoadCustomPlayerModel(Transform host)
     {
         GameObject prefab=Resources.Load<GameObject>("Characters/KekoPlayer");
-        if(prefab==null){
-            Debug.LogError("KekoPlayer prefab is missing. Run Tools > Keko Simulator > Install Bundled 3D Characters.");
-            return;
-        }
+        if(prefab==null)
+            throw new InvalidOperationException("KekoPlayer prefab is missing. The character build preprocessor did not create it.");
 
         GameObject instance=Instantiate(prefab,host,false);
         instance.name="Custom Keko Player Model";
@@ -997,9 +1078,8 @@ public class DivaWorldBootstrap : MonoBehaviour
 
         if(!foundBounds||bounds.size.y<.05f)
         {
-            Debug.LogWarning("KekoPlayer FBX has no visible renderer bounds. The built-in character remains active.");
             Destroy(instance);
-            return;
+            throw new InvalidOperationException("KekoPlayer FBX has no visible renderer mesh; refusing to start with an invisible player.");
         }
 
         float scale=Mathf.Clamp(1.78f/bounds.size.y,.1f,10f);
@@ -1020,15 +1100,16 @@ public class DivaWorldBootstrap : MonoBehaviour
 
         if(humanoidAnimator!=null)humanoidAnimator.enabled=false;
         Animator customAnimator=instance.GetComponentInChildren<Animator>(true);
-        if(customAnimator!=null)
-        {
-            customAnimator.applyRootMotion=false;
-            if(customAnimator.runtimeAnimatorController==null)customAnimator.enabled=false;
-            riggedAnimator=instance.GetComponent<KekoRiggedLocomotion>();
-            if(riggedAnimator==null)riggedAnimator=instance.AddComponent<KekoRiggedLocomotion>();
-            riggedAnimator.Initialize(customAnimator);
-        }
-        Debug.Log("Custom Keko player model loaded from Resources/Characters/KekoPlayer.");
+        if(customAnimator==null || customAnimator.avatar==null || !customAnimator.avatar.isHuman)
+            throw new InvalidOperationException("KekoPlayer has no valid Humanoid Animator Avatar. Check the FBX import rig settings.");
+        customAnimator.applyRootMotion=false;
+        if(customAnimator.runtimeAnimatorController==null)customAnimator.enabled=false;
+        riggedAnimator=instance.GetComponent<KekoRiggedLocomotion>();
+        if(riggedAnimator==null)riggedAnimator=instance.AddComponent<KekoRiggedLocomotion>();
+        riggedAnimator.Initialize(customAnimator);
+        if(riggedAnimator==null || !riggedAnimator.enabled)
+            throw new InvalidOperationException("Keko player Humanoid locomotion could not initialize.");
+        Debug.Log("Custom Keko player model and Humanoid locomotion loaded from Resources/Characters/KekoPlayer.");
     }
 
     AudioClip CreateFootstepClip(){
