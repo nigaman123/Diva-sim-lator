@@ -75,18 +75,20 @@ def main():
         require("startup initializes the world materials and builds the full town-village map",
                 "InitializeWorldMaterials();" in start_method and "BuildCity();" in start_method and
                 "BuildPlayer();" in start_method and "BuildCamera();" in start_method and "BuildUI();" in start_method),
-        require("player and town NPCs share rigged Humanoid locomotion with player-only outfit",
+        require("player and town NPCs use imported Humanoid locomotion without generated player clothing",
                 "KekoRiggedLocomotion" in world and "riggedAnimator.Initialize(customAnimator)" in world and
-                "BuildStarterOutfit" in locomotion and
-                "Initialize(Animator source, bool addStarterOutfit = true)" in locomotion),
+                "BuildStarterOutfit" not in locomotion and
+                "AddWearableCapsule" not in locomotion and
+                "Initialize(Animator source, bool addStarterOutfit = false)" in locomotion),
         require("camera sits just above and behind the player, avoids walls and auto recenters",
                 "pitch=8f,distance=4.2f" in world and "CameraReturnDelay=6f" in world and
                 "SetMovementDirection(move,v.y)" in world and "SphereCastNonAlloc(look,.30f" in world and
-                "target.TransformPoint(localOffset)" in world and
+                "return target.position+worldOffset;" in world and
+                "target.TransformPoint(localOffset)" not in world and
                 "touch.position.x>Screen.width*.43f" not in world),
-        require("keko streetwear outfit uses smooth wearable meshes",
-                "Keko black cap crown" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
-                "Keko left trouser stripe" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")),
+        require("main character is not modified with generated clothing or accessories",
+                "BuildStarterOutfit" not in locomotion and "Keko crossbody bag" not in locomotion and
+                "Keko black cap crown" not in locomotion),
         require("walk and run animations blend smoothly and include foot articulation",
                 "Mathf.MoveTowards(moveBlend" in locomotion and
                 "Mathf.MoveTowards(runBlend" in locomotion and
@@ -95,9 +97,15 @@ def main():
                 "avatar.SetFloat(\"MoveSpeed\"" in locomotion),
         require("joystick horizontal direction is corrected",
                 "Vector3 move=r*v.x+f*v.y;" in world),
-        require("tracksuit has three stripes on both sleeves",
-                "Keko left sleeve stripe" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
-                "Keko right sleeve stripe" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")),
+        require("inventory contains a 33-bead tasbih with a Turkish flag and hand-held sway",
+                (SCRIPTS / "KekoTasbihInventory.cs").exists() and
+                "BeadCount = 33" in (SCRIPTS / "KekoTasbihInventory.cs").read_text(encoding="utf-8") and
+                "CreateTurkishFlagTexture" in (SCRIPTS / "KekoTasbihInventory.cs").read_text(encoding="utf-8") and
+                "SALLA" in (SCRIPTS / "KekoTasbihInventory.cs").read_text(encoding="utf-8") and
+                "inventory.Initialize(player)" in world),
+        require("city sign text facing away is corrected for readable orientation",
+                "assetSign.transform.localScale=new Vector3(-1f,1f,1f)" in world and
+                "signText.transform.localScale=new Vector3(-1f,1f,1f)" in world),
         require("camera pinch zoom ignores touches on the joystick and HUD",
                 "firstOverUI" in world and "secondOverUI" in world and
                 "if(!firstOverUI&&!secondOverUI)" in world),
