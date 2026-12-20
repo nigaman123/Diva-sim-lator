@@ -1165,7 +1165,7 @@ public class CameraFollow:MonoBehaviour{
             if(hitCollider==null||hitCollider.transform==target||hitCollider.transform.IsChildOf(target))continue;
             if(cameraHits[i].distance>0f&&cameraHits[i].distance<nearest)nearest=cameraHits[i].distance;
         }
-        return nearest<distance?look+direction*Mathf.Max(.85f,nearest-.18f):desired;
+        return nearest<distance?look+direction*Mathf.Max(.18f,nearest-.12f):desired;
     }
     Vector3 GetDesiredPosition(){
         float y=yaw*Mathf.Deg2Rad,p=pitch*Mathf.Deg2Rad;
