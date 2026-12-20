@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>Lightweight locomotion for the bundled Humanoid FBX without an Animator Controller.</summary>
@@ -18,11 +19,14 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
     float actionClock;
     const float ActionDuration = .72f;
 
+    public static event Action<Vector3> PlayerActionTriggered;
+
     public void PlayNonContactAction(bool kick)
     {
         if (avatar == null || riding) return;
         actionPose = kick ? 2 : 1;
         actionClock = 0f;
+        PlayerActionTriggered?.Invoke(transform.position);
     }
 
     public void Initialize(Animator source, bool addStarterOutfit = false)
