@@ -315,6 +315,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         }
         B("Fakir home sign",HomeCenter+new Vector3(0,4.55f,-6.78f),new Vector3(3.8f,.62f,.12f),pink);
         GameObject sign=new GameObject("FAKİR EV sign");sign.transform.position=HomeCenter+new Vector3(0,4.55f,-6.68f);
+        sign.transform.rotation=Quaternion.Euler(0f,180f,0f);sign.transform.localScale=new Vector3(-1f,1f,1f);
         TextMesh signText=sign.AddComponent<TextMesh>();signText.text="FAKİR EV";signText.font=Resources.GetBuiltinResource<Font>("Arial.ttf");signText.fontSize=40;signText.characterSize=.22f;signText.anchor=TextAnchor.MiddleCenter;signText.alignment=TextAlignment.Center;signText.color=Color.white;
         B("Bedroom bed frame",HomeBedPosition+new Vector3(0,.28f,0),new Vector3(3.2f,.42f,2.4f),trim);
         B("Bedroom mattress",HomeBedPosition+new Vector3(0,.62f,0),new Vector3(3.05f,.36f,2.25f),roachWhite);
@@ -508,6 +509,8 @@ public class DivaWorldBootstrap : MonoBehaviour
         GameObject villageSign=BVisual("Village entrance sign board",new Vector3(0f,2.3f,146f),new Vector3(5.4f,.9f,.18f),villageTrim);
         GameObject signText=new GameObject("Village entrance sign text");
         signText.transform.position=new Vector3(0f,2.3f,145.88f);
+        signText.transform.rotation=Quaternion.Euler(0f,180f,0f);
+        signText.transform.localScale=new Vector3(-1f,1f,1f);
         TextMesh label=signText.AddComponent<TextMesh>();
         label.text="KÖYÜMÜZE HOŞ GELDİN";label.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
         label.fontSize=30;label.characterSize=.15f;label.anchor=TextAnchor.MiddleCenter;
@@ -693,6 +696,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             GameObject assetSign=new GameObject("Apartment number sign "+number);
             assetSign.transform.position=new Vector3(center.x,2.45f,frontZ-side*.22f);
             assetSign.transform.rotation=Quaternion.Euler(0,side==1?180f:0f,0);
+            if(side==1)assetSign.transform.localScale=new Vector3(-1f,1f,1f);
             TextMesh assetLabel=assetSign.AddComponent<TextMesh>();
             assetLabel.text="NO "+number;assetLabel.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
             assetLabel.fontSize=30;assetLabel.characterSize=.16f;assetLabel.anchor=TextAnchor.MiddleCenter;
@@ -726,6 +730,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         GameObject sign=new GameObject("Apartment number sign "+number);
         sign.transform.position=new Vector3(center.x,2.45f,frontZ-side*.16f);
         sign.transform.rotation=Quaternion.Euler(0,side==1?180f:0f,0);
+        if(side==1)sign.transform.localScale=new Vector3(-1f,1f,1f);
         TextMesh label=sign.AddComponent<TextMesh>();
         label.text="NO "+number;label.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
         label.fontSize=30;label.characterSize=.16f;label.anchor=TextAnchor.MiddleCenter;
@@ -1136,18 +1141,10 @@ public class DivaWorldBootstrap : MonoBehaviour
     public void PlayVictoryDance(){if(humanoidAnimator!=null)humanoidAnimator.PlayVictoryDance();}
     public Vector3 PublicBenchPosition { get { return new Vector3(11f,.12f,13f); } }
     public bool IsNearPublicBench(Vector3 position){return Vector3.Distance(new Vector3(position.x,0,position.z),new Vector3(PublicBenchPosition.x,0,PublicBenchPosition.z))<2.8f;}
-    public void ApplyPlayerLook(int top,int pants,int shoes,int hat,int glasses){
-        Color[] tops={new Color(.07f,.08f,.1f),new Color(.42f,.08f,.07f),new Color(.08f,.18f,.42f),new Color(.36f,.29f,.08f),new Color(.17f,.17f,.19f)};
-        Color[] pantsColors={new Color(.07f,.08f,.1f),new Color(.18f,.12f,.09f),new Color(.12f,.16f,.22f),new Color(.24f,.23f,.2f),new Color(.06f,.06f,.07f)};
-        Color[] shoeColors={new Color(.05f,.05f,.06f),Color.white,new Color(.58f,.08f,.07f),new Color(.08f,.22f,.48f),new Color(.35f,.3f,.22f)};
-        if(playerTopRenderer!=null)playerTopRenderer.material.color=tops[Mathf.Clamp(top,0,4)];
-        Color pantsColor=pantsColors[Mathf.Clamp(pants,0,4)];
-        for(int i=0;i<playerPantsCount;i++)if(playerPantsRenderers[i]!=null)playerPantsRenderers[i].material.color=pantsColor;
-        Color shoeColor=shoeColors[Mathf.Clamp(shoes,0,4)];
-        for(int i=0;i<playerShoesCount;i++)if(playerShoesRenderers[i]!=null)playerShoesRenderers[i].material.color=shoeColor;
-        for(int i=0;i<playerHats.Length;i++)if(playerHats[i]!=null)playerHats[i].SetActive(i==Mathf.Clamp(hat,0,4));
-        for(int i=0;i<playerGlasses.Length;i++)if(playerGlasses[i]!=null)playerGlasses[i].SetActive(glasses==i+1);
-    }
+    // Imported character appearance is intentionally left untouched. No procedural
+    // clothing, hats, glasses, or accessory overlays are attached to the player.
+    public void ApplyPlayerLook(int top,int pants,int shoes,int hat,int glasses){ }
+
     void BuildCamera(){
         GameObject go=new GameObject("Main Camera");go.tag="MainCamera";cam=go.AddComponent<Camera>();
         cam.clearFlags=CameraClearFlags.Skybox;cam.nearClipPlane=.1f;cam.farClipPlane=220;cam.fieldOfView=58;DivaGraphicsProfile.ApplyCamera(cam);
@@ -1175,6 +1172,8 @@ public class DivaWorldBootstrap : MonoBehaviour
         tuckButton=CreatePedal(co.transform,"YATARAK",new Vector2(1,0),new Vector2(-270,62),new Color(.16f,.4f,.72f));
         brakeButton=CreatePedal(co.transform,"FREN",new Vector2(1,0),new Vector2(-132,62),new Color(.78f,.24f,.28f));
         throttleButton.SetActive(false);brakeButton.SetActive(false);wheelieButton.SetActive(false);tuckButton.SetActive(false);
+        KekoTasbihInventory inventory=co.AddComponent<KekoTasbihInventory>();
+        inventory.Initialize(player);
     }
     GameObject CreatePedal(Transform parent,string label,Vector2 anchor,Vector2 position,Color color){
         GameObject button=new GameObject(label+" pedal",typeof(Image));button.transform.SetParent(parent,false);
