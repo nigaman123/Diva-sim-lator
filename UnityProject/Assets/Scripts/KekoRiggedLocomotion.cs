@@ -15,7 +15,7 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
     bool moving, running, riding, tucked, wheelie, usesImportedClips;
     float gait, gaitRate, moveBlend, runBlend;
 
-    public void Initialize(Animator source)
+    public void Initialize(Animator source, bool addStarterOutfit = true)
     {
         avatar = source;
         usesImportedClips = avatar != null && avatar.runtimeAnimatorController != null;
@@ -41,7 +41,7 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
         leftLowerLegRest = Rest(leftLowerLeg); rightLowerLegRest = Rest(rightLowerLeg);
         leftFootRest = Rest(leftFoot); rightFootRest = Rest(rightFoot);
         chestPosition = chest != null ? chest.localPosition : Vector3.zero;
-        BuildStarterOutfit();
+        if (addStarterOutfit) BuildStarterOutfit();
     }
 
     void BuildStarterOutfit()
