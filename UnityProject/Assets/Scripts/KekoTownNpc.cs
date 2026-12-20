@@ -68,10 +68,10 @@ public sealed class KekoTownNpc : MonoBehaviour
             escape.y = 0f;
             if (escape.sqrMagnitude > .12f)
             {
-                Vector3 direction = escape.normalized;
+                Vector3 escapeDirection = escape.normalized;
                 actor.position = Vector3.MoveTowards(actor.position, fleeTarget, 4.2f * Time.deltaTime);
                 actor.rotation = Quaternion.Slerp(actor.rotation,
-                    Quaternion.LookRotation(direction, Vector3.up), Time.deltaTime * 8f);
+                    Quaternion.LookRotation(escapeDirection, Vector3.up), Time.deltaTime * 8f);
             }
             if (locomotion != null) locomotion.SetMotion(true, true, false, false, false);
             if (fleeRemaining <= 0f)
