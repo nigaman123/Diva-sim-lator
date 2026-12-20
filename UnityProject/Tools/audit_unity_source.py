@@ -134,6 +134,11 @@ def main():
         require("shop exteriors use imported modular tower FBX assets and readable Turkish signs",
                 "Imported shop building" in world and "building-sample-tower-a" in world and
                 "sign.text=StoreName(index)" in world and "MakeShopPoster(index)" not in world),
+        require("main road network is built from downloaded Kenney CC0 road FBX tiles",
+                "BuildImportedRoadNetwork();" in world and "PlaceImportedRoadTile(\"road-straight\"" in world and
+                "PlaceImportedRoadTile(\"road-crossroad\"" in world and
+                "props/kenney-city-kit-roads/License.txt" in downloader and
+                "road-straight road-straight-half road-crossroad" in downloader),
         require("player has mobile solo punch and kick animation controls without NPC contact logic",
                 'CreateActionButton(co.transform,"YUMRUK"' in world and
                 'CreateActionButton(co.transform,"TEKME"' in world and
