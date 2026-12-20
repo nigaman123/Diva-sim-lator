@@ -95,10 +95,12 @@ public static class KekoCharacterAutoSetup
         AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
         if (controller == null)
             controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
-        controller.parameters = new AnimatorControllerParameter[0];
+        foreach (AnimatorControllerParameter parameter in controller.parameters)
+            controller.RemoveParameter(parameter.name);
         controller.AddParameter("MoveSpeed", AnimatorControllerParameterType.Float);
         AnimatorStateMachine machine = controller.layers[0].stateMachine;
-        machine.states = new ChildAnimatorState[0];
+        foreach (ChildAnimatorState child in machine.states)
+            machine.RemoveState(child.state);
         AnimatorState idle = machine.AddState("Idle");
         AnimatorState walking = machine.AddState("Walk");
         AnimatorState running = machine.AddState("Run");
