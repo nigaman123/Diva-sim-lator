@@ -20,7 +20,7 @@ public sealed class KekoTasbihInventory : MonoBehaviour
     Text statusText;
     bool isHeld;
     bool isShaking;
-    Quaternion lastHandOffset = Quaternion.identity;
+    Quaternion baseTasbihRotation = Quaternion.identity;
     float shakeClock;
     const int BeadCount = 33;
 
@@ -62,6 +62,7 @@ public sealed class KekoTasbihInventory : MonoBehaviour
         tasbihRoot.SetParent(rightHand, false);
         tasbihRoot.localPosition = new Vector3(.025f, -.025f, .045f);
         tasbihRoot.localRotation = Quaternion.Euler(28f, 0f, 12f);
+        baseTasbihRotation = tasbihRoot.localRotation;
         tasbihRoot.localScale = Vector3.one * .72f;
 
         GameObject loop = new GameObject("Tasbih swing loop");
@@ -123,8 +124,9 @@ public sealed class KekoTasbihInventory : MonoBehaviour
         Collider flagCollider = flag.GetComponent<Collider>();
         if (flagCollider != null) Destroy(flagCollider);
         Texture2D flagTexture = CreateTurkishFlagTexture();
-        Material flagMaterial = new Material(Shader.Find("Unlit/Texture"));
-        if (flagMaterial.shader == null) flagMaterial = MakeMaterial(Color.white);
+        Shader flagShader = Shader.Find("Unlit/Texture");
+        if (flagShader == null) flagShader = Shader.Find("Sprites/Default");
+        Material flagMaterial = flagShader != null ? new Material(flagShader) : MakeMaterial(Color.white);
         if (flagMaterial.HasProperty("_MainTex")) flagMaterial.SetTexture("_MainTex", flagTexture);
         flagMaterial.mainTexture = flagTexture;
         flag.GetComponent<Renderer>().sharedMaterial = flagMaterial;
@@ -309,15 +311,16 @@ public sealed class KekoTasbihInventory : MonoBehaviour
             float wave = Mathf.Sin(shakeClock * 13f);
             float fast = Mathf.Sin(shakeClock * 21f + .7f);
             Quaternion offset = Quaternion.Euler(12f + wave * 16f, fast * 11f, wave * 20f);
-            rightHand.localRotation = Quaternion.Inverse(lastHandOffset) * rightHand.localRotation;
-            rightHand.localRotation *= offset;
-            lastHandOffset = offset;
+            tasbihRoot.localRotation = baseTasbihRotation * offset;
+            tasbihRoot.localPosition = new Vector3(.025f + fast * .012f, -.025f + wave * .014f, .045f);
             swingPivot.localRotation = Quaternion.Euler(wave * 25f, fast * 17f, wave * 30f);
         }
         else
         {
-            rightHand.localRotation = Quaternion.Inverse(lastHandOffset) * rightHand.localRotation;
-            lastHandOffset = Quaternion.identity;
+            tasbihRoot.localRotation = Quaternion.Slerp(tasbihRoot.localRotation,
+                baseTasbihRotation, Time.deltaTime * 8f);
+            tasbihRoot.localPosition = Vector3.Lerp(tasbihRoot.localPosition,
+                new Vector3(.025f, -.025f, .045f), Time.deltaTime * 8f);
             swingPivot.localRotation = Quaternion.Slerp(swingPivot.localRotation,
                 Quaternion.identity, Time.deltaTime * 8f);
         }
