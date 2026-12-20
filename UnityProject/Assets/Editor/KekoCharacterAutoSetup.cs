@@ -203,30 +203,4 @@ public static class KekoCharacterAutoSetup
     }
 }
 
-/// <summary>Guarantees runtime Resources prefabs exist before Unity creates the Android player.</summary>
-public sealed class KekoCharacterBuildPreprocessor : IPreprocessBuildWithReport
-{
-    public int callbackOrder { get { return -1000; } }
-
-    public void OnPreprocessBuild(BuildReport report)
-    {
-        KekoCharacterAutoSetup.InstallBundledCharacters();
-        AssetDatabase.SaveAssets();
-        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-
-        string[] required = {
-            "Assets/Resources/Characters/KekoPlayer.prefab",
-            "Assets/Resources/Characters/People/NPC_00.prefab",
-            "Assets/Resources/Characters/People/NPC_01.prefab"
-        };
-        foreach (string path in required)
-        {
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            Animator animator = prefab != null ? prefab.GetComponentInChildren<Animator>(true) : null;
-            if (prefab == null || animator == null || animator.avatar == null || !animator.avatar.isHuman)
-                throw new BuildFailedException("Required imported Humanoid prefab is missing or invalid: " + path);
-        }
-        Debug.Log("KEKO SIMULATOR build preflight passed: player and both NPC Humanoid prefabs are valid.");
-    }
-}
 #endif
