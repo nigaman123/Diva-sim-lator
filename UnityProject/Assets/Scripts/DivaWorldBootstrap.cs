@@ -991,7 +991,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         }else CurrentSpeedKmh=0f;
         if(DivaAudioManager.Instance!=null)DivaAudioManager.Instance.SetBikeEngine(IsRiding,vehicleThrottle&&!vehicleBrake,CurrentSpeedKmh/85f);
         bool walking=move.sqrMagnitude>.025f;IsMoving=walking;CurrentMoveSpeed=walking&&!IsRiding?baseSpeed*movementMultiplier*inputStrength:0f;
-        if(cameraFollow!=null)cameraFollow.SetMovementDirection(move);
+        if(cameraFollow!=null)cameraFollow.SetMovementDirection(move,v.y);
         if(walking){player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(move),Time.deltaTime*11);walkClock+=Time.deltaTime*10f;
             if(footstepEnabled&&footstepSource!=null&&footstepClip!=null&&Time.time>=nextFootstep){footstepSource.pitch=.94f+Mathf.PingPong(Time.time*.13f,.12f);footstepSource.PlayOneShot(footstepClip);nextFootstep=Time.time+.38f;}
         }
@@ -1072,11 +1072,10 @@ public class CameraFollow:MonoBehaviour{
         pitch=Mathf.Clamp(pitch+delta.y*.16f,firstPerson?-45f:-8f,firstPerson?50f:38f);
     }
     public void SetMoving(bool moving){playerMoving=moving;if(!moving)movingTowardCamera=false;}
-    public void SetMovementDirection(Vector3 movement){
+    public void SetMovementDirection(Vector3 movement,float forwardInput){
         playerMoving=movement.sqrMagnitude>.025f;
-        Vector3 forward=transform.forward;forward.y=0f;
-        Vector3 direction=movement;direction.y=0f;
-        movingTowardCamera=playerMoving&&forward.sqrMagnitude>.001f&&direction.sqrMagnitude>.001f&&Vector3.Dot(forward.normalized,direction.normalized)>.55f;
+        movingTowardCamera=playerMoving&&forwardInput>.55f;
+        if(movingTowardCamera)lastOrbitInputTime=Time.time;
     }
     void RecenterWhenIdle(){
         if(cinematic||menuOverview||firstPerson||indoor||movingTowardCamera||Time.time-lastOrbitInputTime<CameraReturnDelay)return;
