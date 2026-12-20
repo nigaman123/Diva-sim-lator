@@ -3,6 +3,8 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEditor.Animations;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
 
 /// <summary>
 /// Creates the player from the downloaded realistic CC0 humanoid FBX and NPCs from the
@@ -57,9 +59,9 @@ public static class KekoCharacterAutoSetup
         if (!File.Exists(PlayerPrefab) || PrefabNeedsRefresh())
             changed |= SavePrefab(male, PlayerPrefab, playerController);
 
-        if (!File.Exists(PeopleFolder + "/NPC_00.prefab"))
+        if (!PrefabHasHumanoid(PeopleFolder + "/NPC_00.prefab"))
             changed |= SavePrefab(male, PeopleFolder + "/NPC_00.prefab");
-        if (!File.Exists(PeopleFolder + "/NPC_01.prefab"))
+        if (!PrefabHasHumanoid(PeopleFolder + "/NPC_01.prefab"))
             changed |= SavePrefab(female, PeopleFolder + "/NPC_01.prefab");
 
         if (changed)
@@ -70,13 +72,21 @@ public static class KekoCharacterAutoSetup
         }
     }
 
+    static bool PrefabHasHumanoid(string path)
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        Animator animator = prefab != null ? prefab.GetComponentInChildren<Animator>(true) : null;
+        return animator != null && animator.avatar != null && animator.avatar.isHuman;
+    }
+
     static bool PrefabNeedsRefresh()
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefab);
         if (prefab == null) return true;
         Animator animator = prefab.GetComponentInChildren<Animator>(true);
-        return animator == null || animator.runtimeAnimatorController == null ||
-               animator.runtimeAnimatorController.name != "KekoLocomotion";
+        return animator == null || animator.avatar == null || !animator.avatar.isHuman ||
+               (animator.runtimeAnimatorController != null &&
+                animator.runtimeAnimatorController.name != "KekoLocomotion");
     }
 
     static RuntimeAnimatorController CreatePlayerController()
@@ -166,13 +176,15 @@ public static class KekoCharacterAutoSetup
         try
         {
             instance.name = Path.GetFileNameWithoutExtension(destination);
-            if (controller != null)
-            {
-                Animator animator = instance.GetComponentInChildren<Animator>(true);
-                if (animator == null) animator = instance.AddComponent<Animator>();
-                animator.runtimeAnimatorController = controller;
-                animator.applyRootMotion = false;
-            }
+            Animator sourceAnimator = source.GetComponentInChildren<Animator>(true);
+            Animator animator = instance.GetComponentInChildren<Animator>(true);
+            if (animator == null) animator = instance.AddComponent<Animator>();
+            if (animator.avatar == null && sourceAnimator != null)
+                animator.avatar = sourceAnimator.avatar;
+            if (controller != null) animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+            if (animator.avatar == null || !animator.avatar.isHuman)
+                Debug.LogError("Cannot save a non-Humanoid character prefab: " + destination);
             PrefabUtility.SaveAsPrefabAsset(instance, destination);
             return AssetDatabase.LoadAssetAtPath<GameObject>(destination) != null;
         }
@@ -180,6 +192,33 @@ public static class KekoCharacterAutoSetup
         {
             Object.DestroyImmediate(instance);
         }
+    }
+}
+
+/// <summary>Guarantees runtime Resources prefabs exist before Unity creates the Android player.</summary>
+public sealed class KekoCharacterBuildPreprocessor : IPreprocessBuildWithReport
+{
+    public int callbackOrder { get { return -1000; } }
+
+    public void OnPreprocessBuild(BuildReport report)
+    {
+        KekoCharacterAutoSetup.InstallBundledCharacters();
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+        string[] required = {
+            "Assets/Resources/Characters/KekoPlayer.prefab",
+            "Assets/Resources/Characters/People/NPC_00.prefab",
+            "Assets/Resources/Characters/People/NPC_01.prefab"
+        };
+        foreach (string path in required)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Animator animator = prefab != null ? prefab.GetComponentInChildren<Animator>(true) : null;
+            if (prefab == null || animator == null || animator.avatar == null || !animator.avatar.isHuman)
+                throw new BuildFailedException("Required imported Humanoid prefab is missing or invalid: " + path);
+        }
+        Debug.Log("KEKO SIMULATOR build preflight passed: player and both NPC Humanoid prefabs are valid.");
     }
 }
 #endif
