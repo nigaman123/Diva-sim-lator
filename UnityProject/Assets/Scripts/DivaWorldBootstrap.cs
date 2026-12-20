@@ -1174,6 +1174,27 @@ public class DivaWorldBootstrap : MonoBehaviour
         throttleButton.SetActive(false);brakeButton.SetActive(false);wheelieButton.SetActive(false);tuckButton.SetActive(false);
         KekoTasbihInventory inventory=co.AddComponent<KekoTasbihInventory>();
         inventory.Initialize(player);
+        CreateActionButton(co.transform,"YUMRUK",new Vector2(1f,0f),new Vector2(-430f,145f),false);
+        CreateActionButton(co.transform,"TEKME",new Vector2(1f,0f),new Vector2(-590f,145f),true);
+    }
+    void CreateActionButton(Transform parent,string label,Vector2 anchor,Vector2 position,bool kick)
+    {
+        GameObject buttonObject=new GameObject(label+" solo animation button",typeof(Image),typeof(Button));
+        buttonObject.transform.SetParent(parent,false);
+        RectTransform rect=buttonObject.GetComponent<RectTransform>();
+        rect.anchorMin=rect.anchorMax=anchor;rect.pivot=new Vector2(.5f,.5f);
+        rect.anchoredPosition=position;rect.sizeDelta=new Vector2(142f,76f);
+        Image image=buttonObject.GetComponent<Image>();
+        if(KekoUiAssetLibrary.ButtonSprite!=null){image.sprite=KekoUiAssetLibrary.ButtonSprite;image.type=Image.Type.Sliced;}
+        image.color=kick?new Color(.68f,.34f,.16f,.92f):new Color(.18f,.35f,.62f,.92f);
+        Button button=buttonObject.GetComponent<Button>();button.targetGraphic=image;
+        button.onClick.AddListener(()=>{if(riggedAnimator!=null)riggedAnimator.PlayNonContactAction(kick);});
+        GameObject labelObject=new GameObject(label+" label",typeof(Text));labelObject.transform.SetParent(buttonObject.transform,false);
+        RectTransform labelRect=labelObject.GetComponent<RectTransform>();labelRect.anchorMin=Vector2.zero;labelRect.anchorMax=Vector2.one;
+        labelRect.offsetMin=Vector2.zero;labelRect.offsetMax=Vector2.zero;
+        Text text=labelObject.GetComponent<Text>();text.text=label;text.alignment=TextAnchor.MiddleCenter;
+        text.font=Resources.GetBuiltinResource<Font>("Arial.ttf");text.fontSize=20;text.fontStyle=FontStyle.Bold;
+        text.color=Color.white;text.raycastTarget=false;
     }
     GameObject CreatePedal(Transform parent,string label,Vector2 anchor,Vector2 position,Color color){
         GameObject button=new GameObject(label+" pedal",typeof(Image));button.transform.SetParent(parent,false);
