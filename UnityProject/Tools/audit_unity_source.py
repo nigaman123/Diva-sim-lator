@@ -143,6 +143,10 @@ def main():
                 'CreateActionButton(co.transform,"YUMRUK"' in world and
                 'CreateActionButton(co.transform,"TEKME"' in world and
                 "PlayNonContactAction" in locomotion and "no contact detection or NPC effects" in locomotion),
+        require("some NPCs flee from nearby player while others stay calm",
+                "fearful = Mathf.Abs(Mathf.Sin(startPhase * 12.31f + .7f)) > .48f" in town_npc and
+                "fleeRemaining = 2.2f" in town_npc and
+                "walker.Configure(npc.transform.position,i*.37f,.62f+(i%3)*.08f,player)" in world),
         require("required Unity animation/audio/physics/UI modules are declared",
                 all(x in manifest for x in ("com.unity.modules.animation", "com.unity.modules.audio",
                                             "com.unity.modules.physics", "com.unity.ugui"))),
