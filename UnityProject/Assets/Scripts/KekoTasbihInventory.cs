@@ -219,9 +219,12 @@ public sealed class KekoTasbihInventory : MonoBehaviour
         takeButton = MakeButton(panel.transform, "ELİNE AL", new Vector2(.5f, 1f),
             new Vector2(-76f, -183f), new Vector2(132f, 54f), new Color(.13f, .42f, .29f, 1f),
             ToggleHeld);
-        shakeButton = MakeButton(panel.transform, "SALLA", new Vector2(.5f, 1f),
-            new Vector2(76f, -183f), new Vector2(132f, 54f), new Color(.54f, .31f, .13f, 1f),
+        // Keep the shake control on the HUD, not inside the inventory panel:
+        // it must appear immediately whenever the tasbih is held.
+        shakeButton = MakeButton(canvas, "SALLA", new Vector2(1f, 0f),
+            new Vector2(-105f, 145f), new Vector2(150f, 62f), new Color(.54f, .31f, .13f, 1f),
             ToggleShake);
+        shakeButton.gameObject.SetActive(false);
         panel.SetActive(false);
     }
 
@@ -288,7 +291,13 @@ public sealed class KekoTasbihInventory : MonoBehaviour
             Text label = takeButton.GetComponentInChildren<Text>();
             if (label != null) label.text = held ? "YERİNE KOY" : "ELİNE AL";
         }
-        if (shakeButton != null) shakeButton.interactable = held;
+        if (shakeButton != null)
+        {
+            shakeButton.gameObject.SetActive(held);
+            shakeButton.interactable = held;
+            Text shakeLabel = shakeButton.GetComponentInChildren<Text>();
+            if (shakeLabel != null) shakeLabel.text = "SALLA";
+        }
         if (statusText != null) statusText.text = held ? "Tesbih elinde" : "Envanterde duruyor";
     }
 
