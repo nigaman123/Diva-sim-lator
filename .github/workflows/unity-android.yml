@@ -45,19 +45,6 @@ jobs:
         shell: bash
         run: python3 UnityProject/Tools/download_cc0_assets.py
 
-      - name: Commit downloaded CC0 assets to repository
-        shell: bash
-        run: |
-          git add UnityProject/Assets/Resources
-          if git diff --cached --quiet; then
-            echo "CC0 assets already committed."
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Add downloaded CC0 environment assets [skip ci]"
-            git push origin HEAD:main
-          fi
-
       - name: Build Unity Android APK
         uses: game-ci/unity-builder@v4
         env:
