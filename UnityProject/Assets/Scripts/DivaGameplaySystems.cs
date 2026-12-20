@@ -1578,10 +1578,7 @@ public class DivaGameplaySystems : MonoBehaviour
             for(int i=0;i<people.Length;i++) {
                 var p=people[i];if(p==null||p.root==null)continue;
                 if(p.knockedDown){
-                    if(p.rigged!=null){
-                        if(p.rigged.IsKnockedDown)continue;
-                        p.knockedDown=false;
-                    }else if(Time.time<p.knockedUntil){
+                    if(Time.time<p.knockedUntil){
                         p.root.rotation=Quaternion.Slerp(p.root.rotation,p.uprightRotation*Quaternion.Euler(78f,0f,0f),Time.deltaTime*10f);
                         continue;
                     }else if(Time.time<p.knockedUntil+.35f){
@@ -1648,7 +1645,7 @@ public class DivaGameplaySystems : MonoBehaviour
             if(distance>1.12f||distance<0.001f)continue;
             if(Vector3.Dot(player.forward,offset/distance)<.28f)continue;
             p.knockedDown=true;p.knockedUntil=Time.time+2.15f;p.uprightRotation=p.root.rotation;
-else p.root.rotation=p.uprightRotation*Quaternion.Euler(78f,0f,0f);
+p.root.rotation=p.uprightRotation*Quaternion.Euler(78f,0f,0f);
             nextNpcBumpCheck=Time.time+2.7f;
             Show("Koşarken "+p.name+" ile çarpıştın! Kısa düşme animasyonu.");
             break;
