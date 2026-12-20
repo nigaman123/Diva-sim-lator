@@ -14,6 +14,7 @@ using UnityEditor.Build.Reporting;
 public static class KekoCharacterAutoSetup
 {
     const string MaleModel = "Assets/Resources/Characters/Source/man-base-character-rigged.fbx";
+    const string NpcMaleModel = "Assets/QuaterniusCharacters/Superhero_Male_FullBody.fbx";
     const string FemaleModel = "Assets/QuaterniusCharacters/Superhero_Female_FullBody.fbx";
     const string ControllerPath = "Assets/Resources/Characters/KekoLocomotion.controller";
     const string PlayerPrefab = "Assets/Resources/Characters/KekoPlayer.prefab";
@@ -28,14 +29,21 @@ public static class KekoCharacterAutoSetup
     public static void InstallBundledCharacters()
     {
         ConfigureHumanoidImport(MaleModel);
+        ConfigureHumanoidImport(NpcMaleModel);
         ConfigureHumanoidImport(FemaleModel);
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
         GameObject male = AssetDatabase.LoadAssetAtPath<GameObject>(MaleModel);
+        GameObject npcMale = AssetDatabase.LoadAssetAtPath<GameObject>(NpcMaleModel);
         GameObject female = AssetDatabase.LoadAssetAtPath<GameObject>(FemaleModel);
         if (male == null)
         {
             Debug.LogError("Realistic CC0 player FBX is missing. The build must not silently use the old placeholder character.");
+            return;
+        }
+        if (npcMale == null)
+        {
+            Debug.LogError("Bundled Quaternius male NPC FBX is missing. Check Assets/QuaterniusCharacters.");
             return;
         }
         if (female == null)
@@ -60,7 +68,7 @@ public static class KekoCharacterAutoSetup
             changed |= SavePrefab(male, PlayerPrefab, playerController);
 
         if (!PrefabHasHumanoid(PeopleFolder + "/NPC_00.prefab"))
-            changed |= SavePrefab(male, PeopleFolder + "/NPC_00.prefab");
+            changed |= SavePrefab(npcMale, PeopleFolder + "/NPC_00.prefab");
         if (!PrefabHasHumanoid(PeopleFolder + "/NPC_01.prefab"))
             changed |= SavePrefab(female, PeopleFolder + "/NPC_01.prefab");
 
