@@ -67,17 +67,21 @@ public static class DivaGraphicsProfile
         QualitySettings.shadows = currentLevel == 0 ? ShadowQuality.Disable : ShadowQuality.All;
         QualitySettings.shadowResolution = currentLevel == 0 ? ShadowResolution.Low :
             currentLevel == 1 ? ShadowResolution.Medium : ShadowResolution.VeryHigh;
-        QualitySettings.shadowDistance = currentLevel == 0 ? 0f : currentLevel == 1 ? 34f : 72f;
+        QualitySettings.shadowDistance = currentLevel == 0 ? 0f : currentLevel == 1 ? 38f : 90f;
         QualitySettings.shadowCascades = currentLevel == 2 ? 2 : 0;
+        QualitySettings.shadowProjection = ShadowProjection.StableFit;
+        QualitySettings.skinWeights = currentLevel == 0 ? SkinWeights.TwoBones : SkinWeights.FourBones;
+        QualitySettings.softParticles = currentLevel > 0;
+        QualitySettings.realtimeReflectionProbes = currentLevel == 2;
         QualitySettings.antiAliasing = currentLevel == 0 ? 0 : currentLevel == 1 ? 2 : 4;
         QualitySettings.anisotropicFiltering = currentLevel == 0 ?
             AnisotropicFiltering.Disable : currentLevel == 1 ?
             AnisotropicFiltering.Enable : AnisotropicFiltering.ForceEnable;
-        QualitySettings.lodBias = currentLevel == 0 ? 0.8f : currentLevel == 1 ? 1.2f : 1.8f;
+        QualitySettings.lodBias = currentLevel == 0 ? 0.8f : currentLevel == 1 ? 1.25f : 2.0f;
         QualitySettings.maximumLODLevel = currentLevel == 0 ? 1 : 0;
         QualitySettings.streamingMipmapsActive = currentLevel > 0;
-        QualitySettings.streamingMipmapsMemoryBudget = currentLevel == 2 ? 384f :
-            currentLevel == 1 ? 192f : 96f;
+        QualitySettings.streamingMipmapsMemoryBudget = currentLevel == 2 ? 512f :
+            currentLevel == 1 ? 224f : 96f;
 
         Application.targetFrameRate = currentLevel == 0 ? 30 : currentLevel == 1 ? 45 : 60;
         if (save)
