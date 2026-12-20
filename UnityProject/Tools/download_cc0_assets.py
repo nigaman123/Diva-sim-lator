@@ -21,7 +21,7 @@ for name in "abcdefghijklmnopqrstu":
     FILES.append((f"buildings/kenney-city-kit-suburban/Models/FBX format/building-type-{name}.fbx",
                   CITY / f"building-type-{name}.fbx"))
 for name in (
-    "tree-large", "tree-small", "planter", "fence",
+    "tree-large", "tree-small", "planter", "fence", "bench", "streetlight",
     "driveway-long", "driveway-short",
     "fence-1x2", "fence-1x3", "fence-1x4",
     "fence-2x2", "fence-2x3", "fence-3x2", "fence-3x3", "fence-low",
