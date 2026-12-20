@@ -45,16 +45,27 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
     {
         // Smooth, low-cost wearable meshes are attached to the imported skeleton.
         // They provide a clothed starter look and can later be replaced by shop items.
-        Material hoodie = MakeMaterial(new Color(.10f, .16f, .24f));
-        Material trousers = MakeMaterial(new Color(.12f, .14f, .18f));
-        Material shoes = MakeMaterial(new Color(.055f, .06f, .07f));
-        Material hair = MakeMaterial(new Color(.055f, .035f, .025f));
-        AddWearableCapsule(chest != null ? chest : spine, "Keko hoodie", new Vector3(0f, -.02f, 0f), new Vector3(.52f, .36f, .34f), hoodie);
-        AddWearableCapsule(leftUpperLeg, "Keko left trousers", new Vector3(0f, -.13f, 0f), new Vector3(.19f, .38f, .20f), trousers);
-        AddWearableCapsule(rightUpperLeg, "Keko right trousers", new Vector3(0f, -.13f, 0f), new Vector3(.19f, .38f, .20f), trousers);
-        AddWearableSphere(leftFoot, "Keko left shoe", new Vector3(0f, -.025f, .07f), new Vector3(.15f, .11f, .24f), shoes);
-        AddWearableSphere(rightFoot, "Keko right shoe", new Vector3(0f, -.025f, .07f), new Vector3(.15f, .11f, .24f), shoes);
-        AddWearableSphere(head, "Keko short hair", new Vector3(0f, .12f, 0f), new Vector3(.245f, .13f, .25f), hair);
+        Material hoodie = MakeMaterial(new Color(.055f, .065f, .08f));
+        Material trousers = MakeMaterial(new Color(.075f, .085f, .10f));
+        Material shoes = MakeMaterial(new Color(.82f, .84f, .86f));
+        Material hair = MakeMaterial(new Color(.025f, .018f, .015f));
+        Material stripe = MakeMaterial(new Color(.78f, .80f, .82f));
+        Material bag = MakeMaterial(new Color(.12f, .13f, .15f));
+        AddWearableCapsule(chest != null ? chest : spine, "Keko dark tracksuit jacket", new Vector3(0f, -.02f, 0f), new Vector3(.53f, .37f, .35f), hoodie);
+        AddWearableCapsule(leftUpperLeg, "Keko left tracksuit pants", new Vector3(0f, -.13f, 0f), new Vector3(.20f, .39f, .21f), trousers);
+        AddWearableCapsule(rightUpperLeg, "Keko right tracksuit pants", new Vector3(0f, -.13f, 0f), new Vector3(.20f, .39f, .21f), trousers);
+        AddWearableCapsule(leftUpperArm, "Keko left jacket sleeve", new Vector3(0f, -.10f, 0f), new Vector3(.16f, .31f, .17f), hoodie);
+        AddWearableCapsule(rightUpperArm, "Keko right jacket sleeve", new Vector3(0f, -.10f, 0f), new Vector3(.16f, .31f, .17f), hoodie);
+        AddWearableCapsule(leftLowerArm, "Keko left sleeve cuff", new Vector3(0f, -.10f, 0f), new Vector3(.13f, .25f, .14f), hoodie);
+        AddWearableCapsule(rightLowerArm, "Keko right sleeve cuff", new Vector3(0f, -.10f, 0f), new Vector3(.13f, .25f, .14f), hoodie);
+        AddWearableCapsule(leftUpperLeg, "Keko left trouser stripe", new Vector3(-.105f, -.12f, .015f), new Vector3(.035f, .34f, .035f), stripe);
+        AddWearableCapsule(rightUpperLeg, "Keko right trouser stripe", new Vector3(.105f, -.12f, .015f), new Vector3(.035f, .34f, .035f), stripe);
+        AddWearableSphere(leftFoot, "Keko left sneaker", new Vector3(0f, -.025f, .07f), new Vector3(.17f, .12f, .27f), shoes);
+        AddWearableSphere(rightFoot, "Keko right sneaker", new Vector3(0f, -.025f, .07f), new Vector3(.17f, .12f, .27f), shoes);
+        AddWearableSphere(head, "Keko short dark hair", new Vector3(0f, .12f, 0f), new Vector3(.245f, .13f, .25f), hair);
+        AddWearableSphere(head, "Keko black cap crown", new Vector3(0f, .205f, -.005f), new Vector3(.25f, .095f, .25f), hoodie);
+        AddWearableCapsule(head, "Keko cap brim", new Vector3(0f, .15f, .17f), new Vector3(.23f, .035f, .12f), hoodie);
+        AddWearableSphere(chest, "Keko crossbody bag", new Vector3(.30f, -.22f, .13f), new Vector3(.16f, .22f, .10f), bag);
         AddWearableSphere(head, "Keko left hair side", new Vector3(-.17f, .015f, 0f), new Vector3(.09f, .15f, .12f), hair);
         AddWearableSphere(head, "Keko right hair side", new Vector3(.17f, .015f, 0f), new Vector3(.09f, .15f, .12f), hair);
     }
