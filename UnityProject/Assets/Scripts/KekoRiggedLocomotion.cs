@@ -38,6 +38,65 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
         leftUpperLegRest = Rest(leftUpperLeg); rightUpperLegRest = Rest(rightUpperLeg);
         leftLowerLegRest = Rest(leftLowerLeg); rightLowerLegRest = Rest(rightLowerLeg);
         chestPosition = chest != null ? chest.localPosition : Vector3.zero;
+        BuildStarterOutfit();
+    }
+
+    void BuildStarterOutfit()
+    {
+        // Smooth, low-cost wearable meshes are attached to the imported skeleton.
+        // They provide a clothed starter look and can later be replaced by shop items.
+        Material hoodie = MakeMaterial(new Color(.10f, .16f, .24f));
+        Material trousers = MakeMaterial(new Color(.12f, .14f, .18f));
+        Material shoes = MakeMaterial(new Color(.055f, .06f, .07f));
+        Material hair = MakeMaterial(new Color(.055f, .035f, .025f));
+        AddWearableCapsule(chest != null ? chest : spine, "Keko hoodie", new Vector3(0f, -.02f, 0f), new Vector3(.52f, .36f, .34f), hoodie);
+        AddWearableCapsule(leftUpperLeg, "Keko left trousers", new Vector3(0f, -.13f, 0f), new Vector3(.19f, .38f, .20f), trousers);
+        AddWearableCapsule(rightUpperLeg, "Keko right trousers", new Vector3(0f, -.13f, 0f), new Vector3(.19f, .38f, .20f), trousers);
+        AddWearableSphere(leftFoot, "Keko left shoe", new Vector3(0f, -.025f, .07f), new Vector3(.15f, .11f, .24f), shoes);
+        AddWearableSphere(rightFoot, "Keko right shoe", new Vector3(0f, -.025f, .07f), new Vector3(.15f, .11f, .24f), shoes);
+        AddWearableSphere(head, "Keko short hair", new Vector3(0f, .12f, 0f), new Vector3(.245f, .13f, .25f), hair);
+        AddWearableSphere(head, "Keko left hair side", new Vector3(-.17f, .015f, 0f), new Vector3(.09f, .15f, .12f), hair);
+        AddWearableSphere(head, "Keko right hair side", new Vector3(.17f, .015f, 0f), new Vector3(.09f, .15f, .12f), hair);
+    }
+
+    Material MakeMaterial(Color color)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        if (shader == null) shader = Shader.Find("Unlit/Color");
+        Material material = new Material(shader);
+        material.color = color;
+        return material;
+    }
+
+    void AddWearableCapsule(Transform bone, string itemName, Vector3 position, Vector3 scale, Material material)
+    {
+        if (bone == null) return;
+        GameObject item = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        item.name = itemName;
+        item.transform.SetParent(bone, false);
+        item.transform.localPosition = position;
+        item.transform.localRotation = Quaternion.identity;
+        item.transform.localScale = scale;
+        Collider collider = item.GetComponent<Collider>();
+        if (collider != null) Destroy(collider);
+        Renderer renderer = item.GetComponent<Renderer>();
+        if (renderer != null) renderer.sharedMaterial = material;
+    }
+
+    void AddWearableSphere(Transform bone, string itemName, Vector3 position, Vector3 scale, Material material)
+    {
+        if (bone == null) return;
+        GameObject item = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        item.name = itemName;
+        item.transform.SetParent(bone, false);
+        item.transform.localPosition = position;
+        item.transform.localRotation = Quaternion.identity;
+        item.transform.localScale = scale;
+        Collider collider = item.GetComponent<Collider>();
+        if (collider != null) Destroy(collider);
+        Renderer renderer = item.GetComponent<Renderer>();
+        if (renderer != null) renderer.sharedMaterial = material;
     }
 
     Transform Bone(HumanBodyBones bone) { try { return avatar.GetBoneTransform(bone); } catch { return null; } }
