@@ -60,6 +60,19 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
         AddWearableCapsule(rightUpperArm, "Keko right jacket sleeve", new Vector3(0f, -.10f, 0f), new Vector3(.16f, .31f, .17f), hoodie);
         AddWearableCapsule(leftLowerArm, "Keko left sleeve cuff", new Vector3(0f, -.10f, 0f), new Vector3(.13f, .25f, .14f), hoodie);
         AddWearableCapsule(rightLowerArm, "Keko right sleeve cuff", new Vector3(0f, -.10f, 0f), new Vector3(.13f, .25f, .14f), hoodie);
+        // Three light stripes on both sleeves complete the requested tracksuit styling.
+        for (int stripeIndex = -1; stripeIndex <= 1; stripeIndex++)
+        {
+            float stripeX = stripeIndex * .052f;
+            AddWearableCapsule(leftUpperArm, "Keko left sleeve stripe " + stripeIndex,
+                new Vector3(stripeX, -.10f, .145f), new Vector3(.018f, .285f, .018f), stripe);
+            AddWearableCapsule(rightUpperArm, "Keko right sleeve stripe " + stripeIndex,
+                new Vector3(stripeX, -.10f, .145f), new Vector3(.018f, .285f, .018f), stripe);
+            AddWearableCapsule(leftLowerArm, "Keko left cuff stripe " + stripeIndex,
+                new Vector3(stripeX * .82f, -.10f, .12f), new Vector3(.015f, .22f, .015f), stripe);
+            AddWearableCapsule(rightLowerArm, "Keko right cuff stripe " + stripeIndex,
+                new Vector3(stripeX * .82f, -.10f, .12f), new Vector3(.015f, .22f, .015f), stripe);
+        }
         AddWearableCapsule(leftUpperLeg, "Keko left trouser stripe", new Vector3(-.105f, -.12f, .015f), new Vector3(.035f, .34f, .035f), stripe);
         AddWearableCapsule(rightUpperLeg, "Keko right trouser stripe", new Vector3(.105f, -.12f, .015f), new Vector3(.035f, .34f, .035f), stripe);
         AddWearableSphere(leftFoot, "Keko left sneaker", new Vector3(0f, -.025f, .07f), new Vector3(.17f, .12f, .27f), shoes);
