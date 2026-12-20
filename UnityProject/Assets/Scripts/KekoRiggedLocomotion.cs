@@ -82,6 +82,16 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
         AddWearableSphere(head, "Keko black cap crown", new Vector3(0f, .205f, -.005f), new Vector3(.25f, .095f, .25f), hoodie);
         AddWearableCapsule(head, "Keko cap brim", new Vector3(0f, .15f, .17f), new Vector3(.23f, .035f, .12f), hoodie);
         AddWearableSphere(chest, "Keko crossbody bag", new Vector3(.30f, -.22f, .13f), new Vector3(.16f, .22f, .10f), bag);
+        AddWearableCapsuleRotated(chest, "Keko crossbody shoulder strap", new Vector3(.12f, -.03f, .205f),
+            new Vector3(.035f, .43f, .035f), bag, Quaternion.Euler(0f, 0f, -32f));
+        AddWearableBox(chest, "Keko jacket front zipper", new Vector3(0f, -.015f, .185f),
+            new Vector3(.018f, .31f, .018f), stripe);
+        AddWearableBox(chest, "Keko jacket chest pocket", new Vector3(-.20f, -.10f, .17f),
+            new Vector3(.12f, .09f, .025f), trousers);
+        AddWearableBox(leftFoot, "Keko left sneaker sole", new Vector3(0f, -.09f, .07f),
+            new Vector3(.18f, .035f, .27f), stripe);
+        AddWearableBox(rightFoot, "Keko right sneaker sole", new Vector3(0f, -.09f, .07f),
+            new Vector3(.18f, .035f, .27f), stripe);
         AddWearableSphere(head, "Keko left hair side", new Vector3(-.17f, .015f, 0f), new Vector3(.09f, .15f, .12f), hair);
         AddWearableSphere(head, "Keko right hair side", new Vector3(.17f, .015f, 0f), new Vector3(.09f, .15f, .12f), hair);
     }
@@ -115,6 +125,36 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
     {
         if (bone == null) return;
         GameObject item = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        item.name = itemName;
+        item.transform.SetParent(bone, false);
+        item.transform.localPosition = position;
+        item.transform.localRotation = Quaternion.identity;
+        item.transform.localScale = scale;
+        Collider collider = item.GetComponent<Collider>();
+        if (collider != null) Destroy(collider);
+        Renderer renderer = item.GetComponent<Renderer>();
+        if (renderer != null) renderer.sharedMaterial = material;
+    }
+
+    void AddWearableCapsuleRotated(Transform bone, string itemName, Vector3 position, Vector3 scale, Material material, Quaternion rotation)
+    {
+        if (bone == null) return;
+        GameObject item = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        item.name = itemName;
+        item.transform.SetParent(bone, false);
+        item.transform.localPosition = position;
+        item.transform.localRotation = rotation;
+        item.transform.localScale = scale;
+        Collider collider = item.GetComponent<Collider>();
+        if (collider != null) Destroy(collider);
+        Renderer renderer = item.GetComponent<Renderer>();
+        if (renderer != null) renderer.sharedMaterial = material;
+    }
+
+    void AddWearableBox(Transform bone, string itemName, Vector3 position, Vector3 scale, Material material)
+    {
+        if (bone == null) return;
+        GameObject item = GameObject.CreatePrimitive(PrimitiveType.Cube);
         item.name = itemName;
         item.transform.SetParent(bone, false);
         item.transform.localPosition = position;
