@@ -19,6 +19,8 @@ def main():
     world = (SCRIPTS / "DivaWorldBootstrap.cs").read_text(encoding="utf-8")
     gameplay = (SCRIPTS / "DivaGameplaySystems.cs").read_text(encoding="utf-8")
     installer = (EDITOR / "KekoCharacterAutoSetup.cs").read_text(encoding="utf-8")
+    locomotion = (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")
+    downloader = (UNITY / "Tools" / "download_cc0_assets.py").read_text(encoding="utf-8")
     android = (EDITOR / "DivaAndroidBuildSettings.cs").read_text(encoding="utf-8")
     scene = (ASSETS / "Scenes" / "Main.unity").read_text(encoding="utf-8")
     build_settings = (UNITY / "ProjectSettings" / "EditorBuildSettings.asset").read_text(encoding="utf-8")
@@ -37,9 +39,17 @@ def main():
                 all((UNITY / p).exists() for p in ("Assets", "Packages", "ProjectSettings", ".gitignore"))),
         require("Quaternius FBX character models are bundled", len(model_files) >= 2),
         require("character texture maps are bundled", len(texture_files) >= 3),
-        require("automatic installer configures Humanoid rigs and creates prefabs",
+        require("automatic installer configures the realistic CC0 player as a Humanoid",
                 "ModelImporterAnimationType.Human" in installer and
-                "KekoPlayer.prefab" in installer and "NPC_00.prefab" in installer),
+                "man-base-character-rigged.fbx" in installer and "KekoPlayer.prefab" in installer),
+        require("realistic CC0 player FBX is downloaded with its license",
+                "grab3d.com/dl/man-base-character-rigged/man-base-character-rigged.fbx" in downloader and
+                "GRAB3D-CC0-LICENSE.txt" in downloader and
+                "man-base-character-rigged.fbx" in downloader),
+        require("player animator controller uses imported walk and run clips",
+                "CreatePlayerController()" in installer and "name.Contains(\"walk\")" in installer and
+                "name.Contains(\"run\")" in installer and "AnimatorState running" in installer and
+                'avatar.SetFloat("MoveSpeed"' in locomotion),
         require("player setup instantiates the imported prefab and has no procedural person geometry",
                 "TryLoadCustomPlayerModel(root.transform);" in player_method and
                 "CreatePrimitive" not in player_method and
@@ -51,7 +61,7 @@ def main():
                 "BuildPlayer();" in start_method and "BuildCamera();" in start_method and "BuildUI();" in start_method),
         require("player receives rigged humanoid locomotion and starter outfit",
                 "KekoRiggedLocomotion" in world and "riggedAnimator.Initialize(customAnimator)" in world and
-                "BuildStarterOutfit" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")),
+                "BuildStarterOutfit" in locomotion),
         require("camera sits just above and behind the player, avoids walls and auto recenters",
                 "pitch=8f,distance=4.2f" in world and "CameraReturnDelay=6f" in world and
                 "SetMovementDirection(move,v.y)" in world and "SphereCastNonAlloc(look,.30f" in world and
@@ -61,12 +71,13 @@ def main():
                 "Keko black cap crown" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
                 "Keko left trouser stripe" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")),
         require("walk and run animations blend smoothly and include foot articulation",
-                "Mathf.MoveTowards(moveBlend" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
-                "Mathf.MoveTowards(runBlend" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
-                "HumanBodyBones.LeftFoot" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
-                "Blend(leftFoot" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")),
+                "Mathf.MoveTowards(moveBlend" in locomotion and
+                "Mathf.MoveTowards(runBlend" in locomotion and
+                "HumanBodyBones.LeftFoot" in locomotion and
+                "Blend(leftFoot" in locomotion and
+                "avatar.SetFloat(\"MoveSpeed\"" in locomotion),
         require("joystick horizontal direction is corrected",
-                "Vector3 move=r*(-v.x)+f*v.y;" in world),
+                "Vector3 move=r*v.x+f*v.y;" in world),
         require("tracksuit has three stripes on both sleeves",
                 "Keko left sleeve stripe" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
                 "Keko right sleeve stripe" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")),
@@ -88,10 +99,16 @@ def main():
                 "PlayerSettings.SplashScreen.showUnityLogo = false" in android),
         require("Android workflow downloads the CC0 environment before building",
                 "download_cc0_assets.py" in workflow and "Download CC0 3D environment" in workflow),
-        require("town-village map includes imported residential blocks, named shops and a rural district",
-                "TryBuildCityAsset(" in world and "building-type-" in world and
+        require("town-village map includes named shops, five apartment floors and rural houses",
                 "void Shop(" in world and "BAKKAL" in world and "ÇAY OCAĞI" in world and
-                "void BuildVillageDistrict()" in world and "BuildVillageDistrict();" in world),
+                "floor<5" in world and "void BuildVillageDistrict()" in world and
+                "BuildVillageDistrict();" in world and "BuildImportedModularDistrict();" in world),
+        require("imported Kenney modular towers and village houses are placed in the world",
+                "building-sample-tower-a" in world and "building-sample-house-a" in world and
+                "Environment/Modular/" in world and "PlaceImportedBuilding(" in world),
+        require("each shop receives a distinct 2D illustrated window display",
+                "MakeShopPoster(index)" in world and "void MakeShopPoster(int index)" in world and
+                "PosterRect(tex" in world),
         require("required Unity animation/audio/physics/UI modules are declared",
                 all(x in manifest for x in ("com.unity.modules.animation", "com.unity.modules.audio",
                                             "com.unity.modules.physics", "com.unity.ugui"))),
