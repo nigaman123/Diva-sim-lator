@@ -991,7 +991,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         }else CurrentSpeedKmh=0f;
         if(DivaAudioManager.Instance!=null)DivaAudioManager.Instance.SetBikeEngine(IsRiding,vehicleThrottle&&!vehicleBrake,CurrentSpeedKmh/85f);
         bool walking=move.sqrMagnitude>.025f;IsMoving=walking;CurrentMoveSpeed=walking&&!IsRiding?baseSpeed*movementMultiplier*inputStrength:0f;
-        if(cameraFollow!=null)cameraFollow.SetMoving(walking);
+        if(cameraFollow!=null)cameraFollow.SetMovementDirection(move);
         if(walking){player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(move),Time.deltaTime*11);walkClock+=Time.deltaTime*10f;
             if(footstepEnabled&&footstepSource!=null&&footstepClip!=null&&Time.time>=nextFootstep){footstepSource.pitch=.94f+Mathf.PingPong(Time.time*.13f,.12f);footstepSource.PlayOneShot(footstepClip);nextFootstep=Time.time+.38f;}
         }
@@ -1015,9 +1015,10 @@ public class DivaWorldBootstrap : MonoBehaviour
 public class CameraFollow:MonoBehaviour{
     static readonly RaycastHit[] cameraHits=new RaycastHit[24];
     public Transform target;
-    float yaw=0f,pitch=49f,distance=6.8f;
-    float savedYaw,savedPitch,savedDistance,cinematicUntil;
-    bool indoor,cinematic,mouseOrbit,menuOverview,firstPerson,resumeFirstPersonAfterCinematic,playerMoving;
+    float yaw=0f,pitch=8f,distance=4.2f;
+    const float DefaultPitch=8f,DefaultDistance=4.2f,CameraReturnDelay=6f;
+    float savedYaw,savedPitch,savedDistance,cinematicUntil,lastOrbitInputTime;
+    bool indoor,cinematic,mouseOrbit,menuOverview,firstPerson,resumeFirstPersonAfterCinematic,playerMoving,movingTowardCamera;
     GameObject firstPersonHands; Renderer[] hiddenHeadRenderers; bool[] hiddenHeadStates; int hiddenHeadCount;
     public bool IsFirstPerson { get { return firstPerson; } }
     int orbitFinger=int.MinValue;Vector2 lastPointer;
@@ -1028,7 +1029,7 @@ public class CameraFollow:MonoBehaviour{
             transform.position=new Vector3(0f,30f,-39f);
             transform.rotation=Quaternion.LookRotation(new Vector3(0f,0f,15f)-transform.position,Vector3.up);
         }else{
-            yaw=0f;pitch=49f;distance=6.8f;
+            yaw=0f;pitch=DefaultPitch;distance=DefaultDistance;
             Snap();
         }
     }
@@ -1039,7 +1040,8 @@ public class CameraFollow:MonoBehaviour{
             Touch first=Input.GetTouch(0),second=Input.GetTouch(1);
             float previous=Vector2.Distance(first.position-first.deltaPosition,second.position-second.deltaPosition);
             float current=Vector2.Distance(first.position,second.position);
-            float minimum=indoor?2.4f:4.8f,maximum=indoor?5.2f:12f;
+            float minimum=indoor?2.2f:2.8f,maximum=indoor?5.2f:8f;
+            if(Mathf.Abs(current-previous)>.5f)lastOrbitInputTime=Time.time;
             distance=Mathf.Clamp(distance-(current-previous)*.012f,minimum,maximum);
             orbitFinger=int.MinValue;
             return;
@@ -1065,10 +1067,23 @@ public class CameraFollow:MonoBehaviour{
     void ApplyOrbit(Vector2 delta){
         // Match the camera's orbit to the user's drag direction: dragging right
         // rotates the view right instead of making the camera feel reversed.
+        lastOrbitInputTime=Time.time;
         yaw=Mathf.Repeat(yaw+delta.x*.22f,360f);
-        pitch=Mathf.Clamp(pitch+delta.y*.16f,firstPerson?-45f:16f,firstPerson?50f:64f);
+        pitch=Mathf.Clamp(pitch+delta.y*.16f,firstPerson?-45f:-8f,firstPerson?50f:38f);
     }
-    public void SetMoving(bool moving){playerMoving=moving;}
+    public void SetMoving(bool moving){playerMoving=moving;if(!moving)movingTowardCamera=false;}
+    public void SetMovementDirection(Vector3 movement){
+        playerMoving=movement.sqrMagnitude>.025f;
+        Vector3 forward=transform.forward;forward.y=0f;
+        Vector3 direction=movement;direction.y=0f;
+        movingTowardCamera=playerMoving&&forward.sqrMagnitude>.001f&&direction.sqrMagnitude>.001f&&Vector3.Dot(forward.normalized,direction.normalized)>.55f;
+    }
+    void RecenterWhenIdle(){
+        if(cinematic||menuOverview||firstPerson||indoor||movingTowardCamera||Time.time-lastOrbitInputTime<CameraReturnDelay)return;
+        yaw=Mathf.LerpAngle(yaw,0f,Time.deltaTime*1.7f);
+        pitch=Mathf.Lerp(pitch,DefaultPitch,Time.deltaTime*1.7f);
+        distance=Mathf.Lerp(distance,DefaultDistance,Time.deltaTime*1.7f);
+    }
     public void SetFirstPerson(bool enabled){
         if(firstPerson==enabled)return;
         firstPerson=enabled;
@@ -1080,7 +1095,7 @@ public class CameraFollow:MonoBehaviour{
         }else{
             HidePlayerHead(false);
             if(firstPersonHands!=null)firstPersonHands.SetActive(false);
-            yaw=0f;pitch=32f;distance=7.4f;
+            yaw=0f;pitch=DefaultPitch;distance=DefaultDistance;
         }
         Snap();
     }
@@ -1119,12 +1134,12 @@ public class CameraFollow:MonoBehaviour{
     }
     public void SetIndoor(bool value){
         indoor=value;cinematic=false;
-        if(indoor){distance=3.3f;pitch=37f;yaw=0f;}else{distance=7.4f;pitch=32f;}
+        if(indoor){distance=3.1f;pitch=13f;yaw=0f;}else{distance=DefaultDistance;pitch=DefaultPitch;yaw=0f;}
         Snap();
     }
     public void SetRideMode(bool riding){
         if(indoor)return;
-        cinematic=false;distance=riding?9.8f:7.4f;pitch=riding?27f:32f;Snap();
+        cinematic=false;distance=riding?5.8f:DefaultDistance;pitch=riding?10f:DefaultPitch;yaw=0f;Snap();
     }
     public void PlayCinematic(float seconds){
         if(indoor||target==null)return;
@@ -1140,12 +1155,12 @@ public class CameraFollow:MonoBehaviour{
             transform.rotation=Quaternion.Euler(-pitch,target.eulerAngles.y+yaw,0f);
             return;
         }
-        Vector3 look=target.position+Vector3.up*.72f;transform.position=ResolveCameraPosition(look,GetDesiredPosition());transform.LookAt(look);
+        Vector3 look=target.position+Vector3.up*1.22f;transform.position=ResolveCameraPosition(look,GetDesiredPosition());transform.LookAt(look);
     }
     Vector3 ResolveCameraPosition(Vector3 look,Vector3 desired){
         Vector3 ray=desired-look;float distance=ray.magnitude;if(distance<=.01f)return desired;
         Vector3 direction=ray/distance;float nearest=distance;
-        int hitCount=Physics.SphereCastNonAlloc(look,.22f,direction,cameraHits,distance);
+        int hitCount=Physics.SphereCastNonAlloc(look,.30f,direction,cameraHits,distance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
         for(int i=0;i<hitCount;i++){
             Collider hitCollider=cameraHits[i].collider;
             if(hitCollider==null||hitCollider.transform==target||hitCollider.transform.IsChildOf(target))continue;
@@ -1157,7 +1172,8 @@ public class CameraFollow:MonoBehaviour{
         float y=yaw*Mathf.Deg2Rad,p=pitch*Mathf.Deg2Rad;
         Vector3 direction=new Vector3(Mathf.Sin(y)*Mathf.Cos(p),Mathf.Sin(p),-Mathf.Cos(y)*Mathf.Cos(p));
         float d=cinematic?Mathf.Lerp(distance,6.7f,.22f):distance;
-        return target.position+direction*d;
+        Vector3 localOffset=new Vector3(direction.x*d,1.72f+direction.y*d,direction.z*d);
+        return target.TransformPoint(localOffset);
     }
     void LateUpdate(){
         if(target==null)return;
@@ -1179,8 +1195,9 @@ public class CameraFollow:MonoBehaviour{
             transform.rotation=Quaternion.Slerp(transform.rotation,menuRotation,Time.deltaTime*1.6f);
             return;
         }
-        if(cinematic){yaw+=Time.deltaTime*17f;pitch=Mathf.Lerp(pitch,25f,Time.deltaTime*1.8f);}
-        Vector3 look=target.position+Vector3.up*.72f;
+        if(cinematic){yaw+=Time.deltaTime*17f;pitch=Mathf.Lerp(pitch,18f,Time.deltaTime*1.8f);}
+        else RecenterWhenIdle();
+        Vector3 look=target.position+Vector3.up*1.22f;
         Vector3 safePosition=ResolveCameraPosition(look,GetDesiredPosition());
         transform.position=Vector3.Lerp(transform.position,safePosition,Time.deltaTime*(cinematic?3.8f:8f));
         transform.LookAt(look);
