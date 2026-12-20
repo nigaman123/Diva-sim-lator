@@ -143,7 +143,7 @@ def main():
                 'CreateActionButton(co.transform,"YUMRUK"' in world and
                 'CreateActionButton(co.transform,"TEKME"' in world and
                 "PlayNonContactAction" in locomotion and "PlayerActionTriggered?.Invoke(transform.position)" in locomotion and
-                "animation-only; no hitbox or physical contact detection" in locomotion),
+                "animation only; NPC reactions are animation-triggered, with no hitbox or physical contact detection" in locomotion),
         require("nearby NPCs flee only when the player performs a punch or kick animation",
                 "PlayerActionTriggered += ReactToPlayerAction" in town_npc and
                 "PlayerActionTriggered -= ReactToPlayerAction" in town_npc and
