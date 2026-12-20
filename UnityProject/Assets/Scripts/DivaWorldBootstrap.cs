@@ -737,52 +737,48 @@ public class DivaWorldBootstrap : MonoBehaviour
         label.alignment=TextAlignment.Center;label.color=Color.white;
     }
     void RoadMark(Vector3 p,Vector3 scale){var mark=B("Road marking",p,scale,stone);Destroy(mark.GetComponent<Collider>());}
-    void Shop(Vector3 p,int side,Material wall,int index){
-        float inward=-side,fx=p.x+inward*4.56f;
-        // Upper floors are solid; the ground floor is built from separate walls so the doorway is genuinely open.
-        // Five apartment levels above each ground-floor shop.
-        B("Upper apartment floors",p+Vector3.up*11.25f,new Vector3(9,15.3f,10),wall);
-        B("Flat roof",p+Vector3.up*19.02f,new Vector3(9.2f,.34f,10.2f),roof);
-        for(int cornerX=-1;cornerX<=1;cornerX+=2)for(int cornerZ=-1;cornerZ<=1;cornerZ+=2)
-            B("Apartment facade corner column",p+new Vector3(cornerX*4.42f,11.25f,cornerZ*4.92f),new Vector3(.22f,15.1f,.22f),stone);
-        B("Shop rear wall",new Vector3(p.x+side*4.35f,1.8f,p.z),new Vector3(.3f,3.6f,9.6f),wall);
-        B("Shop side wall A",new Vector3(p.x,1.8f,p.z-4.85f),new Vector3(8.7f,3.6f,.3f),wall);
-        B("Shop side wall B",new Vector3(p.x,1.8f,p.z+4.85f),new Vector3(8.7f,3.6f,.3f),wall);
-        // Front wall segments leave a 1.5m entrance opening at the door.
-        B("Shopfront left pier",new Vector3(fx,1.8f,p.z-4.15f),new Vector3(.3f,3.6f,1.7f),wall);
-        B("Shopfront right pier lower",new Vector3(fx,1.8f,p.z-.65f),new Vector3(.3f,3.6f,2.3f),wall);
-        B("Shopfront right pier upper",new Vector3(fx,1.8f,p.z+3.85f),new Vector3(.3f,3.6f,2.3f),wall);
-        B("Shop window header",new Vector3(fx,3.42f,p.z+1.6f),new Vector3(.3f,.36f,2.25f),wall);
-        B("Shop window sill",new Vector3(fx,.12f,p.z+1.6f),new Vector3(.3f,.24f,2.25f),wall);
-        B("Shopfront lintel",new Vector3(fx,3.45f,p.z-2.55f),new Vector3(.3f,.3f,1.55f),wall);
-        // Opaque 2D-style display panels prevent seeing through the shop windows.
-        var display=B("Opaque shop display panel",new Vector3(fx+inward*.04f,1.75f,p.z+1.6f),new Vector3(.12f,2.75f,2.2f),MakeShopPoster(index));
-        Destroy(display.GetComponent<Collider>());
-        var door=B("Shop door leaf",new Vector3(fx+inward*.12f,1.48f,p.z-2.55f),new Vector3(.12f,2.8f,1.42f),wood);
-        Destroy(door.GetComponent<Collider>());
-        Material accent=M(StoreAccent(index));
-        B("Shop awning",new Vector3(fx+inward*.65f,3.55f,p.z),new Vector3(1.25f,.28f,8.2f),accent);
-        B("Shop identity panel",new Vector3(fx+inward*.24f,4.02f,p.z+1.5f),new Vector3(.22f,.72f,4.15f),accent);
-        GameObject nameObject=new GameObject("Shop name — "+StoreName(index));
-        nameObject.transform.position=new Vector3(fx+inward*.38f,4.02f,p.z+1.5f);
-        nameObject.transform.rotation=Quaternion.Euler(0,side==-1?90f:-90f,0);
-        TextMesh shopText=nameObject.AddComponent<TextMesh>();
-        shopText.text=StoreName(index);shopText.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
-        shopText.fontSize=34;shopText.characterSize=.24f;shopText.anchor=TextAnchor.MiddleCenter;shopText.alignment=TextAlignment.Center;shopText.color=Color.white;
-        nameObject.GetComponent<MeshRenderer>().sortingOrder=3;
-        for(int floor=0;floor<5;floor++)for(int w=-1;w<=1;w++){
-            float floorY=4.48f+floor*2.9f;
-            float windowZ=p.z+w*2.8f, balconyY=floorY;
-            var win=B("Apartment window",new Vector3(fx,5.2f+floor*2.9f,windowZ),new Vector3(.15f,1.45f,1.7f),glass);
-            Destroy(win.GetComponent<Collider>());
-            B("Window sill",new Vector3(fx+inward*.12f,4.43f+floor*2.9f,windowZ),new Vector3(.28f,.12f,1.9f),stone);
-            B("Apartment balcony slab",new Vector3(fx+inward*.72f,balconyY,windowZ),new Vector3(1.55f,.14f,2.12f),stone);
-            B("Apartment balcony front rail",new Vector3(fx+inward*1.42f,balconyY+.46f,windowZ),new Vector3(.12f,.78f,2.12f),metal);
-            B("Apartment balcony side rail A",new Vector3(fx+inward*.72f,balconyY+.46f,windowZ-1.02f),new Vector3(1.5f,.78f,.1f),metal);
-            B("Apartment balcony side rail B",new Vector3(fx+inward*.72f,balconyY+.46f,windowZ+1.02f),new Vector3(1.5f,.78f,.1f),metal);
-            B("Balcony flower box",new Vector3(fx+inward*1.12f,balconyY+.14f,windowZ),new Vector3(.42f,.28f,.86f),wood);
-            S("Balcony flowers",new Vector3(fx+inward*1.14f,balconyY+.42f,windowZ),new Vector3(.62f,.36f,.9f),pink);
+    void Shop(Vector3 p,int side,Material wall,int index)
+    {
+        // Store buildings are imported Kenney modular FBX towers; no cube-built
+        // storefront or procedural apartment facade is generated here.
+        string[] towerModels={"building-sample-tower-a","building-sample-tower-b",
+                              "building-sample-tower-c","building-sample-tower-d"};
+        string model=towerModels[index%towerModels.Length];
+        bool loaded=TryBuildCityAsset(model,p,new Vector3(10.5f,19f,11f),
+            side==1?180f:0f,"Imported shop building - "+StoreName(index),true,"Environment/Modular");
+        if(!loaded)
+        {
+            Debug.LogError("Required imported shop building is missing: Environment/Modular/"+model);
+            return;
         }
+
+        float inward=-side;
+        Vector3 signPosition=new Vector3(p.x+inward*5.35f,4.25f,p.z);
+        GameObject signObject=new GameObject("Imported shop sign - "+StoreName(index));
+        signObject.transform.position=signPosition;
+        signObject.transform.rotation=Quaternion.Euler(0f,side==-1?90f:-90f,0f);
+        TextMesh sign=signObject.AddComponent<TextMesh>();
+        sign.text=StoreName(index);
+        sign.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
+        sign.fontSize=42;
+        sign.characterSize=.28f;
+        sign.anchor=TextAnchor.MiddleCenter;
+        sign.alignment=TextAlignment.Center;
+        sign.color=Color.white;
+        MeshRenderer signRenderer=signObject.GetComponent<MeshRenderer>();
+        if(signRenderer!=null)signRenderer.sortingOrder=5;
+
+        GameObject numberObject=new GameObject("Shop number - "+index);
+        numberObject.transform.position=signPosition+Vector3.up*.62f;
+        numberObject.transform.rotation=signObject.transform.rotation;
+        TextMesh number=numberObject.AddComponent<TextMesh>();
+        number.text="MAHALLE DÜKKÂNI";
+        number.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
+        number.fontSize=24;
+        number.characterSize=.16f;
+        number.anchor=TextAnchor.MiddleCenter;
+        number.alignment=TextAlignment.Center;
+        number.color=new Color(.96f,.83f,.55f);
     }
     string StoreName(int index){
         string[] names={"BAKKAL","BERBER","ÇAY OCAĞI","KAHVEHANE","MARKET","BUTİK","KUAFÖR","AKSESUARCI","FIRIN","TAMİRCİ"};
