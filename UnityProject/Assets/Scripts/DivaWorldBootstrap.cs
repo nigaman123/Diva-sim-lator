@@ -1426,8 +1426,11 @@ public class CameraFollow:MonoBehaviour{
         float y=yaw*Mathf.Deg2Rad,p=pitch*Mathf.Deg2Rad;
         Vector3 direction=new Vector3(Mathf.Sin(y)*Mathf.Cos(p),Mathf.Sin(p),-Mathf.Cos(y)*Mathf.Cos(p));
         float d=cinematic?Mathf.Lerp(distance,6.7f,.22f):distance;
-        Vector3 localOffset=new Vector3(direction.x*d,1.72f+direction.y*d,direction.z*d);
-        return target.TransformPoint(localOffset);
+        // Keep the third-person orbit in world space. TransformPoint used to rotate
+        // the camera offset with the player's facing direction, making the camera spin
+        // whenever the character turned while moving.
+        Vector3 worldOffset=new Vector3(direction.x*d,1.72f+direction.y*d,direction.z*d);
+        return target.position+worldOffset;
     }
     void LateUpdate(){
         if(target==null)return;
