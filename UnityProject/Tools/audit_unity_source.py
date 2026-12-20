@@ -107,7 +107,7 @@ def main():
                 "building-sample-tower-a" in world and "building-sample-house-a" in world and
                 "Environment/Modular/" in world and "PlaceImportedBuilding(" in world),
         require("each shop receives a distinct 2D illustrated window display",
-                "MakeShopPoster(index)" in world and "void MakeShopPoster(int index)" in world and
+                "MakeShopPoster(index)" in world and "Material MakeShopPoster(int index)" in world and
                 "PosterRect(tex" in world),
         require("required Unity animation/audio/physics/UI modules are declared",
                 all(x in manifest for x in ("com.unity.modules.animation", "com.unity.modules.audio",
