@@ -90,6 +90,18 @@ for model in MODULAR_MODELS:
 FILES.append((MODULAR_BASE + "Textures/colormap.png", MODULAR_ROOT / "Textures/colormap.png"))
 FILES.append(("buildings/kenney-modular-buildings/License.txt", MODULAR_ROOT / "KENNEY-LICENSE.txt"))
 
+# Kenney City Kit Roads (CC0): imported road tiles and intersections.
+ROAD_ROOT = ROOT / "Environment/Roads"
+ROAD_BASE = "props/kenney-city-kit-roads/Models/FBX format/"
+ROAD_MODELS = """road-straight road-straight-half road-crossroad road-crossroad-line
+road-crossroad-path road-bend road-bend-square road-curve road-intersection
+road-intersection-line road-intersection-path road-side road-square
+road-roundabout road-side-entry road-side-exit road-end""".split()
+for model in ROAD_MODELS:
+    FILES.append((ROAD_BASE + model + ".fbx", ROAD_ROOT / (model + ".fbx")))
+FILES.append((ROAD_BASE + "Textures/colormap.png", ROAD_ROOT / "Textures/colormap.png"))
+FILES.append(("props/kenney-city-kit-roads/License.txt", ROAD_ROOT / "KENNEY-LICENSE.txt"))
+
 for source, destination in FILES:
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists() and destination.stat().st_size > 100:
