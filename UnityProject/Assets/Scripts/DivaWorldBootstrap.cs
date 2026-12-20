@@ -214,7 +214,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         for(int i=0;i<positions.Length;i++)
         {
             GameObject source=(femalePrefab!=null && i%3==1)?femalePrefab:malePrefab;
-            GameObject npc=Instantiate(source,positions[i],Quaternion.Euler(0f,(i*47f)%360f));
+            GameObject npc=Instantiate(source,positions[i],Quaternion.Euler(0f,(i*47f)%360f,0f));
             npc.name="Town pedestrian "+(i+1).ToString("00");
             Animator animator=npc.GetComponentInChildren<Animator>(true);
             if(animator==null || animator.avatar==null || !animator.avatar.isHuman)
