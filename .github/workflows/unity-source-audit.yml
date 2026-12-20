@@ -5,6 +5,7 @@ on:
     paths:
       - "UnityProject/**"
       - ".github/workflows/unity-source-audit.yml"
+      - "UnityProject/Tools/audit_unity_source.py"
   pull_request:
     paths:
       - "UnityProject/**"
