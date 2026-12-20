@@ -11,12 +11,19 @@ public sealed class KekoTownNpc : MonoBehaviour
     float moveSpeed = .7f;
     float pauseRemaining;
     float phase;
+    Transform playerTarget;
+    bool fearful;
+    float fleeRemaining;
+    float nextFearTime;
+    Vector3 fleeTarget;
 
-    public void Configure(Vector3 spawnPosition, float startPhase, float speed)
+    public void Configure(Vector3 spawnPosition, float startPhase, float speed, Transform player)
     {
         actor = transform;
         actor.position = spawnPosition;
         phase = startPhase;
+        playerTarget = player;
+        fearful = Mathf.Abs(Mathf.Sin(startPhase * 12.31f + .7f)) > .48f;
         moveSpeed = Mathf.Clamp(speed, .35f, 1.1f);
         route = new Vector3[4];
         float radius = 1.35f;
@@ -34,6 +41,43 @@ public sealed class KekoTownNpc : MonoBehaviour
     void Update()
     {
         if (actor == null || route == null || route.Length == 0) return;
+
+        // Some pedestrians get startled by a nearby player and briefly run away;
+        // others remain calm. This is a harmless proximity reaction, not a hit response.
+        if (fleeRemaining <= 0f && fearful && playerTarget != null &&
+            Time.time >= nextFearTime &&
+            Vector3.Distance(actor.position, playerTarget.position) < 3.1f)
+        {
+            Vector3 away = actor.position - playerTarget.position;
+            away.y = 0f;
+            if (away.sqrMagnitude < .01f) away = actor.forward;
+            fleeTarget = actor.position + away.normalized * 4.5f;
+            fleeRemaining = 2.2f;
+            nextFearTime = Time.time + 7f;
+            pauseRemaining = 0f;
+        }
+
+        if (fleeRemaining > 0f)
+        {
+            fleeRemaining -= Time.deltaTime;
+            Vector3 escape = fleeTarget - actor.position;
+            escape.y = 0f;
+            if (escape.sqrMagnitude > .12f)
+            {
+                Vector3 direction = escape.normalized;
+                actor.position = Vector3.MoveTowards(actor.position, fleeTarget, 1.9f * Time.deltaTime);
+                actor.rotation = Quaternion.Slerp(actor.rotation,
+                    Quaternion.LookRotation(direction, Vector3.up), Time.deltaTime * 8f);
+            }
+            if (locomotion != null) locomotion.SetMotion(true, true, false, false, false);
+            if (fleeRemaining <= 0f)
+            {
+                targetIndex = (targetIndex + 1) % route.Length;
+                pauseRemaining = .35f;
+            }
+            return;
+        }
+
         if (pauseRemaining > 0f)
         {
             pauseRemaining -= Time.deltaTime;
