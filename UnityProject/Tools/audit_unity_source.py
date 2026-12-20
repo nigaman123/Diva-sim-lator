@@ -81,8 +81,13 @@ def main():
         require("Android orientation and Unity splash settings are configured",
                 'PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft' in android and
                 "PlayerSettings.SplashScreen.showUnityLogo = false" in android),
-        require("Android workflow no longer downloads city/environment assets",
-                "download_cc0_assets.py" not in workflow),
+        require("Android workflow downloads the CC0 environment before building",
+                "download_cc0_assets.py" in workflow and "Download CC0 3D environment" in workflow),
+        require("runtime loads imported village FBX houses and street props",
+                "BuildImportedVillage();" in start_method and
+                "Resources/City/" not in world and
+                "Environment/City/"+"" in world and
+                "building-type-a" in world and "streetlight" in world),
         require("required Unity animation/audio/physics/UI modules are declared",
                 all(x in manifest for x in ("com.unity.modules.animation", "com.unity.modules.audio",
                                             "com.unity.modules.physics", "com.unity.ugui"))),
