@@ -1,5 +1,12 @@
 KEKO SIMULATOR - THIRD-PARTY ASSET CREDITS
 
+Quaternius Universal Base Characters
+- Creator: Quaternius
+- License: CC0 1.0
+- Source: https://quaternius.com/packs/universalbasecharacters
+- Use the free Standard download only. The optional Source download is not required.
+- Character models are imported by the project owner and are not stored in this repository.
+
 Kenney City Kit Suburban
 - Creator: Kenney
 - License: CC0 1.0 Universal
@@ -12,10 +19,10 @@ ambientCG PBR materials
 - Imported maps: Asphalt021, Bricks066, Concrete012, Grass004, Road001, Ground037 and Metal063.
 - Selected Color, NormalGL and Roughness maps. Runtime uses Color and NormalGL maps.
 
-The build downloads these files into UnityProject/Assets/Resources before Unity imports the project.
-
 Kenney UI Pack
 - Creator: Kenney
 - License: CC0 1.0 Universal
 - Source: https://kenney.nl/assets/ui-pack
 - Imported PNG interface sprites are used as sliced button and panel backgrounds.
+
+The Android build downloads the environment files into UnityProject/Assets/Resources before Unity imports the project.
