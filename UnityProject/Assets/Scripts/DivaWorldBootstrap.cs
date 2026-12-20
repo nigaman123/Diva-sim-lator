@@ -150,7 +150,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         pink=M(new Color(.68f,.36f,.40f));
         metal=M(new Color(.25f,.28f,.30f),.55f);
         gold=M(new Color(.72f,.53f,.19f),.35f);
-        shopPoster=MakeShopPoster();
+        shopPoster=null;
     }
     void BuildCity(){
         // Continuous collider floor: the player can cross every road and sidewalk without falling through.
