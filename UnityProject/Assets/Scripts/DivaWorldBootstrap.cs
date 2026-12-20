@@ -801,7 +801,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         DivaCollisionRelay collisionRelay=root.AddComponent<DivaCollisionRelay>();
         collisionRelay.Owner=this;
     }
-    // Optional user-made FBX override. If the file is absent, the procedural fallback stays visible.
+    // Load the imported humanoid player prefab. Missing assets are reported clearly; no cube-person fallback is created.
     void TryLoadCustomPlayerModel(Transform host)
     {
         GameObject prefab=Resources.Load<GameObject>("Characters/KekoPlayer");
@@ -1038,13 +1038,19 @@ public class CameraFollow:MonoBehaviour{
         if(cinematic||menuOverview)return;
         if(Input.touchCount>=2){
             Touch first=Input.GetTouch(0),second=Input.GetTouch(1);
-            float previous=Vector2.Distance(first.position-first.deltaPosition,second.position-second.deltaPosition);
-            float current=Vector2.Distance(first.position,second.position);
-            float minimum=indoor?2.2f:2.8f,maximum=indoor?5.2f:8f;
-            if(Mathf.Abs(current-previous)>.5f)lastOrbitInputTime=Time.time;
-            distance=Mathf.Clamp(distance-(current-previous)*.012f,minimum,maximum);
-            orbitFinger=int.MinValue;
-            return;
+            bool firstOverUI=EventSystem.current!=null&&EventSystem.current.IsPointerOverGameObject(first.fingerId);
+            bool secondOverUI=EventSystem.current!=null&&EventSystem.current.IsPointerOverGameObject(second.fingerId);
+            // A pinch is a camera gesture only when both fingers are outside the HUD.
+            // This prevents a joystick finger plus a camera finger from unexpectedly zooming.
+            if(!firstOverUI&&!secondOverUI){
+                float previous=Vector2.Distance(first.position-first.deltaPosition,second.position-second.deltaPosition);
+                float current=Vector2.Distance(first.position,second.position);
+                float minimum=indoor?2.2f:2.8f,maximum=indoor?5.2f:8f;
+                if(Mathf.Abs(current-previous)>.5f)lastOrbitInputTime=Time.time;
+                distance=Mathf.Clamp(distance-(current-previous)*.012f,minimum,maximum);
+                orbitFinger=int.MinValue;
+                return;
+            }
         }
         if(Input.touchCount>0){
             for(int i=0;i<Input.touchCount;i++){
