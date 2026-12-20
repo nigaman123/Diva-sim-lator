@@ -33,9 +33,8 @@ public class DivaWorldBootstrap : MonoBehaviour
             // loaded a few isolated FBX props and never called the actual city builder.
             InitializeWorldMaterials();
             BuildCity();
-            SpawnTownNpcs();
-
             BuildPlayer();
+            SpawnTownNpcs();
             BuildCamera();
             BuildUI();
         }catch(Exception e){
@@ -274,7 +273,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             if(motion==null)motion=npc.AddComponent<KekoRiggedLocomotion>();
             motion.Initialize(animator,false);
             KekoTownNpc walker=npc.AddComponent<KekoTownNpc>();
-            walker.Configure(npc.transform.position,i*.37f,.62f+(i%3)*.08f);
+            walker.Configure(npc.transform.position,i*.37f,.62f+(i%3)*.08f,player);
         }
         Debug.Log("Town pedestrians spawned: "+positions.Length+" imported Humanoid NPCs.");
     }
