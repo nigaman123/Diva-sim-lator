@@ -741,7 +741,7 @@ public class DivaWorldBootstrap : MonoBehaviour
                 PosterRect(tex,x+5,y+3,13,15,new Color(.3f,.25f,.22f));
                 PosterRect(tex,x+1,y+22,21,3,accent);
             }else if(index==9){ // repair shop
-                PosterRect(tex,x+2,y+4,19,18,metal);
+                PosterRect(tex,x+2,y+4,19,18,new Color(.43f,.48f,.52f));
             }else{
                 PosterRect(tex,x+3,y,18,h,item);
                 PosterRect(tex,x+6,y+4,12,3,new Color(.96f,.9f,.72f));
