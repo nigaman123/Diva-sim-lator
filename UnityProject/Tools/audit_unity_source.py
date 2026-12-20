@@ -52,8 +52,14 @@ def main():
         require("player receives rigged humanoid locomotion and starter outfit",
                 "KekoRiggedLocomotion" in world and "riggedAnimator.Initialize(customAnimator)" in world and
                 "BuildStarterOutfit" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")),
-        require("camera starts above the player and supports full-screen drag orbit",
-                "pitch=49f,distance=6.8f" in world and "touch.position.x>Screen.width*.43f" not in world),
+        require("camera sits just above and behind the player, avoids walls and auto recenters",
+                "pitch=8f,distance=4.2f" in world and "CameraReturnDelay=6f" in world and
+                "SetMovementDirection(move,v.y)" in world and "SphereCastNonAlloc(look,.30f" in world and
+                "target.TransformPoint(localOffset)" in world and
+                "touch.position.x>Screen.width*.43f" not in world),
+        require("keko streetwear outfit uses smooth wearable meshes",
+                "Keko black cap crown" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
+                "Keko left trouser stripe" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")),
         require("preview ground is a solid green collider platform",
                 "PrimitiveType.Cube" in start_method and "new Vector3(80f,.5f,80f)" in start_method),
         require("gameplay systems are retained but not auto-started",
