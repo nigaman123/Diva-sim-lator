@@ -37,7 +37,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             floor.GetComponent<Renderer>().sharedMaterial=floorMaterial;
 
             GameObject sun=new GameObject("Character Preview Light");
-            Light sunLight=sun.AddComponent<Light>();
+            sunLight=sun.AddComponent<Light>();
             sunLight.type=LightType.Directional;
             sunLight.intensity=1.2f;
             sun.transform.rotation=Quaternion.Euler(48f,-32f,0f);
