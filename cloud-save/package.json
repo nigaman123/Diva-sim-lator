@@ -1,8 +1,0 @@
-{
-  "name": "diva-simulator-cloud-save",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "test": "node --test"
-  }
-}

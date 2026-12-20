@@ -1,7 +1,0 @@
-name = "diva-simulator-save"
-main = "src/index.js"
-compatibility_date = "2026-12-14"
-
-[[kv_namespaces]]
-binding = "DIVA_SAVE"
-id = "c58cc59746bd475586e524b538287f24"
