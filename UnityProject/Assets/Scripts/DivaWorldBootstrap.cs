@@ -153,26 +153,54 @@ public class DivaWorldBootstrap : MonoBehaviour
         gold=M(new Color(.72f,.53f,.19f),.35f);
         shopPoster=null;
     }
+    void BuildImportedRoadNetwork()
+    {
+        // Road surfaces are imported Kenney CC0 FBX tiles, not generated cubes.
+        for(int x=-50;x<=50;x+=10)
+        {
+            PlaceImportedRoadTile("road-straight",new Vector3(x,.025f,39f),90f);
+            PlaceImportedRoadTile("road-straight",new Vector3(x,.025f,-39f),90f);
+        }
+        for(int z=-25;z<=25;z+=10)
+        {
+            PlaceImportedRoadTile("road-straight",new Vector3(32f,.025f,z),0f);
+            PlaceImportedRoadTile("road-straight",new Vector3(-32f,.025f,z),0f);
+        }
+        foreach(int side in new[]{-1,1})
+        foreach(int end in new[]{-1,1})
+            PlaceImportedRoadTile("road-crossroad",new Vector3(side*32f,.026f,end*39f),0f);
+    }
+
+    void PlaceImportedRoadTile(string assetName,Vector3 position,float yaw)
+    {
+        GameObject prefab=Resources.Load<GameObject>("Environment/Roads/"+assetName);
+        if(prefab==null)
+        {
+            Debug.LogError("Required imported road FBX is missing: Environment/Roads/"+assetName);
+            return;
+        }
+        GameObject tile=Instantiate(prefab);
+        tile.name="Imported Kenney road tile - "+assetName;
+        tile.transform.position=Vector3.zero;
+        tile.transform.rotation=Quaternion.Euler(0f,yaw,0f);
+        Renderer[] renderers=tile.GetComponentsInChildren<Renderer>(true);
+        if(renderers.Length==0){Destroy(tile);return;}
+        Bounds bounds=renderers[0].bounds;
+        for(int i=1;i<renderers.Length;i++)bounds.Encapsulate(renderers[i].bounds);
+        float scale=Mathf.Min(10f/Mathf.Max(.01f,bounds.size.x),10f/Mathf.Max(.01f,bounds.size.z));
+        tile.transform.localScale=Vector3.one*scale;
+        bounds=renderers[0].bounds;
+        for(int i=1;i<renderers.Length;i++)bounds.Encapsulate(renderers[i].bounds);
+        tile.transform.position+=new Vector3(position.x-bounds.center.x,position.y-bounds.min.y,position.z-bounds.center.z);
+    }
+
     void BuildCity(){
         // Continuous collider floor: the player can cross every road and sidewalk without falling through.
         B("Continuous ground",new Vector3(0,-.28f,45),new Vector3(180,.5f,340),grass);
         B("Town square",new Vector3(0,-.005f,0),new Vector3(48,.12f,66),tile);
         for(int z=-32;z<=32;z+=2)B("Paving joint",new Vector3(0,.061f,z),new Vector3(47,.012f,.035f),tile2);
         for(int x=-23;x<=23;x+=2)B("Paving joint",new Vector3(x,.062f,0),new Vector3(.035f,.012f,64),tile2);
-        B("North road",new Vector3(0,.015f,39),new Vector3(120,.16f,12),road);
-        B("South road",new Vector3(0,.015f,-39),new Vector3(120,.16f,12),road);
-        B("East road",new Vector3(32,.015f,0),new Vector3(12,.16f,66),road);
-        B("West road",new Vector3(-32,.015f,0),new Vector3(12,.16f,66),road);
-        for(int x=-54;x<=54;x+=12){RoadMark(new Vector3(x,.105f,39),new Vector3(4,.025f,.16f));RoadMark(new Vector3(x,.105f,-39),new Vector3(4,.025f,.16f));}
-        for(int z=-27;z<=27;z+=12){RoadMark(new Vector3(32,.105f,z),new Vector3(.16f,.025f,4));RoadMark(new Vector3(-32,.105f,z),new Vector3(.16f,.025f,4));}
-        for(int stripe=-4;stripe<=4;stripe++) {
-            RoadMark(new Vector3(32+stripe*.72f,.11f,0),new Vector3(.38f,.025f,5.2f));
-            RoadMark(new Vector3(-32+stripe*.72f,.11f,0),new Vector3(.38f,.025f,5.2f));
-        }
-        B("North curb",new Vector3(0,.12f,32.7f),new Vector3(49,.22f,.35f),stone);
-        B("South curb",new Vector3(0,.12f,-32.7f),new Vector3(49,.22f,.35f),stone);
-        B("East curb",new Vector3(24.7f,.12f,0),new Vector3(.35f,.22f,66),stone);
-        B("West curb",new Vector3(-24.7f,.12f,0),new Vector3(.35f,.22f,66),stone);
+        BuildImportedRoadNetwork();
         Material[] walls={wall1,wall2,wall3,wall1};
         // Shop buildings sit outside the road lanes (roads end at |x|=38; shops begin at |x|=39.5).
         for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++)Shop(new Vector3(side*44,0,-26+i*13),side,walls[(i+(side==1?1:0))%4],i+(side==1?5:0));
