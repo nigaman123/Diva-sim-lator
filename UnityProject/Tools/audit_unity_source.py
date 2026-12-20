@@ -46,9 +46,16 @@ def main():
                 'Resources.Load<GameObject>("Characters/KekoPlayer")' in world),
         require("missing imported player prefab produces a clear error instead of a blocky fallback",
                 "KekoPlayer prefab is missing" in world),
-        require("startup creates only the character preview, not the old city or gameplay HUD",
+        require("startup creates the character preview and mobile controls without starting the old city",
                 "BuildPlayer();" in start_method and "BuildCamera();" in start_method and
-                "BuildCity();" not in start_method and "BuildUI();" not in start_method),
+                "BuildUI();" in start_method and "BuildCity();" not in start_method),
+        require("player receives rigged humanoid locomotion and starter outfit",
+                "KekoRiggedLocomotion" in world and "riggedAnimator.Initialize(customAnimator)" in world and
+                "BuildStarterOutfit" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")),
+        require("camera starts above the player and supports full-screen drag orbit",
+                "pitch=49f,distance=6.8f" in world and "touch.position.x>Screen.width*.43f" not in world),
+        require("preview ground is a solid green collider platform",
+                "PrimitiveType.Cube" in start_method and "new Vector3(80f,.5f,80f)" in start_method),
         require("gameplay systems are retained but not auto-started",
                 "Gameplay systems are intentionally not auto-started" in gameplay and
                 "RuntimeInitializeOnLoadMethod" not in gameplay),
