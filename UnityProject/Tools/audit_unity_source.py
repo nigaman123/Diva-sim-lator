@@ -20,6 +20,7 @@ def main():
     gameplay = (SCRIPTS / "DivaGameplaySystems.cs").read_text(encoding="utf-8")
     installer = (EDITOR / "KekoCharacterAutoSetup.cs").read_text(encoding="utf-8")
     locomotion = (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")
+    town_npc = (SCRIPTS / "KekoTownNpc.cs").read_text(encoding="utf-8")
     downloader = (UNITY / "Tools" / "download_cc0_assets.py").read_text(encoding="utf-8")
     android = (EDITOR / "DivaAndroidBuildSettings.cs").read_text(encoding="utf-8")
     scene = (ASSETS / "Scenes" / "Main.unity").read_text(encoding="utf-8")
@@ -54,14 +55,28 @@ def main():
                 "TryLoadCustomPlayerModel(root.transform);" in player_method and
                 "CreatePrimitive" not in player_method and
                 'Resources.Load<GameObject>("Characters/KekoPlayer")' in world),
-        require("missing imported player prefab produces a clear error instead of a blocky fallback",
-                "KekoPlayer prefab is missing" in world),
+        require("missing or invalid player assets stop startup instead of leaving an invisible player",
+                "throw new InvalidOperationException(\"KekoPlayer prefab is missing" in world and
+                "no visible renderer mesh" in world and "valid Humanoid Animator Avatar" in world),
+        require("build preflight creates and validates the imported player and both NPC prefabs",
+                "KekoCharacterBuildPreprocessor" in installer and
+                "BuildFailedException" in installer and
+                "NPC_00.prefab" in installer and "NPC_01.prefab" in installer),
+        require("town spawns imported Humanoid pedestrians with rigged locomotion",
+                "SpawnTownNpcs();" in world and "Characters/People/NPC_00" in world and
+                "Characters/People/NPC_01" in world and "walker.Configure" in world and
+                "class KekoTownNpc" in town_npc and "SetMotion(true" in town_npc),
+        require("town environment uses imported street trees, planters, paths and fences",
+                "BuildImportedStreetProps();" in world and
+                "Imported Kenney street tree" in world and
+                "Imported Kenney village path stones" in world),
         require("startup initializes the world materials and builds the full town-village map",
                 "InitializeWorldMaterials();" in start_method and "BuildCity();" in start_method and
                 "BuildPlayer();" in start_method and "BuildCamera();" in start_method and "BuildUI();" in start_method),
-        require("player receives rigged humanoid locomotion and starter outfit",
+        require("player and town NPCs share rigged Humanoid locomotion with player-only outfit",
                 "KekoRiggedLocomotion" in world and "riggedAnimator.Initialize(customAnimator)" in world and
-                "BuildStarterOutfit" in locomotion),
+                "BuildStarterOutfit" in locomotion and
+                "Initialize(Animator source, bool addStarterOutfit = true)" in locomotion),
         require("camera sits just above and behind the player, avoids walls and auto recenters",
                 "pitch=8f,distance=4.2f" in world and "CameraReturnDelay=6f" in world and
                 "SetMovementDirection(move,v.y)" in world and "SphereCastNonAlloc(look,.30f" in world and
