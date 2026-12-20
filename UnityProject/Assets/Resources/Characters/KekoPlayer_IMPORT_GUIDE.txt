@@ -1,17 +1,19 @@
-DIVA SIMULATOR — CUSTOM PLAYER MODEL
+KEKO SIMULATOR — FREE HUMAN CHARACTER IMPORT
 
-To replace the built-in player with your own model later:
+Character source:
+Quaternius Universal Base Characters
+https://quaternius.com/packs/universalbasecharacters
 
-1. Export your character as an FBX file named exactly: KekoPlayer.fbx
-2. Place it in this folder:
-   UnityProject/Assets/Resources/Characters/KekoPlayer.fbx
-3. Recommended model setup:
-   - Character stands upright.
-   - Feet are near the model origin (bottom of the feet).
-   - Character faces Unity forward (+Z).
-   - The model should be around 1.7–1.8 units tall; the game also applies a runtime size adjustment.
-   - Include its materials/textures when exporting.
-4. A model without an Animator still works as a moving 3D visual. For articulated walking/running, include a compatible rig and animation controller.
+Use the free Standard download only. It is CC0 and includes rigged, animation-friendly human models with FBX/glTF formats. The characters are stylized 3D humans with proper anatomy and mesh detail, not cubes or primitive block people.
 
-If KekoPlayer.fbx is not present or has no visible mesh, the built-in character stays enabled.
-The player controller, joystick, camera, collisions, motorbike and save data remain on the gameplay root and are not replaced by the model.
+Import:
+1. Download and extract the free Standard pack.
+2. Copy the chosen character model files into the Unity project under Assets/QuaterniusCharacters.
+3. Let Unity finish importing the FBX files.
+4. Open Tools > Keko Simulator > Free Character Pack Installer.
+5. Select one Regular Male model as Player model.
+6. Add different human models as NPC slots, then click Install free character models.
+
+The installer creates real Unity prefabs under Assets/Resources/Characters. The player controller, joystick, camera, collisions, motorcycles and save data remain on the gameplay root and are not replaced by the visual model.
+
+After import, check the model's Rig tab and set Animation Type to Humanoid if it is not detected automatically. Assign a compatible Animator Controller before testing articulated movement. Test in Play Mode and on Android before considering the character integration complete.
