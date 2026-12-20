@@ -28,7 +28,7 @@ def main():
     model_dir = ASSETS / "QuaterniusCharacters"
     model_files = list(model_dir.glob("*.fbx"))
     texture_files = list((model_dir / "Textures").glob("*.png"))
-    player_method = world.split("void BuildPlayer(){", 1)[-1].split("// Optional user-made FBX override.", 1)[0]
+    player_method = world.split("void BuildPlayer(){", 1)[-1].split("    // Load the imported humanoid player prefab.", 1)[0]
     start_method = world.split("void Start(){", 1)[-1].split("static Shader ResolveDivaShader()", 1)[0]
 
     checks = [
