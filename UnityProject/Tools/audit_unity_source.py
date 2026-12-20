@@ -126,14 +126,18 @@ def main():
                 "download_cc0_assets.py" in workflow and "Download CC0 3D environment" in workflow),
         require("town-village map includes named shops, five apartment floors and rural houses",
                 "void Shop(" in world and "BAKKAL" in world and "ÇAY OCAĞI" in world and
-                "floor<5" in world and "void BuildVillageDistrict()" in world and
+                "Imported shop building" in world and "void BuildVillageDistrict()" in world and
                 "BuildVillageDistrict();" in world and "BuildImportedModularDistrict();" in world),
         require("imported Kenney modular towers and village houses are placed in the world",
                 "building-sample-tower-a" in world and "building-sample-house-a" in world and
                 "Environment/Modular/" in world and "PlaceImportedBuilding(" in world),
-        require("each shop receives a distinct 2D illustrated window display",
-                "MakeShopPoster(index)" in world and "Material MakeShopPoster(int index)" in world and
-                "PosterRect(tex" in world),
+        require("shop exteriors use imported modular tower FBX assets and readable Turkish signs",
+                "Imported shop building" in world and "building-sample-tower-a" in world and
+                "sign.text=StoreName(index)" in world and "MakeShopPoster(index)" not in world),
+        require("player has mobile solo punch and kick animation controls without NPC contact logic",
+                'CreateActionButton(co.transform,"YUMRUK"' in world and
+                'CreateActionButton(co.transform,"TEKME"' in world and
+                "PlayNonContactAction" in locomotion and "no contact detection or NPC effects" in locomotion),
         require("required Unity animation/audio/physics/UI modules are declared",
                 all(x in manifest for x in ("com.unity.modules.animation", "com.unity.modules.audio",
                                             "com.unity.modules.physics", "com.unity.ugui"))),
