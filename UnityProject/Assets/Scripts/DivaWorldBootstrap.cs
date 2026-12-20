@@ -189,7 +189,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         BuildMotorbike(new Vector3(9,.12f,-9),motorbikeType,motorbikePaint,motorbikeUpgrade,motorbikeOwned,motorbikeOwned);
         StreetBin(new Vector3(-19,0,-29));StreetBin(new Vector3(19,0,29));StreetBin(new Vector3(19,0,-29));
         BuildHome();
-        BuildOuterDistrict(); BuildForest(); BuildNightHut(); BuildVillageDistrict(); BuildWorldBoundaries();
+        BuildOuterDistrict(); BuildForest(); BuildNightHut(); BuildVillageDistrict(); BuildImportedModularDistrict(); BuildWorldBoundaries();
         RenderSettings.ambientLight=new Color(.72f,.73f,.76f);RenderSettings.fog=true;
         RenderSettings.fogColor=new Color(.55f,.68f,.78f);RenderSettings.fogMode=FogMode.Linear;
         RenderSettings.fogStartDistance=70;RenderSettings.fogEndDistance=145;
@@ -482,6 +482,60 @@ public class DivaWorldBootstrap : MonoBehaviour
         Collider ca=a.GetComponent<Collider>();if(ca!=null)Destroy(ca);
         Collider cb=b.GetComponent<Collider>();if(cb!=null)Destroy(cb);
     }
+    void BuildImportedModularDistrict()
+    {
+        // Use the downloaded Kenney modular FBX sample buildings as actual scene assets.
+        // Towers extend the dense town edge; sample houses create a distinct rural fringe.
+        string[] towers={"building-sample-tower-a","building-sample-tower-b","building-sample-tower-c","building-sample-tower-d"};
+        Vector3[] towerPositions={
+            new Vector3(-65f,0f,-24f),new Vector3(-65f,0f,8f),
+            new Vector3(65f,0f,-24f),new Vector3(65f,0f,8f)
+        };
+        for(int i=0;i<towers.Length;i++)
+            PlaceImportedBuilding("Environment/Modular/"+towers[i],towerPositions[i],25f,18f,18f);
+
+        string[] houses={"building-sample-house-a","building-sample-house-b","building-sample-house-c"};
+        Vector3[] housePositions={
+            new Vector3(-61f,0f,151f),new Vector3(-61f,0f,174f),new Vector3(-43f,0f,188f)
+        };
+        for(int i=0;i<houses.Length;i++)
+            PlaceImportedBuilding("Environment/Modular/"+houses[i],housePositions[i],7.5f,11f,11f);
+    }
+
+    void PlaceImportedBuilding(string resourcePath,Vector3 position,float targetHeight,float maxWidth,float maxDepth)
+    {
+        GameObject prefab=Resources.Load<GameObject>(resourcePath);
+        if(prefab==null)
+        {
+            Debug.LogWarning("Optional modular building asset missing: "+resourcePath);
+            return;
+        }
+        GameObject instance=Instantiate(prefab);
+        instance.name="Imported "+prefab.name;
+        instance.transform.position=position;
+        instance.transform.rotation=Quaternion.identity;
+        Renderer[] renderers=instance.GetComponentsInChildren<Renderer>(true);
+        bool found=false;
+        Bounds bounds=new Bounds(instance.transform.position,Vector3.zero);
+        foreach(Renderer renderer in renderers)
+        {
+            if(renderer==null||!renderer.enabled)continue;
+            if(!found){bounds=renderer.bounds;found=true;}else bounds.Encapsulate(renderer.bounds);
+        }
+        if(!found||bounds.size.y<.1f)
+        {
+            Destroy(instance);
+            Debug.LogWarning("Modular building has no visible mesh bounds: "+resourcePath);
+            return;
+        }
+        float horizontal=Mathf.Max(bounds.size.x,bounds.size.z);
+        float scale=Mathf.Min(targetHeight/bounds.size.y,Mathf.Min(maxWidth/Mathf.Max(.1f,bounds.size.x),maxDepth/Mathf.Max(.1f,bounds.size.z)));
+        scale=Mathf.Clamp(scale,.1f,4f);
+        instance.transform.localScale=Vector3.one*scale;
+        instance.transform.position=position-new Vector3(bounds.center.x-instance.transform.position.x, bounds.min.y-instance.transform.position.y, bounds.center.z-instance.transform.position.z)*scale;
+        Debug.Log("Loaded imported modular building: "+resourcePath+" at scale "+scale);
+    }
+
     void BuildWorldBoundaries(){
         // Invisible collider walls stop the player after the forest without blocking the forest itself.
         GameObject west=B("Invisible west world boundary",new Vector3(-84f,4f,20f),new Vector3(1f,8f,220f),grass);
