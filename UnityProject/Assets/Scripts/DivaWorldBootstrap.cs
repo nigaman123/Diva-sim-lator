@@ -95,7 +95,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             if(house!=null)loaded++;
         }
 
-        string[] props={"tree-large","tree-small","bench","streetlight","fence","planter"};
+        string[] props={"tree-large","tree-small","fence","planter"};
         Vector3[] treePositions={
             new Vector3(-10f,0f,-29f),new Vector3(10f,0f,-29f),
             new Vector3(-10f,0f,-12f),new Vector3(10f,0f,-12f),
@@ -106,10 +106,6 @@ public class DivaWorldBootstrap : MonoBehaviour
         {
             LoadAsset("Environment/City/"+props[i%props.Length],treePositions[i],1f,(i*37)%360);
         }
-        LoadAsset("Environment/City/bench",new Vector3(-5f,0f,3f),1f,90f);
-        LoadAsset("Environment/City/bench",new Vector3(5f,0f,3f),1f,270f);
-        LoadAsset("Environment/City/streetlight",new Vector3(-7f,0f,-3f),1f,0f);
-        LoadAsset("Environment/City/streetlight",new Vector3(7f,0f,-3f),1f,180f);
 
         if(loaded==0)
             Debug.LogError("CC0 village FBX assets were not imported. Check the environment download step in the Android workflow.");
