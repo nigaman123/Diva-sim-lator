@@ -516,45 +516,26 @@ public class DivaWorldBootstrap : MonoBehaviour
         label.fontSize=30;label.characterSize=.15f;label.anchor=TextAnchor.MiddleCenter;
         label.alignment=TextAlignment.Center;label.color=Color.white;
     }
-    void BuildVillageHouse(Vector3 p,string sign,Material wall,Material roofMaterial,Material trim){
-        B("Village house foundation",p+new Vector3(0,.06f,0),new Vector3(10f,.24f,10.2f),stone);
-        B("Village house rear wall",p+new Vector3(-4.65f,1.75f,0),new Vector3(.3f,3.5f,9.6f),wall);
-        B("Village house side wall A",p+new Vector3(0,1.75f,-4.65f),new Vector3(9.6f,3.5f,.3f),wall);
-        B("Village house side wall B",p+new Vector3(0,1.75f,4.65f),new Vector3(9.6f,3.5f,.3f),wall);
-        // East-facing facade has a real doorway gap matching the village kahvehane trigger.
-        B("Village facade left pier",p+new Vector3(4.65f,1.75f,-4.05f),new Vector3(.3f,3.5f,1.5f),wall);
-        B("Village facade center pier",p+new Vector3(4.65f,1.75f,-.55f),new Vector3(.3f,3.5f,2.4f),wall);
-        B("Village facade right pier",p+new Vector3(4.65f,1.75f,3.85f),new Vector3(.3f,3.5f,2.1f),wall);
-        BVisual("Village facade lintel",p+new Vector3(4.65f,3.38f,-2.55f),new Vector3(.34f,.26f,1.55f),trim);
-        BVisual("Village front window",p+new Vector3(4.82f,2.05f,1.5f),new Vector3(.07f,1.45f,2.35f),glass);
-        BVisual("Village window frame vertical",p+new Vector3(4.87f,2.05f,1.5f),new Vector3(.08f,1.52f,.08f),trim);
-        BVisual("Village window frame horizontal",p+new Vector3(4.87f,2.05f,1.5f),new Vector3(.08f,.08f,2.42f),trim);
-        BVisual("Village door panel",p+new Vector3(4.82f,1.35f,-2.55f),new Vector3(.1f,2.65f,1.34f),wood);
-        BVisual("Village door handle",p+new Vector3(4.9f,1.42f,-2.95f),new Vector3(.08f,.12f,.08f),gold);
-        BVisual("Village porch",p+new Vector3(5.1f,.16f,-2.55f),new Vector3(1.5f,.22f,2.35f),stone);
-        GameObject roofLeft=BVisual("Village gable roof left",p+new Vector3(0,4.18f,-2.15f),new Vector3(10.1f,.34f,5.5f),roofMaterial);
-        roofLeft.transform.rotation=Quaternion.Euler(-18f,0,0);
-        GameObject roofRight=BVisual("Village gable roof right",p+new Vector3(0,4.18f,2.15f),new Vector3(10.1f,.34f,5.5f),roofMaterial);
-        roofRight.transform.rotation=Quaternion.Euler(18f,0,0);
-        BVisual("Village roof ridge",p+new Vector3(0,5.02f,0),new Vector3(10.25f,.18f,.28f),trim);
-        BVisual("Village chimney",p+new Vector3(-3.3f,4.72f,2.6f),new Vector3(.8f,1.1f,.8f),trim);
-        GameObject signBoard=BVisual("Village shop sign board "+sign,p+new Vector3(4.94f,3.95f,1.5f),new Vector3(.18f,.68f,4.2f),trim);
-        GameObject signObject=new GameObject("Village sign text "+sign);
-        signObject.transform.position=p+new Vector3(5.05f,3.95f,1.5f);
-        signObject.transform.rotation=Quaternion.Euler(0,90f,0);
-        TextMesh signLabel=signObject.AddComponent<TextMesh>();
-        signLabel.text=sign;signLabel.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
-        signLabel.fontSize=28;signLabel.characterSize=.14f;signLabel.anchor=TextAnchor.MiddleCenter;
-        signLabel.alignment=TextAlignment.Center;signLabel.color=Color.white;
-        if(sign=="KÖY KAHVEHANESİ"){
-            for(int i=0;i<2;i++){
-                BVisual("Village cafe outdoor table",p+new Vector3(6.4f,.65f,-.2f+i*2.1f),new Vector3(1.3f,.14f,1.15f),wood);
-                for(int side=-1;side<=1;side+=2)
-                    BVisual("Village cafe chair",p+new Vector3(6.1f,.42f,-.2f+i*2.1f+side*.78f),new Vector3(.48f,.75f,.48f),trim);
-            }
-            BVisual("Village tea kettle",p+new Vector3(5.35f,1.08f,2.8f),new Vector3(.34f,.45f,.34f),metal);
-        }
+    void BuildVillageHouse(Vector3 p,string sign,Material wall,Material roofMaterial,Material trim)
+    {
+        // Rural buildings use the imported Kenney sample-house FBX models.
+        int variant=Mathf.Abs(Mathf.RoundToInt(p.x+p.z))%3;
+        string[] models={"building-sample-house-a","building-sample-house-b","building-sample-house-c"};
+        PlaceImportedBuilding("Environment/Modular/"+models[variant],p,5.8f,11.5f,11.5f);
+
+        GameObject signObject=new GameObject("Village building sign - "+sign);
+        signObject.transform.position=p+new Vector3(5.8f,2.45f,0f);
+        signObject.transform.rotation=Quaternion.Euler(0f,90f,0f);
+        TextMesh label=signObject.AddComponent<TextMesh>();
+        label.text=sign;
+        label.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
+        label.fontSize=32;
+        label.characterSize=.18f;
+        label.anchor=TextAnchor.MiddleCenter;
+        label.alignment=TextAlignment.Center;
+        label.color=Color.white;
     }
+
     void ForestTree(Vector3 p,float scale){
         C("Forest tree trunk",p+Vector3.up*(1.45f*scale),new Vector3(.42f*scale,1.45f*scale,.42f*scale),bark,Quaternion.identity);
         GameObject crown=S("Forest broad canopy",p+Vector3.up*(3.05f*scale),new Vector3(2.65f*scale,2.5f*scale,2.65f*scale),green);
