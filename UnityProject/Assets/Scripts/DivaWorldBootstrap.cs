@@ -29,21 +29,10 @@ public class DivaWorldBootstrap : MonoBehaviour
             RenderSettings.ambientLight=new Color(.72f,.73f,.76f);
             RenderSettings.fog=false;
 
-            Material floorMaterial=M(new Color(.18f,.42f,.16f));
-            GameObject floor=GameObject.CreatePrimitive(PrimitiveType.Cube);
-            floor.name="Keko Character Preview Ground";
-            floor.transform.position=new Vector3(0f,-.25f,0f);
-            floor.transform.localScale=new Vector3(80f,.5f,80f);
-            floor.GetComponent<Renderer>().sharedMaterial=floorMaterial;
-
-            // Load real imported low-poly building and prop meshes from the CC0 asset pack.
-            BuildImportedVillage();
-
-            GameObject sun=new GameObject("Character Preview Light");
-            sunLight=sun.AddComponent<Light>();
-            sunLight.type=LightType.Directional;
-            sunLight.intensity=1.2f;
-            sun.transform.rotation=Quaternion.Euler(48f,-32f,0f);
+            // Build the complete mixed town-and-village map. The old preview scene only
+            // loaded a few isolated FBX props and never called the actual city builder.
+            InitializeWorldMaterials();
+            BuildCity();
 
             BuildPlayer();
             BuildCamera();
@@ -143,6 +132,25 @@ public class DivaWorldBootstrap : MonoBehaviour
     }
     GameObject C(string n,Vector3 p,Vector3 s,Material m,Quaternion q){
         GameObject o=GameObject.CreatePrimitive(PrimitiveType.Cylinder);o.name=n;o.transform.position=p;o.transform.localScale=s;o.transform.rotation=q;o.GetComponent<Renderer>().sharedMaterial=m;return o;
+    }
+    void InitializeWorldMaterials(){
+        grass=M(new Color(.24f,.39f,.20f));
+        road=M(new Color(.16f,.17f,.18f),.08f);
+        tile=M(new Color(.55f,.54f,.49f));
+        tile2=M(new Color(.42f,.43f,.40f));
+        stone=M(new Color(.48f,.48f,.45f));
+        glass=M(new Color(.20f,.37f,.43f),.72f);
+        wall1=M(new Color(.76f,.62f,.48f));
+        wall2=M(new Color(.69f,.54f,.43f));
+        wall3=M(new Color(.79f,.72f,.59f));
+        roof=M(new Color(.30f,.17f,.13f));
+        wood=M(new Color(.35f,.22f,.14f));
+        green=M(new Color(.22f,.42f,.18f));
+        bark=M(new Color(.35f,.25f,.16f));
+        pink=M(new Color(.68f,.36f,.40f));
+        metal=M(new Color(.25f,.28f,.30f),.55f);
+        gold=M(new Color(.72f,.53f,.19f),.35f);
+        shopPoster=MakeShopPoster();
     }
     void BuildCity(){
         // Continuous collider floor: the player can cross every road and sidewalk without falling through.
@@ -1041,7 +1049,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             return;
         }
         Vector2 v=stick.Value;float inputStrength=Mathf.Clamp01(v.magnitude);Vector3 f=cam.transform.forward;f.y=0;f.Normalize();
-        Vector3 r=cam.transform.right;r.y=0;r.Normalize();Vector3 move=r*v.x+f*v.y;if(move.sqrMagnitude>1)move.Normalize();
+        Vector3 r=cam.transform.right;r.y=0;r.Normalize();Vector3 move=r*(-v.x)+f*v.y;if(move.sqrMagnitude>1)move.Normalize();
         float baseSpeed=4.6f;
         if(IsRiding){
             baseSpeed=10f+motorbikeType*1.3f+motorbikeUpgrade*1.5f+(vehicleTuck?7f:0f);
