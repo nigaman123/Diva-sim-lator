@@ -46,9 +46,9 @@ def main():
                 'Resources.Load<GameObject>("Characters/KekoPlayer")' in world),
         require("missing imported player prefab produces a clear error instead of a blocky fallback",
                 "KekoPlayer prefab is missing" in world),
-        require("startup creates the character preview and mobile controls without starting the old city",
-                "BuildPlayer();" in start_method and "BuildCamera();" in start_method and
-                "BuildUI();" in start_method and "BuildCity();" not in start_method),
+        require("startup initializes the world materials and builds the full town-village map",
+                "InitializeWorldMaterials();" in start_method and "BuildCity();" in start_method and
+                "BuildPlayer();" in start_method and "BuildCamera();" in start_method and "BuildUI();" in start_method),
         require("player receives rigged humanoid locomotion and starter outfit",
                 "KekoRiggedLocomotion" in world and "riggedAnimator.Initialize(customAnimator)" in world and
                 "BuildStarterOutfit" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")),
@@ -65,14 +65,19 @@ def main():
                 "Mathf.MoveTowards(runBlend" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
                 "HumanBodyBones.LeftFoot" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
                 "Blend(leftFoot" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")),
+        require("joystick horizontal direction is corrected",
+                "Vector3 move=r*(-v.x)+f*v.y;" in world),
+        require("tracksuit has three stripes on both sleeves",
+                "Keko left sleeve stripe" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8") and
+                "Keko right sleeve stripe" in (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")),
         require("camera pinch zoom ignores touches on the joystick and HUD",
                 "firstOverUI" in world and "secondOverUI" in world and
                 "if(!firstOverUI&&!secondOverUI)" in world),
         require("joystick pointer handling is isolated and resets on release",
                 "class TouchStick:MonoBehaviour,IPointerDownHandler,IDragHandler,IPointerUpHandler" in world and
                 "if(e.pointerId!=pointer)return" in world and "public void ResetInput()" in world),
-        require("preview ground is a solid green collider platform",
-                "PrimitiveType.Cube" in start_method and "new Vector3(80f,.5f,80f)" in start_method),
+        require("full-map ground is a solid walkable platform",
+                'B("Continuous ground"' in world and "new Vector3(180,.5f,340)" in world),
         require("gameplay systems are retained but not auto-started",
                 "Gameplay systems are intentionally not auto-started" in gameplay and
                 "RuntimeInitializeOnLoadMethod" not in gameplay),
@@ -83,11 +88,10 @@ def main():
                 "PlayerSettings.SplashScreen.showUnityLogo = false" in android),
         require("Android workflow downloads the CC0 environment before building",
                 "download_cc0_assets.py" in workflow and "Download CC0 3D environment" in workflow),
-        require("runtime loads imported village FBX houses and street props",
-                "BuildImportedVillage();" in start_method and
-                "Resources/City/" not in world and
-                "Environment/City/"+"" in world and
-                "building-type-a" in world and "streetlight" in world),
+        require("town-village map includes imported residential blocks, named shops and a rural district",
+                "TryBuildCityAsset(" in world and "building-type-" in world and
+                "void Shop(" in world and "BAKKAL" in world and "ÇAY OCAĞI" in world and
+                "void BuildVillageDistrict()" in world and "BuildVillageDistrict();" in world),
         require("required Unity animation/audio/physics/UI modules are declared",
                 all(x in manifest for x in ("com.unity.modules.animation", "com.unity.modules.audio",
                                             "com.unity.modules.physics", "com.unity.ugui"))),
