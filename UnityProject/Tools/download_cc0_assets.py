@@ -124,4 +124,27 @@ with ZipFile(UI_ZIP) as archive:
             destination.write_bytes(archive.read(name))
     print(f"Extracted {len(pngs)} Kenney UI PNG sprites.")
 
+# Grab3D Man Base Mesh (CC0): realistic rigged male with included walk/run clips.
+# The FBX is used as the actual player source; the existing Quaternius models remain NPC fallbacks.
+CHARACTER_DIR = ROOT / "Characters/Source"
+CHARACTER_DIR.mkdir(parents=True, exist_ok=True)
+CHARACTER_FBX = CHARACTER_DIR / "man-base-character-rigged.fbx"
+if not CHARACTER_FBX.exists() or CHARACTER_FBX.stat().st_size < 1000000:
+    CHARACTER_URL = "https://grab3d.com/dl/man-base-character-rigged/man-base-character-rigged.fbx"
+    try:
+        with urlopen(CHARACTER_URL, timeout=90) as response:
+            character_data = response.read()
+        if len(character_data) < 1000000 or not character_data.startswith(b"Kaydara FBX"):
+            raise RuntimeError("download did not return a valid FBX file")
+        CHARACTER_FBX.write_bytes(character_data)
+        print(f"Downloaded realistic rigged CC0 player ({len(character_data)} bytes).")
+    except Exception as exc:
+        raise SystemExit(f"Realistic rigged player download failed: {CHARACTER_URL}: {exc}")
+(CHARACTER_DIR / "GRAB3D-CC0-LICENSE.txt").write_text(
+    "Man Base Mesh by Grab3D. CC0 1.0 public domain dedication.\n"
+    "Source: https://grab3d.com/models/characters/man-base-character/\n"
+    "Rigged version includes walk and run animation takes.\n",
+    encoding="utf-8"
+)
+
 print(f"Prepared {len(FILES)} CC0 3D/PBR files plus Kenney UI sprites.")
