@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 
 public class DivaWorldBootstrap : MonoBehaviour
 {
-    Transform player; CharacterController controller; Camera cam; TouchStick stick; DivaHumanoidAnimator humanoidAnimator;
+    Transform player; CharacterController controller; Camera cam; TouchStick stick; DivaHumanoidAnimator humanoidAnimator; KekoRiggedLocomotion riggedAnimator;
     GameObject nightHutUncleRoot; public Vector3 NightHutDoorPosition { get; private set; } public bool IsNightHutGuestAvailable { get; private set; }
     float nextVehicleBumpTime;
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;
@@ -30,10 +30,10 @@ public class DivaWorldBootstrap : MonoBehaviour
             RenderSettings.fog=false;
 
             Material floorMaterial=M(new Color(.28f,.34f,.27f));
-            GameObject floor=GameObject.CreatePrimitive(PrimitiveType.Plane);
+            GameObject floor=GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name="Keko Character Preview Ground";
-            floor.transform.position=Vector3.zero;
-            floor.transform.localScale=new Vector3(8f,1f,8f);
+            floor.transform.position=new Vector3(0f,-.25f,0f);
+            floor.transform.localScale=new Vector3(80f,.5f,80f);
             floor.GetComponent<Renderer>().sharedMaterial=floorMaterial;
 
             GameObject sun=new GameObject("Character Preview Light");
@@ -776,15 +776,15 @@ public class DivaWorldBootstrap : MonoBehaviour
     }
     void BuildPlayer(){
         GameObject root=new GameObject("Keko character");
-        root.transform.position=new Vector3(0,.12f,0);
+        root.transform.position=new Vector3(0,.06f,0);
         player=root.transform;
 
         controller=root.AddComponent<CharacterController>();
-        controller.height=1.85f;
+        controller.height=1.84f;
         controller.radius=.32f;
-        controller.center=new Vector3(0,.925f,0);
-        controller.stepOffset=.25f;
-        controller.skinWidth=.04f;
+        controller.center=new Vector3(0,.92f,0);
+        controller.stepOffset=.3f;
+        controller.skinWidth=.025f;
         controller.minMoveDistance=0f;
 
         // The visible character must come from the imported Quaternius FBX prefab.
@@ -856,6 +856,9 @@ public class DivaWorldBootstrap : MonoBehaviour
         {
             customAnimator.applyRootMotion=false;
             if(customAnimator.runtimeAnimatorController==null)customAnimator.enabled=false;
+            riggedAnimator=instance.GetComponent<KekoRiggedLocomotion>();
+            if(riggedAnimator==null)riggedAnimator=instance.AddComponent<KekoRiggedLocomotion>();
+            riggedAnimator.Initialize(customAnimator);
         }
         Debug.Log("Custom Keko player model loaded from Resources/Characters/KekoPlayer.");
     }
@@ -994,6 +997,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         }
         else walkClock=Mathf.Lerp(walkClock,0,Time.deltaTime*5f);
         if(humanoidAnimator!=null){humanoidAnimator.SetMotion(walking&&!IsRiding,CurrentMoveSpeed>=3.7f,IsRiding);humanoidAnimator.SetVehicleTrick(vehicleTuck,vehicleWheelie);}
+        if(riggedAnimator!=null)riggedAnimator.SetMotion(walking&&!IsRiding,CurrentMoveSpeed>=3.7f,IsRiding,vehicleTuck,vehicleWheelie);
         if(controller.isGrounded)ySpeed=-1.5f;else ySpeed-=22*Time.deltaTime;
         controller.Move((move*(baseSpeed*movementMultiplier)+Vector3.up*ySpeed)*Time.deltaTime);
     }
@@ -1011,7 +1015,7 @@ public class DivaWorldBootstrap : MonoBehaviour
 public class CameraFollow:MonoBehaviour{
     static readonly RaycastHit[] cameraHits=new RaycastHit[24];
     public Transform target;
-    float yaw=0f,pitch=32f,distance=7.4f;
+    float yaw=0f,pitch=49f,distance=6.8f;
     float savedYaw,savedPitch,savedDistance,cinematicUntil;
     bool indoor,cinematic,mouseOrbit,menuOverview,firstPerson,resumeFirstPersonAfterCinematic,playerMoving;
     GameObject firstPersonHands; Renderer[] hiddenHeadRenderers; bool[] hiddenHeadStates; int hiddenHeadCount;
@@ -1024,7 +1028,7 @@ public class CameraFollow:MonoBehaviour{
             transform.position=new Vector3(0f,30f,-39f);
             transform.rotation=Quaternion.LookRotation(new Vector3(0f,0f,15f)-transform.position,Vector3.up);
         }else{
-            yaw=0f;pitch=32f;distance=7.4f;
+            yaw=0f;pitch=49f;distance=6.8f;
             Snap();
         }
     }
@@ -1043,7 +1047,7 @@ public class CameraFollow:MonoBehaviour{
         if(Input.touchCount>0){
             for(int i=0;i<Input.touchCount;i++){
                 Touch touch=Input.GetTouch(i);
-                if(touch.phase==TouchPhase.Began&&orbitFinger==int.MinValue&&touch.position.x>Screen.width*.43f&&
+                if(touch.phase==TouchPhase.Began&&orbitFinger==int.MinValue&&
                     (EventSystem.current==null||!EventSystem.current.IsPointerOverGameObject(touch.fingerId))){
                     orbitFinger=touch.fingerId;lastPointer=touch.position;
                 }else if(touch.fingerId==orbitFinger){
@@ -1052,7 +1056,7 @@ public class CameraFollow:MonoBehaviour{
                 }
             }
         }else{
-            if(Input.GetMouseButtonDown(0)&&Input.mousePosition.x>Screen.width*.43f&&
+            if(Input.GetMouseButtonDown(0)&&
                 (EventSystem.current==null||!EventSystem.current.IsPointerOverGameObject())){mouseOrbit=true;lastPointer=Input.mousePosition;}
             if(Input.GetMouseButton(0)&&mouseOrbit){Vector2 now=Input.mousePosition;ApplyOrbit(now-lastPointer);lastPointer=now;}
             if(Input.GetMouseButtonUp(0))mouseOrbit=false;
@@ -1062,7 +1066,7 @@ public class CameraFollow:MonoBehaviour{
         // Match the camera's orbit to the user's drag direction: dragging right
         // rotates the view right instead of making the camera feel reversed.
         yaw=Mathf.Repeat(yaw+delta.x*.22f,360f);
-        pitch=Mathf.Clamp(pitch+delta.y*.16f,firstPerson?-45f:16f,firstPerson?50f:58f);
+        pitch=Mathf.Clamp(pitch+delta.y*.16f,firstPerson?-45f:16f,firstPerson?50f:64f);
     }
     public void SetMoving(bool moving){playerMoving=moving;}
     public void SetFirstPerson(bool enabled){
