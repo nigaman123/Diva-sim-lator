@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Optional runtime bridge for free City-Themed Low-Poly Characters prefabs.
+/// Optional runtime bridge for free Quaternius human character prefabs.
 /// The procedural NPC remains the fallback when no pack prefab is installed.
 /// </summary>
 public static class KekoHumanModelLibrary
@@ -11,7 +11,7 @@ public static class KekoHumanModelLibrary
     static GameObject[] GetNpcPrefabs()
     {
         if (cachedNpcPrefabs != null) return cachedNpcPrefabs;
-        cachedNpcPrefabs = Resources.LoadAll<GameObject>("Characters/LowPolyPeople");
+        cachedNpcPrefabs = Resources.LoadAll<GameObject>("Characters/People");
         System.Array.Sort(cachedNpcPrefabs, (a, b) => string.Compare(a != null ? a.name : "", b != null ? b.name : "", System.StringComparison.Ordinal));
         return cachedNpcPrefabs;
     }
@@ -26,7 +26,7 @@ public static class KekoHumanModelLibrary
         if (prefab == null) return false;
 
         GameObject instance = Object.Instantiate(prefab, host, false);
-        instance.name = "Imported Low Poly Animated Person";
+        instance.name = "Imported Keko Human Character";
         instance.transform.localPosition = Vector3.zero;
         instance.transform.localRotation = Quaternion.identity;
         instance.transform.localScale = Vector3.one;

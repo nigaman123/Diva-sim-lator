@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 
 public class DivaWorldBootstrap : MonoBehaviour
 {
-    Transform player; CharacterController controller; Camera cam; TouchStick stick; DivaRiggedCharacter riggedPlayer; DivaHumanoidAnimator humanoidAnimator;
+    Transform player; CharacterController controller; Camera cam; TouchStick stick; DivaHumanoidAnimator humanoidAnimator;
     GameObject nightHutUncleRoot; public Vector3 NightHutDoorPosition { get; private set; } public bool IsNightHutGuestAvailable { get; private set; }
     float nextVehicleBumpTime;
     string startupError; float ySpeed; bool movementEnabled=true; Transform[] roachLegs=new Transform[6]; Transform leftAntenna,rightAntenna; Quaternion leftAntennaRest,rightAntennaRest; float walkClock;

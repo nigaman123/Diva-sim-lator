@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 // Lightweight mobile gameplay layer: shops, NPC dialogue, repeatable jobs and wallet.
 public class DivaGameplaySystems : MonoBehaviour
 {
-    class Person { public Transform root; public string name; public int index; public Vector3 home; public float phase; public Transform[] legs; public Quaternion[] legRest; public Transform leftAntenna,rightAntenna; public DivaHumanoidAnimator animator; public Vector3[] patrolPoints; public int patrolIndex; public float moveSpeed; public bool rival; public int rivalLevel; public bool defeated; public long lastAskedUtcTicks; public DivaRiggedCharacter rigged; public bool knockedDown; public float knockedUntil; public Quaternion uprightRotation; }
+    class Person { public Transform root; public string name; public int index; public Vector3 home; public float phase; public Transform[] legs; public Quaternion[] legRest; public Transform leftAntenna,rightAntenna; public DivaHumanoidAnimator animator; public Vector3[] patrolPoints; public int patrolIndex; public float moveSpeed; public bool rival; public int rivalLevel; public bool defeated; public long lastAskedUtcTicks; public bool knockedDown; public float knockedUntil; public Quaternion uprightRotation; }
     Person[] people;
     System.Collections.Generic.Dictionary<Color,Material> materialCache=new System.Collections.Generic.Dictionary<Color,Material>();
     System.Collections.Generic.Dictionary<string,Material> surfaceMaterialCache=new System.Collections.Generic.Dictionary<string,Material>();
@@ -1578,10 +1578,7 @@ public class DivaGameplaySystems : MonoBehaviour
             for(int i=0;i<people.Length;i++) {
                 var p=people[i];if(p==null||p.root==null)continue;
                 if(p.knockedDown){
-                    if(p.rigged!=null){
-                        if(p.rigged.IsKnockedDown)continue;
-                        p.knockedDown=false;
-                    }else if(Time.time<p.knockedUntil){
+                    if(Time.time<p.knockedUntil){
                         p.root.rotation=Quaternion.Slerp(p.root.rotation,p.uprightRotation*Quaternion.Euler(78f,0f,0f),Time.deltaTime*10f);
                         continue;
                     }else if(Time.time<p.knockedUntil+.35f){
@@ -1648,8 +1645,7 @@ public class DivaGameplaySystems : MonoBehaviour
             if(distance>1.12f||distance<0.001f)continue;
             if(Vector3.Dot(player.forward,offset/distance)<.28f)continue;
             p.knockedDown=true;p.knockedUntil=Time.time+2.15f;p.uprightRotation=p.root.rotation;
-            if(p.rigged!=null)p.rigged.KnockDown(1.05f);
-            else p.root.rotation=p.uprightRotation*Quaternion.Euler(78f,0f,0f);
+p.root.rotation=p.uprightRotation*Quaternion.Euler(78f,0f,0f);
             nextNpcBumpCheck=Time.time+2.7f;
             Show("Koşarken "+p.name+" ile çarpıştın! Kısa düşme animasyonu.");
             break;

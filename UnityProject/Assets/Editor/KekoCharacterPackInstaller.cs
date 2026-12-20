@@ -5,9 +5,9 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Imports only free character assets selected by the project owner.
-/// Player source: Quaternius Universal Base Characters (free CC0).
-/// NPC source: City-Themed Low-Poly Characters (free Unity Asset Store pack).
+/// Imports the free Quaternius Universal Base Characters pack.
+/// The models use a rigged humanoid topology and are stylized human characters,
+/// not cubes or primitive block characters.
 /// </summary>
 public sealed class KekoCharacterPackInstaller : EditorWindow
 {
@@ -23,16 +23,16 @@ public sealed class KekoCharacterPackInstaller : EditorWindow
     void OnGUI()
     {
         EditorGUILayout.HelpBox(
-            "FREE ONLY. Player: choose the Regular Male model from Quaternius Universal Base Characters. " +
-            "NPCs: choose varied models from City-Themed Low-Poly Characters. Both packs have free downloads; " +
-            "no paid Asset Store package is required.",
+            "FREE CC0 CHARACTER PACK. Import Quaternius Universal Base Characters (Standard/free version). " +
+            "Choose one Regular Male model for the player and different human models for residents. " +
+            "These are rigged, detailed stylized 3D humans, not cube or primitive characters.",
             MessageType.Info);
 
-        EditorGUILayout.LabelField("Player — Quaternius Universal Base Characters (CC0)", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField("Player — Quaternius Universal Base Characters", EditorStyles.boldLabel);
         playerModel = (GameObject)EditorGUILayout.ObjectField("Player model", playerModel, typeof(GameObject), false);
 
         EditorGUILayout.Space(8);
-        EditorGUILayout.LabelField("NPCs — City-Themed Low-Poly Characters (FREE)", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField("NPCs — different Quaternius human models", EditorStyles.boldLabel);
         for (int i = 0; i < npcModels.Count; i++)
         {
             EditorGUILayout.BeginHorizontal();
@@ -53,7 +53,7 @@ public sealed class KekoCharacterPackInstaller : EditorWindow
     void Install()
     {
         string characters = "Assets/Resources/Characters";
-        string npcFolder = characters + "/LowPolyPeople";
+        string npcFolder = characters + "/People";
         Directory.CreateDirectory(characters);
         Directory.CreateDirectory(npcFolder);
 
@@ -80,7 +80,7 @@ public sealed class KekoCharacterPackInstaller : EditorWindow
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         EditorUtility.DisplayDialog("Keko Simulator",
-            copied + " free character prefab(s) installed. Player: " + (playerModel != null ? "selected" : "built-in fallback") +
+            copied + " free character prefab(s) installed. Player: " + (playerModel != null ? "selected" : "not selected") +
             ". NPC models: " + npcNumber + ". Check the Console and test in Play Mode.",
             "OK");
     }
