@@ -103,9 +103,9 @@ def main():
                 "CreateTurkishFlagTexture" in (SCRIPTS / "KekoTasbihInventory.cs").read_text(encoding="utf-8") and
                 "SALLA" in (SCRIPTS / "KekoTasbihInventory.cs").read_text(encoding="utf-8") and
                 "inventory.Initialize(player)" in world),
-        require("city sign text facing away is corrected for readable orientation",
+        require("imported building and village sign text uses readable orientations",
                 "assetSign.transform.localScale=new Vector3(-1f,1f,1f)" in world and
-                "signText.transform.localScale=new Vector3(-1f,1f,1f)" in world),
+                "signObject.transform.rotation=Quaternion.Euler(0f,90f,0f)" in world),
         require("camera pinch zoom ignores touches on the joystick and HUD",
                 "firstOverUI" in world and "secondOverUI" in world and
                 "if(!firstOverUI&&!secondOverUI)" in world),
