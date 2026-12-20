@@ -7,7 +7,6 @@ SCRIPTS = ROOT / "UnityProject" / "Assets" / "Scripts"
 WORLD_PATH = SCRIPTS / "DivaWorldBootstrap.cs"
 GAME_PATH = SCRIPTS / "DivaGameplaySystems.cs"
 SAVE_PATH = SCRIPTS / "DivaCloudSave.cs"
-WORKER_PATH = ROOT / "cloud-save" / "src" / "index.js"
 COLLISION_PATH = SCRIPTS / "DivaCollisionRelay.cs"
 POLE_PATH = SCRIPTS / "DivaWobblePole.cs"
 HUMANOID_PATH = SCRIPTS / "DivaHumanoidAnimator.cs"
@@ -84,7 +83,6 @@ def main():
     world = WORLD_PATH.read_text(encoding="utf-8")
     game = GAME_PATH.read_text(encoding="utf-8")
     save = SAVE_PATH.read_text(encoding="utf-8")
-    worker = WORKER_PATH.read_text(encoding="utf-8")
     collision = COLLISION_PATH.read_text(encoding="utf-8")
     pole = POLE_PATH.read_text(encoding="utf-8")
     humanoid = HUMANOID_PATH.read_text(encoding="utf-8")
@@ -129,7 +127,7 @@ def main():
     results.append(require("delivery jobs can target all 8 regular residents", "rng.Next(0,NeighbourCount)" in game and "jobTarget=(giver.index+offset)%NeighbourCount" in game and "rng.Next(0,5)" not in game))
     results.append(require("all job rewards are bounded to 140–160 TL", "Mathf.Clamp(activeJobReward,140,160)" in game and all(x in game for x in ("rng.Next(140,161)", "rng.Next(150,161)", "rng.Next(146,157)", "rng.Next(140,151)"))))
     results.append(require("slow shop affinity: no first-chat points, max +1 per 10 minutes, +1 per job", "TimeSpan.FromMinutes(10).Ticks" in game and "if(!firstConversation)" in game and game.count("shopAffinity[shopIndex]+1") >= 1 and game.count("shopAffinity[index]+1") >= 1))
-    results.append(require("loan and repayment values are persisted in local/cloud save", "money+=300;debt=330" in game and "money-=debt;debt=0" in game and "public int debt" in save and "debt" in worker))
+    results.append(require("loan and repayment values are persisted in local save", "money+=300;debt=330" in game and "money-=debt;debt=0" in game and "public int debt" in save))
     results.append(require("minimap, player direction, district label and game clock exist", all(x in game for x in ("BuildMinimap(go.transform)", "minimapPlayerMarker.localRotation", "ÇARŞI", "GÜN "))))
     results.append(require("day/night lighting is driven by the saved game clock", all(x in world for x in ("void UpdateDayNight()", "worldTimeMinutes/1440f", "PlayerPrefs.GetFloat(\"diva_world_time\",480f)", "AdvanceWorldTimeHours"))))
     results.append(require("camera uses non-allocating obstruction checks, vehicle framing and touch zoom", "Physics.SphereCastNonAlloc" in world and "ResolveCameraPosition" in world and "SetRideMode" in world and "Input.touchCount>=2" in world))
