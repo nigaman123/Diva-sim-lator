@@ -598,8 +598,11 @@ public class DivaWorldBootstrap : MonoBehaviour
     void Shop(Vector3 p,int side,Material wall,int index){
         float inward=-side,fx=p.x+inward*4.56f;
         // Upper floors are solid; the ground floor is built from separate walls so the doorway is genuinely open.
-        B("Upper apartment floors",p+Vector3.up*8.55f,new Vector3(9,6.9f,10),wall);
-        B("Flat roof",p+Vector3.up*12.12f,new Vector3(9.2f,.28f,10.2f),roof);
+        // Five apartment levels above each ground-floor shop.
+        B("Upper apartment floors",p+Vector3.up*11.25f,new Vector3(9,15.3f,10),wall);
+        B("Flat roof",p+Vector3.up*19.02f,new Vector3(9.2f,.34f,10.2f),roof);
+        for(int cornerX=-1;cornerX<=1;cornerX+=2)for(int cornerZ=-1;cornerZ<=1;cornerZ+=2)
+            B("Apartment facade corner column",p+new Vector3(cornerX*4.42f,11.25f,cornerZ*4.92f),new Vector3(.22f,15.1f,.22f),stone);
         B("Shop rear wall",new Vector3(p.x+side*4.35f,1.8f,p.z),new Vector3(.3f,3.6f,9.6f),wall);
         B("Shop side wall A",new Vector3(p.x,1.8f,p.z-4.85f),new Vector3(8.7f,3.6f,.3f),wall);
         B("Shop side wall B",new Vector3(p.x,1.8f,p.z+4.85f),new Vector3(8.7f,3.6f,.3f),wall);
@@ -611,7 +614,7 @@ public class DivaWorldBootstrap : MonoBehaviour
         B("Shop window sill",new Vector3(fx,.12f,p.z+1.6f),new Vector3(.3f,.24f,2.25f),wall);
         B("Shopfront lintel",new Vector3(fx,3.45f,p.z-2.55f),new Vector3(.3f,.3f,1.55f),wall);
         // Opaque 2D-style display panels prevent seeing through the shop windows.
-        var display=B("Opaque shop display panel",new Vector3(fx+inward*.04f,1.75f,p.z+1.6f),new Vector3(.12f,2.75f,2.2f),shopPoster);
+        var display=B("Opaque shop display panel",new Vector3(fx+inward*.04f,1.75f,p.z+1.6f),new Vector3(.12f,2.75f,2.2f),MakeShopPoster(index));
         Destroy(display.GetComponent<Collider>());
         var door=B("Shop door leaf",new Vector3(fx+inward*.12f,1.48f,p.z-2.55f),new Vector3(.12f,2.8f,1.42f),wood);
         Destroy(door.GetComponent<Collider>());
@@ -625,11 +628,12 @@ public class DivaWorldBootstrap : MonoBehaviour
         shopText.text=StoreName(index);shopText.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
         shopText.fontSize=34;shopText.characterSize=.24f;shopText.anchor=TextAnchor.MiddleCenter;shopText.alignment=TextAlignment.Center;shopText.color=Color.white;
         nameObject.GetComponent<MeshRenderer>().sortingOrder=3;
-        for(int floor=0;floor<2;floor++)for(int w=-1;w<=1;w++){
-            float windowZ=p.z+w*2.8f, balconyY=4.48f+floor*3.1f;
-            var win=B("Apartment window",new Vector3(fx,5.2f+floor*3.1f,windowZ),new Vector3(.15f,1.45f,1.7f),glass);
+        for(int floor=0;floor<5;floor++)for(int w=-1;w<=1;w++){
+            float floorY=4.48f+floor*2.9f;
+            float windowZ=p.z+w*2.8f, balconyY=floorY;
+            var win=B("Apartment window",new Vector3(fx,5.2f+floor*2.9f,windowZ),new Vector3(.15f,1.45f,1.7f),glass);
             Destroy(win.GetComponent<Collider>());
-            B("Window sill",new Vector3(fx+inward*.12f,4.43f+floor*3.1f,windowZ),new Vector3(.28f,.12f,1.9f),stone);
+            B("Window sill",new Vector3(fx+inward*.12f,4.43f+floor*2.9f,windowZ),new Vector3(.28f,.12f,1.9f),stone);
             B("Apartment balcony slab",new Vector3(fx+inward*.72f,balconyY,windowZ),new Vector3(1.55f,.14f,2.12f),stone);
             B("Apartment balcony front rail",new Vector3(fx+inward*1.42f,balconyY+.46f,windowZ),new Vector3(.12f,.78f,2.12f),metal);
             B("Apartment balcony side rail A",new Vector3(fx+inward*.72f,balconyY+.46f,windowZ-1.02f),new Vector3(1.5f,.78f,.1f),metal);
@@ -646,23 +650,62 @@ public class DivaWorldBootstrap : MonoBehaviour
         Color[] colors={new Color(.78f,.24f,.12f),new Color(.18f,.48f,.65f),new Color(.8f,.56f,.18f),new Color(.35f,.48f,.37f),new Color(.7f,.22f,.32f),new Color(.46f,.26f,.65f),new Color(.18f,.57f,.5f),new Color(.85f,.46f,.18f),new Color(.75f,.3f,.12f),new Color(.28f,.38f,.62f)};
         return colors[Mathf.Clamp(index,0,9)];
     }
-    Material MakeShopPoster()
+    Material MakeShopPoster(int index)
     {
-        const int size=128;var tex=new Texture2D(size,size,TextureFormat.RGBA32,false);
-        Color bg=new Color(.91f,.82f,.68f),shelf=new Color(.32f,.2f,.14f),pack1=new Color(.9f,.2f,.35f),pack2=new Color(.18f,.55f,.72f);
-        for(int y=0;y<size;y++)for(int x=0;x<size;x++){
-            Color color=bg;
-            if(y<20)color=new Color(.72f,.13f,.3f);
-            if(y>30&&y<42)color=shelf;
-            if(y>76&&y<88)color=shelf;
-            if((x>14&&x<34||x>48&&x<68||x>82&&x<102)&&((y>43&&y<72)||(y>89&&y<111)))
-                color=((x/12+y/12)%2==0)?pack1:pack2;
-            tex.SetPixel(x,y,color);
+        // Each storefront gets its own 2D illustrated interior image, not a see-through hole.
+        const int width=192,height=128;
+        var tex=new Texture2D(width,height,TextureFormat.RGBA32,false);
+        Color[] backgrounds={new Color(.88f,.79f,.62f),new Color(.72f,.79f,.82f),new Color(.89f,.76f,.48f),new Color(.73f,.68f,.55f),new Color(.86f,.83f,.72f),new Color(.79f,.72f,.82f),new Color(.78f,.83f,.79f),new Color(.87f,.76f,.59f),new Color(.91f,.79f,.62f),new Color(.68f,.73f,.77f)};
+        Color[] accents={new Color(.8f,.18f,.16f),new Color(.18f,.42f,.62f),new Color(.82f,.58f,.18f),new Color(.37f,.45f,.34f),new Color(.76f,.2f,.26f),new Color(.48f,.3f,.63f),new Color(.2f,.53f,.45f),new Color(.83f,.42f,.16f),new Color(.72f,.25f,.12f),new Color(.26f,.39f,.55f)};
+        Color bg=backgrounds[Mathf.Clamp(index,0,9)],accent=accents[Mathf.Clamp(index,0,9)];
+        Color shelf=new Color(.27f,.19f,.14f),shadow=new Color(.17f,.15f,.14f);
+        for(int y=0;y<height;y++)for(int x=0;x<width;x++){
+            float shade=.86f+.14f*(float)y/height;
+            tex.SetPixel(x,y,bg*shade);
+        }
+        PosterRect(tex,0,0,width,15,shadow);
+        PosterRect(tex,10,20,172,6,shelf);
+        PosterRect(tex,10,65,172,6,shelf);
+        PosterRect(tex,10,108,172,6,shelf);
+        // A counter and warm ceiling lights make the display read like a shop interior.
+        PosterRect(tex,18,17,156,3,new Color(.96f,.88f,.67f));
+        PosterRect(tex,76,18,40,8,accent);
+        for(int row=0;row<3;row++)for(int col=0;col<7;col++){
+            int x=17+col*24,y=27+row*43;
+            int h=20+((col+row+index)%3)*5;
+            Color item=((col+row)%2==0)?accent:new Color(.25f,.48f,.57f);
+            if(index==2||index==3){ // tea house / kahvehane: cups and a samovar
+                PosterRect(tex,x+5,y,12,11,new Color(.94f,.92f,.84f));
+                PosterRect(tex,x+8,y+11,6,8,new Color(.48f,.22f,.12f));
+                PosterRect(tex,x+3,y+19,16,3,shadow);
+            }else if(index==8){ // bakery: bread loaves
+                PosterRect(tex,x+2,y+5,19,13,new Color(.72f,.42f,.16f));
+                PosterRect(tex,x+6,y+10,3,2,new Color(.96f,.78f,.43f));
+                PosterRect(tex,x+13,y+10,3,2,new Color(.96f,.78f,.43f));
+            }else if(index==1||index==6){ // barber / hairdresser
+                PosterRect(tex,x+2,y,19,22,new Color(.68f,.78f,.82f));
+                PosterRect(tex,x+5,y+3,13,15,new Color(.3f,.25f,.22f));
+                PosterRect(tex,x+1,y+22,21,3,accent);
+            }else if(index==9){ // repair shop
+                PosterRect(tex,x+2,y+4,19,18,metal);
+            }else{
+                PosterRect(tex,x+3,y,18,h,item);
+                PosterRect(tex,x+6,y+4,12,3,new Color(.96f,.9f,.72f));
+                PosterRect(tex,x+6,y+10,9,2,shadow);
+            }
         }
         tex.Apply(false,true);
         var material=new Material(ResolveDivaShader());
         if(material.HasProperty("_MainTex"))material.mainTexture=tex;
+        if(material.HasProperty("_BaseMap"))material.SetTexture("_BaseMap",tex);
+        material.color=Color.white;
         return material;
+    }
+    void PosterRect(Texture2D tex,int x,int y,int width,int height,Color color)
+    {
+        for(int px=Mathf.Max(0,x);px<Mathf.Min(tex.width,x+width);px++)
+            for(int py=Mathf.Max(0,y);py<Mathf.Min(tex.height,y+height);py++)
+                tex.SetPixel(px,py,color);
     }
     void BuildMotorbike(Vector3 position,int type,int paint,int upgrade,bool owned,bool preview){
         GameObject root=new GameObject("Keko rideable motorbike");
@@ -1049,7 +1092,7 @@ public class DivaWorldBootstrap : MonoBehaviour
             return;
         }
         Vector2 v=stick.Value;float inputStrength=Mathf.Clamp01(v.magnitude);Vector3 f=cam.transform.forward;f.y=0;f.Normalize();
-        Vector3 r=cam.transform.right;r.y=0;r.Normalize();Vector3 move=r*(-v.x)+f*v.y;if(move.sqrMagnitude>1)move.Normalize();
+        Vector3 r=cam.transform.right;r.y=0;r.Normalize();Vector3 move=r*v.x+f*v.y;if(move.sqrMagnitude>1)move.Normalize();
         float baseSpeed=4.6f;
         if(IsRiding){
             baseSpeed=10f+motorbikeType*1.3f+motorbikeUpgrade*1.5f+(vehicleTuck?7f:0f);
