@@ -133,7 +133,7 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
         if (actionPose == 0) return;
         actionClock += Time.deltaTime;
         float t = Mathf.Clamp01(actionClock / ActionDuration);
-        // Solo shadowboxing choreography only: no contact detection or NPC effects.
+        // Solo action animation only; NPC reactions are animation-triggered, with no hitbox or physical contact detection.
         float pulse = Mathf.Sin(t * Mathf.PI);
         float extension = Mathf.Sin(Mathf.Clamp01(t / .62f) * Mathf.PI * .5f);
         if (actionPose == 1)
