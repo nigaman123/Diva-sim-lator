@@ -9,16 +9,13 @@ WORLD_PATH = SCRIPTS / "DivaWorldBootstrap.cs"
 GAME_PATH = SCRIPTS / "DivaGameplaySystems.cs"
 SAVE_PATH = SCRIPTS / "DivaCloudSave.cs"
 WORKER_PATH = ROOT / "cloud-save" / "src" / "index.js"
-RIG_PATH = SCRIPTS / "DivaRiggedCharacter.cs"
 COLLISION_PATH = SCRIPTS / "DivaCollisionRelay.cs"
 POLE_PATH = SCRIPTS / "DivaWobblePole.cs"
 HUMANOID_PATH = SCRIPTS / "DivaHumanoidAnimator.cs"
-IMPORTER_PATH = ROOT / "UnityProject" / "Assets" / "Editor" / "DivaRiggedModelImporter.cs"
 AUDIO_PATH = SCRIPTS / "DivaAudioManager.cs"
 TEXTURE_IMPORTER_PATH = ROOT / "UnityProject" / "Assets" / "Editor" / "KekoAssetTextureImporter.cs"
 TEXTURE_FACTORY_PATH = SCRIPTS / "DivaTextureFactory.cs"
 FALLBACK_SHADER_PATH = ROOT / "UnityProject" / "Assets" / "Resources" / "DivaFallback.shader"
-BLENDER_PATH = ROOT / "UnityProject" / "Tools" / "generate_rigged_roach.py"
 
 def require(label, condition):
     if not condition:
@@ -89,16 +86,13 @@ def main():
     game = GAME_PATH.read_text(encoding="utf-8")
     save = SAVE_PATH.read_text(encoding="utf-8")
     worker = WORKER_PATH.read_text(encoding="utf-8")
-    rig = RIG_PATH.read_text(encoding="utf-8")
     collision = COLLISION_PATH.read_text(encoding="utf-8")
     pole = POLE_PATH.read_text(encoding="utf-8")
     humanoid = HUMANOID_PATH.read_text(encoding="utf-8")
-    importer = IMPORTER_PATH.read_text(encoding="utf-8")
     audio = AUDIO_PATH.read_text(encoding="utf-8")
     texture_importer = TEXTURE_IMPORTER_PATH.read_text(encoding="utf-8")
     texture_factory = TEXTURE_FACTORY_PATH.read_text(encoding="utf-8")
     fallback_shader = FALLBACK_SHADER_PATH.read_text(encoding="utf-8")
-    blender_generator = BLENDER_PATH.read_text(encoding="utf-8")
     map_script = (SCRIPTS / "DivaMapTap.cs").read_text(encoding="utf-8")
     editor_build = (ROOT / "UnityProject" / "ProjectSettings" / "EditorBuildSettings.asset").read_text(encoding="utf-8")
     android_settings = (ROOT / "UnityProject" / "Assets" / "Editor" / "DivaAndroidBuildSettings.cs").read_text(encoding="utf-8")
@@ -201,9 +195,11 @@ def main():
     results.append(require("Main scene GUID matches its .meta file", scene_meta_guid is not None and build_scene_guid is not None and scene_meta_guid.group(1) == build_scene_guid.group(1)))
     results.append(require("Android scene, landscape, app name and splash settings are configured", "Assets/Scenes/Main.unity" in editor_build and "PlayerSettings.productName = \"Keko Simülatör\"" in android_settings and "UIOrientation.LandscapeLeft" in android_settings and "PlayerSettings.SplashScreen.showUnityLogo = false" in android_settings))
 
-    results.append(require("rigged runtime loads the FBX and includes all six named animation states", all(x in rig for x in ('Resources.Load<GameObject>("Characters/DivaRoach")', 'Play("Idle")', 'Play("Fall")', 'Play("GetUp")', 'Play(running ? "Run" : "Walk")', 'Play("Ride")'))))
-    results.append(require("Unity importer uses Legacy clips and configures animation takes", all(x in importer for x in ("ModelImporterAnimationType.Legacy", "OnPreprocessAnimation", "defaultClipAnimations", "clips[i].loop = loops"))))
-    results.append(require("procedural Blender model contains a real armature and six animation actions", all(x in blender_generator for x in ('"LegUpper.L.F"', 'animate("Idle"', 'animate("Walk"', 'animate("Run"', 'animate("Ride"', 'animate("Fall"', 'animate("GetUp"', "bake_anim_use_all_actions=True"))))
+    character_installer = (ROOT / "UnityProject" / "Assets" / "Editor" / "KekoCharacterPackInstaller.cs").read_text(encoding="utf-8")
+    human_library = (SCRIPTS / "KekoHumanModelLibrary.cs").read_text(encoding="utf-8")
+    results.append(require("free Quaternius human pack installer creates player and NPC prefabs", all(x in character_installer for x in ("Quaternius Universal Base Characters", "KekoPlayer.prefab", "/People", "SaveAsPrefabAsset"))))
+    results.append(require("NPC runtime loads the same imported human prefab folder", 'Resources.LoadAll<GameObject>("Characters/People")' in human_library and 'characters + "/People"' in character_installer))
+    results.append(require("obsolete cockroach model generator and importer are removed", not (ROOT / "UnityProject" / "Assets" / "Resources" / "Characters" / "DivaRoach.fbx").exists() and not (ROOT / "UnityProject" / "Tools" / "generate_rigged_roach.py").exists() and not (ROOT / "UnityProject" / "Assets" / "Editor" / "DivaRiggedModelImporter.cs").exists()))
     results.append(require("fast running into an NPC starts a non-graphic knockdown animation", all(x in game for x in ("TryPlayerNpcCollision()", "worldBootstrap.CurrentMoveSpeed<3.7f", "p.rigged.KnockDown(1.05f)", 'Show("Koşarken "'))))
     results.append(require("vehicle obstacle contact only triggers a brief arcade wobble", all(x in world for x in ("HandleControllerCollision(ControllerColliderHit hit)", "DivaWobblePole", "pole.Bump(", "CurrentSpeedKmh=Mathf.Max(0f,CurrentSpeedKmh-4f)")) and "OnControllerColliderHit" in collision and "riggedPlayer.KnockDown" not in world))
 
@@ -213,12 +209,6 @@ def main():
     results.append(require("passerby money request cooldown persists per NPC", all(x in game for x in ('"YOLDAN GEÇENE PARA SOR"', 'PlayerPrefs.SetString("diva_npc_ask_ticks_"', 'TimeSpan.FromMinutes(1).Ticks', "void AskForMoney()", "money+=tip"))))
     results.append(require("all residents, rivals and shopkeepers use human models with walk animation", all(x in game for x in ("DivaHumanoidAnimator anim=root.gameObject.AddComponent<DivaHumanoidAnimator>()", "anim.Configure(torso,hips,la,ra,ll,rl)", "p.animator.SetMotion(walking,false,false)", "DivaHumanoidAnimator anim=shopkeeperVisual.AddComponent<DivaHumanoidAnimator>()", "Shopkeeper head")) and all(x in humanoid for x in ("Configure(", "Quaternion.Euler(stride", "running ? 39f : 27f"))))
     results.append(require("streetlight has a harmless cartoon spring-wobble effect", all(x in world for x in ('root.AddComponent<DivaWobblePole>()', 'void Lamp(Vector3 p)')) and all(x in pole for x in ("public void Bump(Vector3 direction)", "IEnumerator Wobble", "Mathf.Sin(t * Mathf.PI * 5f)", "uprightRotation"))))
-    try:
-        ast.parse(blender_generator)
-        generator_syntax_ok = True
-    except SyntaxError:
-        generator_syntax_ok = False
-    results.append(require("Blender character generator has valid Python syntax", generator_syntax_ok))
 
 
     results.append(require("procedural original audio manager includes quiet looping music, CG engine and reward/shop chimes", all(x in audio for x in ("CreateOriginalAmbientMusic()", "CreateCgEngineLoop()", "CreateCoinReward()", "CreateShopBell()", "SetBikeEngine(", "PlayCoinReward()", "PlayShopBell()", "SetMusicEnabled(bool enabled)"))))
