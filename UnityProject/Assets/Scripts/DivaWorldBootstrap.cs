@@ -36,6 +36,9 @@ public class DivaWorldBootstrap : MonoBehaviour
             floor.transform.localScale=new Vector3(80f,.5f,80f);
             floor.GetComponent<Renderer>().sharedMaterial=floorMaterial;
 
+            // Load real imported low-poly building and prop meshes from the CC0 asset pack.
+            BuildImportedVillage();
+
             GameObject sun=new GameObject("Character Preview Light");
             sunLight=sun.AddComponent<Light>();
             sunLight.type=LightType.Directional;
@@ -50,6 +53,70 @@ public class DivaWorldBootstrap : MonoBehaviour
             Debug.LogError(startupError+"\\n"+e.StackTrace);
         }
     }
+    void BuildImportedVillage()
+    {
+        GameObject LoadAsset(string path, Vector3 position, float scale, float yaw)
+        {
+            GameObject prefab=Resources.Load<GameObject>(path);
+            if(prefab==null)return null;
+            GameObject instance=Instantiate(prefab);
+            instance.transform.position=position;
+            instance.transform.rotation=Quaternion.Euler(0f,yaw,0f);
+            instance.transform.localScale=Vector3.one*scale;
+            return instance;
+        }
+
+        // Main lanes and side streets. The houses, trees and street props below are
+        // imported FBX assets, not primitive stand-ins.
+        Material lane=M(new Color(.22f,.23f,.24f));
+        GameObject mainRoad=GameObject.CreatePrimitive(PrimitiveType.Cube);
+        mainRoad.name="Village asphalt road";
+        mainRoad.transform.position=new Vector3(0f,.015f,0f);
+        mainRoad.transform.localScale=new Vector3(10f,.12f,78f);
+        mainRoad.GetComponent<Renderer>().sharedMaterial=lane;
+        GameObject crossRoad=GameObject.CreatePrimitive(PrimitiveType.Cube);
+        crossRoad.name="Village cross street";
+        crossRoad.transform.position=new Vector3(0f,.016f,0f);
+        crossRoad.transform.localScale=new Vector3(72f,.12f,9f);
+        crossRoad.GetComponent<Renderer>().sharedMaterial=lane;
+
+        string[] houses={"building-type-a","building-type-b","building-type-c","building-type-d",
+                         "building-type-e","building-type-f","building-type-g","building-type-h"};
+        Vector3[] housePositions={
+            new Vector3(-18f,0f,-25f),new Vector3(18f,0f,-25f),
+            new Vector3(-18f,0f,-8f),new Vector3(18f,0f,-8f),
+            new Vector3(-18f,0f,10f),new Vector3(18f,0f,10f),
+            new Vector3(-18f,0f,27f),new Vector3(18f,0f,27f)
+        };
+        int loaded=0;
+        for(int i=0;i<houses.Length;i++)
+        {
+            GameObject house=LoadAsset("Environment/City/"+houses[i],housePositions[i],1f,(i%2==0)?90f:270f);
+            if(house!=null)loaded++;
+        }
+
+        string[] props={"tree-large","tree-small","bench","streetlight","fence","planter"};
+        Vector3[] treePositions={
+            new Vector3(-10f,0f,-29f),new Vector3(10f,0f,-29f),
+            new Vector3(-10f,0f,-12f),new Vector3(10f,0f,-12f),
+            new Vector3(-10f,0f,13f),new Vector3(10f,0f,13f),
+            new Vector3(-10f,0f,30f),new Vector3(10f,0f,30f)
+        };
+        for(int i=0;i<treePositions.Length;i++)
+        {
+            LoadAsset("Environment/City/"+props[i%props.Length],treePositions[i],1f,(i*37)%360);
+        }
+        LoadAsset("Environment/City/bench",new Vector3(-5f,0f,3f),1f,90f);
+        LoadAsset("Environment/City/bench",new Vector3(5f,0f,3f),1f,270f);
+        LoadAsset("Environment/City/streetlight",new Vector3(-7f,0f,-3f),1f,0f);
+        LoadAsset("Environment/City/streetlight",new Vector3(7f,0f,-3f),1f,180f);
+
+        if(loaded==0)
+            Debug.LogError("CC0 village FBX assets were not imported. Check the environment download step in the Android workflow.");
+        else
+            Debug.Log("Imported village environment loaded: "+loaded+" FBX buildings plus street props.");
+    }
+
     static Shader ResolveDivaShader(){
         Shader s=Resources.Load<Shader>("DivaFallback");
         if(s==null)s=Shader.Find("Standard");
