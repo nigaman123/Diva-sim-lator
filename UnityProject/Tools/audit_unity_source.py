@@ -19,6 +19,7 @@ def main():
     world = (SCRIPTS / "DivaWorldBootstrap.cs").read_text(encoding="utf-8")
     gameplay = (SCRIPTS / "DivaGameplaySystems.cs").read_text(encoding="utf-8")
     installer = (EDITOR / "KekoCharacterAutoSetup.cs").read_text(encoding="utf-8")
+    preflight = (EDITOR / "KekoCharacterBuildPreprocessor.cs").read_text(encoding="utf-8")
     locomotion = (SCRIPTS / "KekoRiggedLocomotion.cs").read_text(encoding="utf-8")
     town_npc = (SCRIPTS / "KekoTownNpc.cs").read_text(encoding="utf-8")
     downloader = (UNITY / "Tools" / "download_cc0_assets.py").read_text(encoding="utf-8")
@@ -59,9 +60,10 @@ def main():
                 "throw new InvalidOperationException(\"KekoPlayer prefab is missing" in world and
                 "no visible renderer mesh" in world and "valid Humanoid Animator Avatar" in world),
         require("build preflight creates and validates the imported player and both NPC prefabs",
-                "KekoCharacterBuildPreprocessor" in installer and
-                "BuildFailedException" in installer and
-                "NPC_00.prefab" in installer and "NPC_01.prefab" in installer),
+                "KekoCharacterBuildPreprocessor" in preflight and
+                "BuildFailedException" in preflight and
+                "Characters/People/NPC_00" in preflight and "Characters/People/NPC_01" in preflight and
+                "KekoCharacterAutoSetup.InstallBundledCharacters()" in preflight),
         require("town spawns imported Humanoid pedestrians with rigged locomotion",
                 "SpawnTownNpcs();" in world and "Characters/People/NPC_00" in world and
                 "Characters/People/NPC_01" in world and "walker.Configure" in world and
