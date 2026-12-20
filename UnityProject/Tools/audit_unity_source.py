@@ -1,5 +1,4 @@
 from pathlib import Path
-import ast
 import re
 import sys
 
@@ -104,11 +103,9 @@ def main():
         (GAME_PATH, game),
         (SAVE_PATH, save),
         (SCRIPTS / "DivaMapTap.cs", map_script),
-        (RIG_PATH, rig),
         (COLLISION_PATH, collision),
         (POLE_PATH, pole),
         (HUMANOID_PATH, humanoid),
-        (IMPORTER_PATH, importer),
         (AUDIO_PATH, audio),
         (TEXTURE_IMPORTER_PATH, texture_importer),
         (TEXTURE_FACTORY_PATH, texture_factory),
@@ -200,7 +197,7 @@ def main():
     results.append(require("free Quaternius human pack installer creates player and NPC prefabs", all(x in character_installer for x in ("Quaternius Universal Base Characters", "KekoPlayer.prefab", "/People", "SaveAsPrefabAsset"))))
     results.append(require("NPC runtime loads the same imported human prefab folder", 'Resources.LoadAll<GameObject>("Characters/People")' in human_library and 'characters + "/People"' in character_installer))
     results.append(require("obsolete cockroach model generator and importer are removed", not (ROOT / "UnityProject" / "Assets" / "Resources" / "Characters" / "DivaRoach.fbx").exists() and not (ROOT / "UnityProject" / "Tools" / "generate_rigged_roach.py").exists() and not (ROOT / "UnityProject" / "Assets" / "Editor" / "DivaRiggedModelImporter.cs").exists()))
-    results.append(require("fast running into an NPC starts a non-graphic knockdown animation", all(x in game for x in ("TryPlayerNpcCollision()", "worldBootstrap.CurrentMoveSpeed<3.7f", "p.rigged.KnockDown(1.05f)", 'Show("Koşarken "'))))
+    results.append(require("fast running into an NPC starts a non-graphic knockdown animation", all(x in game for x in ("TryPlayerNpcCollision()", "worldBootstrap.CurrentMoveSpeed<3.7f", "p.knockedDown=true", 'Show("Koşarken "'))))
     results.append(require("vehicle obstacle contact only triggers a brief arcade wobble", all(x in world for x in ("HandleControllerCollision(ControllerColliderHit hit)", "DivaWobblePole", "pole.Bump(", "CurrentSpeedKmh=Mathf.Max(0f,CurrentSpeedKmh-4f)")) and "OnControllerColliderHit" in collision and "riggedPlayer.KnockDown" not in world))
 
     results.append(require("closer angled city overview menu camera exists", all(x in world for x in ("SetMenuOverview(bool enabled)", "new Vector3(0f,30f,-39f)", "menuOverview")) and all(x in game for x in ('"BAŞLAT"', '"MOTOR AL"', '"MODİFİYE"', '"AYARLAR"', "StartGameFromMenu", "BuildMenuMapPreview"))))
