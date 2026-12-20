@@ -109,7 +109,7 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
 
     void LateUpdate()
     {
-        if (avatar == null || !avatar.isActiveAndEnabled) return;
+        if (avatar == null) return;
         gait += Time.deltaTime * (moving ? (running ? 12.8f : 9.2f) : 2f);
         float stride = moving && !riding ? Mathf.Sin(gait) * (running ? 34f : 24f) : 0f;
         float idle = Mathf.Sin(Time.time * 1.8f);
