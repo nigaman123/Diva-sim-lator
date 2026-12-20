@@ -45,8 +45,9 @@ public static class KekoCharacterAutoSetup
         RuntimeAnimatorController playerController = CreatePlayerController();
         if (playerController == null)
         {
-            Debug.LogError("The rigged player FBX must contain both walk and run animation clips.");
-            return;
+            // Some FBX exports omit animation takes even when the skeleton is valid.
+            // Keep the real imported humanoid and let KekoRiggedLocomotion animate its bones.
+            Debug.LogWarning("Walk/run clips were not found in the FBX. The imported humanoid will use the built-in smooth bone locomotion instead.");
         }
 
         Directory.CreateDirectory("Assets/Resources/Characters");
