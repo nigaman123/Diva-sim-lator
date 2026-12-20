@@ -33,6 +33,8 @@ The environment is a lived-in Turkish village-neighbourhood inspired by the broa
 
 ## Asset-selection notes (research, not installation claims)
 
+- The best-matching free village candidate found so far is **Styloo Village Asset Pack**: 12 MB, CC0, with seven house/building models, benches, fence pieces, a cart, garden, streetlight, trees, flowers, and FBX/glTF/GLB files. Its low-poly/top-down look still needs a Unity scene review and it does not supply Turkish shop signage or the full Hırt-style neighbourhood by itself. It is a candidate, not yet downloaded or imported.
+- **KAEL** is a free 133 MB fully rigged, animation-ready male FBX/Blender candidate, but its listed outfit is a black hoodie, white T-shirt, and cargo trousers—not the requested Adidas tracksuit. Do not silently substitute it for the approved character.
 - KayKit Medieval Hexagon is a genuinely free CC0 pack with 200+ stylized models and FBX/GLTF/OBJ files, but its medieval/hexagonal art direction is not a close match for a contemporary Turkish village. Do not use it as the main village without a deliberate style conversion and visual review.
 - Unity Asset Store's WOODLAND - FREE kit lists 100 models, a 6.7 MB package, and Unity 6000.3 compatibility. The current project is Unity 6000.0.0f1, so compatibility must be tested before adoption; its woodland/fantasy cottage look also needs review against the approved village direction.
 - The old Exterior Modular Village package is listed as free but is 187.3 MB and targets Unity 5.0.2; it is not the preferred mobile-first choice without an import/performance test.
