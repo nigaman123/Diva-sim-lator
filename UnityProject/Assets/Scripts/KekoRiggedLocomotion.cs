@@ -14,6 +14,16 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
     Vector3 chestPosition;
     bool moving, running, riding, tucked, wheelie, usesImportedClips;
     float gait, gaitRate, moveBlend, runBlend;
+    int actionPose;
+    float actionClock;
+    const float ActionDuration = .72f;
+
+    public void PlayNonContactAction(bool kick)
+    {
+        if (avatar == null || riding) return;
+        actionPose = kick ? 2 : 1;
+        actionClock = 0f;
+    }
 
     public void Initialize(Animator source, bool addStarterOutfit = false)
     {
@@ -61,6 +71,7 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
         {
             float targetSpeed = !moving || riding ? 0f : (running ? 1f : .42f);
             avatar.SetFloat("MoveSpeed", targetSpeed, .12f, Time.deltaTime);
+            ApplyActionPose();
             return;
         }
 
@@ -109,6 +120,38 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
             Vector3 p = chestPosition;
             p.y += moveBlend > .01f ? Mathf.Abs(Mathf.Sin(gait * 2f)) * Mathf.Lerp(.012f, .026f, runBlend) : idle * .006f;
             chest.localPosition = Vector3.Lerp(chest.localPosition, p, blendSharpness);
+        }
+    }
+
+    void ApplyActionPose()
+    {
+        if (actionPose == 0) return;
+        actionClock += Time.deltaTime;
+        float t = Mathf.Clamp01(actionClock / ActionDuration);
+        // Solo shadowboxing choreography only: no contact detection or NPC effects.
+        float pulse = Mathf.Sin(t * Mathf.PI);
+        float extension = Mathf.Sin(Mathf.Clamp01(t / .62f) * Mathf.PI * .5f);
+        if (actionPose == 1)
+        {
+            Blend(spine, spineRest, Quaternion.Euler(-4f * pulse, 9f * pulse, 0f), 18f);
+            Blend(chest, chestRest, Quaternion.Euler(-2f * pulse, 7f * pulse, 0f), 18f);
+            Blend(rightUpperArm, rightUpperArmRest, Quaternion.Euler(-18f * pulse, 0f, -48f * extension), 22f);
+            Blend(rightLowerArm, rightLowerArmRest, Quaternion.Euler(-82f * extension + 8f * pulse, 0f, 0f), 22f);
+            Blend(leftUpperArm, leftUpperArmRest, Quaternion.Euler(0f, 0f, 18f * pulse), 16f);
+        }
+        else
+        {
+            Blend(spine, spineRest, Quaternion.Euler(-9f * pulse, -5f * pulse, 0f), 18f);
+            Blend(chest, chestRest, Quaternion.Euler(-4f * pulse, -3f * pulse, 0f), 18f);
+            Blend(leftUpperLeg, leftUpperLegRest, Quaternion.Euler(48f * extension, 0f, -3f * pulse), 22f);
+            Blend(leftLowerLeg, leftLowerLegRest, Quaternion.Euler(-54f * extension, 0f, 0f), 22f);
+            Blend(leftUpperArm, leftUpperArmRest, Quaternion.Euler(-12f * pulse, 0f, 26f * pulse), 18f);
+            Blend(rightUpperArm, rightUpperArmRest, Quaternion.Euler(-10f * pulse, 0f, -16f * pulse), 18f);
+        }
+        if (actionClock >= ActionDuration)
+        {
+            actionPose = 0;
+            actionClock = 0f;
         }
     }
 
