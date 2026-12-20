@@ -7,13 +7,13 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
     Animator avatar;
     Transform hips, spine, chest, upperChest, head;
     Transform leftUpperArm, rightUpperArm, leftLowerArm, rightLowerArm;
-    Transform leftUpperLeg, rightUpperLeg, leftLowerLeg, rightLowerLeg;
+    Transform leftUpperLeg, rightUpperLeg, leftLowerLeg, rightLowerLeg, leftFoot, rightFoot;
     Quaternion hipsRest, spineRest, chestRest, upperChestRest, headRest;
     Quaternion leftUpperArmRest, rightUpperArmRest, leftLowerArmRest, rightLowerArmRest;
-    Quaternion leftUpperLegRest, rightUpperLegRest, leftLowerLegRest, rightLowerLegRest;
+    Quaternion leftUpperLegRest, rightUpperLegRest, leftLowerLegRest, rightLowerLegRest, leftFootRest, rightFootRest;
     Vector3 chestPosition;
     bool moving, running, riding, tucked, wheelie;
-    float gait;
+    float gait, gaitRate, moveBlend, runBlend;
 
     public void Initialize(Animator source)
     {
@@ -31,12 +31,14 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
         leftLowerArm = Bone(HumanBodyBones.LeftLowerArm); rightLowerArm = Bone(HumanBodyBones.RightLowerArm);
         leftUpperLeg = Bone(HumanBodyBones.LeftUpperLeg); rightUpperLeg = Bone(HumanBodyBones.RightUpperLeg);
         leftLowerLeg = Bone(HumanBodyBones.LeftLowerLeg); rightLowerLeg = Bone(HumanBodyBones.RightLowerLeg);
+        leftFoot = Bone(HumanBodyBones.LeftFoot); rightFoot = Bone(HumanBodyBones.RightFoot);
         hipsRest = Rest(hips); spineRest = Rest(spine); chestRest = Rest(chest);
         upperChestRest = Rest(upperChest); headRest = Rest(head);
         leftUpperArmRest = Rest(leftUpperArm); rightUpperArmRest = Rest(rightUpperArm);
         leftLowerArmRest = Rest(leftLowerArm); rightLowerArmRest = Rest(rightLowerArm);
         leftUpperLegRest = Rest(leftUpperLeg); rightUpperLegRest = Rest(rightUpperLeg);
         leftLowerLegRest = Rest(leftLowerLeg); rightLowerLegRest = Rest(rightLowerLeg);
+        leftFootRest = Rest(leftFoot); rightFootRest = Rest(rightFoot);
         chestPosition = chest != null ? chest.localPosition : Vector3.zero;
         BuildStarterOutfit();
     }
@@ -121,29 +123,50 @@ public sealed class KekoRiggedLocomotion : MonoBehaviour
     void LateUpdate()
     {
         if (avatar == null) return;
-        gait += Time.deltaTime * (moving ? (running ? 12.8f : 9.2f) : 2f);
-        float stride = moving && !riding ? Mathf.Sin(gait) * (running ? 34f : 24f) : 0f;
-        float idle = Mathf.Sin(Time.time * 1.8f);
+
+        // Smoothly blend from idle to walking and then running; no pose snapping.
+        float targetMove = moving && !riding ? 1f : 0f;
+        float targetRun = moving && running && !riding ? 1f : 0f;
+        moveBlend = Mathf.MoveTowards(moveBlend, targetMove, Time.deltaTime * 4.5f);
+        runBlend = Mathf.MoveTowards(runBlend, targetRun, Time.deltaTime * 3.5f);
+        float desiredRate = Mathf.Lerp(0f, Mathf.Lerp(7.8f, 11.8f, runBlend), moveBlend);
+        gaitRate = Mathf.Lerp(gaitRate, desiredRate, 1f - Mathf.Exp(-Time.deltaTime * 7f));
+        gait += Time.deltaTime * gaitRate;
+
+        float cycle = Mathf.Sin(gait);
+        float oppositeCycle = Mathf.Sin(gait + Mathf.PI);
+        float stride = cycle * Mathf.Lerp(0f, 27f, moveBlend) * Mathf.Lerp(1f, 1.18f, runBlend);
+        float oppositeStride = oppositeCycle * Mathf.Lerp(0f, 27f, moveBlend) * Mathf.Lerp(1f, 1.18f, runBlend);
+        float kneeLeft = Mathf.Max(0f, -stride) * Mathf.Lerp(.52f, .68f, runBlend);
+        float kneeRight = Mathf.Max(0f, -oppositeStride) * Mathf.Lerp(.52f, .68f, runBlend);
+        float idle = Mathf.Sin(Time.time * 1.65f);
         float armSwing = riding ? -24f : 0f;
-        Blend(leftUpperLeg, leftUpperLegRest, Quaternion.Euler(stride, 0f, 0f), 12f);
-        Blend(rightUpperLeg, rightUpperLegRest, Quaternion.Euler(-stride, 0f, 0f), 12f);
-        Blend(leftLowerLeg, leftLowerLegRest, Quaternion.Euler(moving ? Mathf.Max(0f, -stride) * .48f : 0f, 0f, 0f), 12f);
-        Blend(rightLowerLeg, rightLowerLegRest, Quaternion.Euler(moving ? Mathf.Max(0f, stride) * .48f : 0f, 0f, 0f), 12f);
-        Blend(leftUpperArm, leftUpperArmRest, Quaternion.Euler(-stride * .66f + armSwing, 0f, riding ? -8f : 0f), 12f);
-        Blend(rightUpperArm, rightUpperArmRest, Quaternion.Euler(stride * .66f + armSwing, 0f, riding ? 8f : 0f), 12f);
-        Blend(leftLowerArm, leftLowerArmRest, Quaternion.Euler(riding ? -18f : moving ? 5f : 2f, 0f, 0f), 10f);
-        Blend(rightLowerArm, rightLowerArmRest, Quaternion.Euler(riding ? -18f : moving ? 5f : 2f, 0f, 0f), 10f);
-        float lean = riding ? (tucked ? 34f : wheelie ? -10f : 8f) : (moving ? (running ? 6f : 2f) : 0f);
-        Blend(spine, spineRest, Quaternion.Euler(lean + idle * 1.2f, 0f, moving ? Mathf.Sin(gait) * 1.5f : idle), 7f);
-        Blend(chest, chestRest, Quaternion.Euler(lean * .45f + idle * 1.5f, 0f, moving ? Mathf.Sin(gait) * 1.1f : idle * .7f), 7f);
-        Blend(upperChest, upperChestRest, Quaternion.Euler(idle * .8f, 0f, 0f), 6f);
-        Blend(hips, hipsRest, Quaternion.Euler(riding ? (tucked ? -15f : wheelie ? 6f : -5f) : 0f, 0f, moving ? Mathf.Sin(gait) : 0f), 7f);
-        Blend(head, headRest, Quaternion.Euler(-idle * 1.1f, 0f, moving ? -Mathf.Sin(gait) * 1.2f : 0f), 6f);
+        float blendSharpness = 1f - Mathf.Exp(-Time.deltaTime * 11f);
+
+        Blend(leftUpperLeg, leftUpperLegRest, Quaternion.Euler(stride, 0f, 0f), 11f);
+        Blend(rightUpperLeg, rightUpperLegRest, Quaternion.Euler(oppositeStride, 0f, 0f), 11f);
+        Blend(leftLowerLeg, leftLowerLegRest, Quaternion.Euler(kneeLeft, 0f, 0f), 12f);
+        Blend(rightLowerLeg, rightLowerLegRest, Quaternion.Euler(kneeRight, 0f, 0f), 12f);
+        Blend(leftFoot, leftFootRest, Quaternion.Euler(-Mathf.Max(0f, stride) * .34f + Mathf.Max(0f, -stride) * .12f, 0f, 0f), 10f);
+        Blend(rightFoot, rightFootRest, Quaternion.Euler(-Mathf.Max(0f, oppositeStride) * .34f + Mathf.Max(0f, -oppositeStride) * .12f, 0f, 0f), 10f);
+
+        Blend(leftUpperArm, leftUpperArmRest, Quaternion.Euler(-stride * .62f + armSwing, 0f, riding ? -8f : 0f), 11f);
+        Blend(rightUpperArm, rightUpperArmRest, Quaternion.Euler(-oppositeStride * .62f + armSwing, 0f, riding ? 8f : 0f), 11f);
+        Blend(leftLowerArm, leftLowerArmRest, Quaternion.Euler(riding ? -18f : Mathf.Lerp(2f, 9f, moveBlend), 0f, 0f), 10f);
+        Blend(rightLowerArm, rightLowerArmRest, Quaternion.Euler(riding ? -18f : Mathf.Lerp(2f, 9f, moveBlend), 0f, 0f), 10f);
+
+        float lean = riding ? (tucked ? 34f : wheelie ? -10f : 8f) : Mathf.Lerp(0f, Mathf.Lerp(2f, 7f, runBlend), moveBlend);
+        Blend(spine, spineRest, Quaternion.Euler(lean + idle * (1f - moveBlend) * 1.2f, 0f, cycle * moveBlend * 1.5f + idle * (1f - moveBlend)), 7f);
+        Blend(chest, chestRest, Quaternion.Euler(lean * .45f + idle * 1.5f, 0f, cycle * moveBlend * 1.1f + idle * .7f), 7f);
+        Blend(upperChest, upperChestRest, Quaternion.Euler(idle * .8f * (1f - moveBlend), 0f, 0f), 6f);
+        Blend(hips, hipsRest, Quaternion.Euler(riding ? (tucked ? -15f : wheelie ? 6f : -5f) : 0f, 0f, cycle * moveBlend * 1.4f), 7f);
+        Blend(head, headRest, Quaternion.Euler(-idle * 1.1f * (1f - moveBlend), 0f, -cycle * moveBlend * 1.2f), 6f);
+
         if (chest != null)
         {
             Vector3 p = chestPosition;
-            p.y += moving ? Mathf.Abs(Mathf.Sin(gait * 2f)) * (running ? .025f : .014f) : idle * .006f;
-            chest.localPosition = Vector3.Lerp(chest.localPosition, p, Time.deltaTime * 8f);
+            p.y += moveBlend > .01f ? Mathf.Abs(Mathf.Sin(gait * 2f)) * Mathf.Lerp(.012f, .026f, runBlend) : idle * .006f;
+            chest.localPosition = Vector3.Lerp(chest.localPosition, p, blendSharpness);
         }
     }
 
