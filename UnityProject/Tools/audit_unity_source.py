@@ -139,13 +139,16 @@ def main():
                 "PlaceImportedRoadTile(\"road-crossroad\"" in world and
                 "props/kenney-city-kit-roads/License.txt" in downloader and
                 "road-straight road-straight-half road-crossroad" in downloader),
-        require("player has mobile solo punch and kick animation controls without NPC contact logic",
+        require("player has mobile solo punch and kick animations with animation-only NPC reactions",
                 'CreateActionButton(co.transform,"YUMRUK"' in world and
                 'CreateActionButton(co.transform,"TEKME"' in world and
-                "PlayNonContactAction" in locomotion and "no contact detection or NPC effects" in locomotion),
-        require("some NPCs flee from nearby player while others stay calm",
-                "fearful = Mathf.Abs(Mathf.Sin(startPhase * 12.31f + .7f)) > .48f" in town_npc and
-                "fleeRemaining = 2.2f" in town_npc and
+                "PlayNonContactAction" in locomotion and "PlayerActionTriggered?.Invoke(transform.position)" in locomotion and
+                "animation-only; no hitbox or physical contact detection" in locomotion),
+        require("nearby NPCs flee only when the player performs a punch or kick animation",
+                "PlayerActionTriggered += ReactToPlayerAction" in town_npc and
+                "PlayerActionTriggered -= ReactToPlayerAction" in town_npc and
+                "Vector3.Distance(actor.position, playerPosition) > 7.5f" in town_npc and
+                "fleeRemaining = 3.8f" in town_npc and "4.2f * Time.deltaTime" in town_npc and
                 "walker.Configure(npc.transform.position,i*.37f,.62f+(i%3)*.08f,player)" in world),
         require("required Unity animation/audio/physics/UI modules are declared",
                 all(x in manifest for x in ("com.unity.modules.animation", "com.unity.modules.audio",
