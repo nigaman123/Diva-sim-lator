@@ -6,9 +6,9 @@ on:
     paths:
       - "UnityProject/**"
       - ".github/workflows/unity-android.yml"
-      - "kenney_animated-characters-protagonists.zip"
-      - "kenney_ui-pack.zip"
-      - "Downtown_City_part_*.bin"
+      - "SourcePacks/Kenney/kenney_animated-characters-protagonists.zip"
+      - "SourcePacks/Kenney/kenney_ui-pack.zip"
+      - "SourcePacks/DowntownCity/Downtown_City_part_*.bin"
 
 concurrency:
   group: unity-android-${{ github.ref }}-${{ github.run_id }}
@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          parts=(Downtown_City_part_*.bin)
+          parts=(SourcePacks/DowntownCity/Downtown_City_part_*.bin)
           if [ "${#parts[@]}" -ne 12 ]; then
             echo "::error::Expected 12 Downtown City parts, found ${#parts[@]}."
             exit 1
@@ -61,7 +61,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import pathlib, zipfile
-          archive = pathlib.Path("kenney_ui-pack.zip")
+          archive = pathlib.Path("SourcePacks/Kenney/kenney_ui-pack.zip")
           if not archive.is_file():
               raise SystemExit("Kenney UI pack ZIP is missing from repository root.")
           destination = pathlib.Path("UnityProject/Assets/Resources/KenneyUI")
@@ -88,7 +88,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import pathlib, zipfile
-          archive = pathlib.Path("kenney_animated-characters-protagonists.zip")
+          archive = pathlib.Path("SourcePacks/Kenney/kenney_animated-characters-protagonists.zip")
           if not archive.is_file():
               raise SystemExit("Kenney character pack ZIP is missing from repository root.")
           root = pathlib.Path("UnityProject/Assets/Resources/Kenney")
