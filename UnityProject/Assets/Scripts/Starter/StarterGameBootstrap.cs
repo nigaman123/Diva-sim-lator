@@ -24,7 +24,7 @@ public sealed class StarterGameBootstrap : MonoBehaviour
     {
         Screen.orientation = ScreenOrientation.LandscapeLeft;
         Application.targetFrameRate = 60;
-        if (FindObjectOfType<EventSystem>() == null)
+        if (FindFirstObjectByType<EventSystem>() == null)
             new GameObject("UI EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
         savedVolume = PlayerPrefs.GetFloat(VolumeKey, 0.8f);
         muted = PlayerPrefs.GetInt(MuteKey, 0) == 1;
@@ -161,7 +161,7 @@ public sealed class StarterGameBootstrap : MonoBehaviour
         if (gameStarted) return;
         gameStarted = true;
         Destroy(menuCanvas.gameObject);
-        if (FindObjectOfType<NeighborhoodGameManager>() == null)
+        if (FindFirstObjectByType<NeighborhoodGameManager>() == null)
             gameObject.AddComponent<NeighborhoodGameManager>();
         BuildGround();
         BuildLight();
@@ -193,6 +193,7 @@ public sealed class StarterGameBootstrap : MonoBehaviour
     GameObject BuildPlayer()
     {
         GameObject root = new GameObject("Player");
+        root.tag = "Player";
         root.transform.position = new Vector3(0f, 0.12f, 0f);
         CharacterController cc = root.AddComponent<CharacterController>();
         cc.height = 1.75f; cc.radius = 0.32f; cc.center = new Vector3(0f, 0.9f, 0f);

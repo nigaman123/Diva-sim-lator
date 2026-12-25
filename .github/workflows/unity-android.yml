@@ -98,8 +98,14 @@ jobs:
               "Skins/": root / "Skins",
           }
           with zipfile.ZipFile(archive) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt character pack entry: {bad}")
               for name in z.namelist():
-                  normalized = name.replace("\\\\", "/")
+                  normalized = name.replace("\\", "/")
+                  relative = pathlib.PurePosixPath(normalized)
+                  if relative.is_absolute() or ".." in relative.parts:
+                      raise SystemExit(f"Unsafe path in character pack: {name}")
                   for prefix, destination in mappings.items():
                       if normalized.startswith(prefix) and not normalized.endswith("/"):
                           relative = pathlib.PurePosixPath(normalized).relative_to(prefix)

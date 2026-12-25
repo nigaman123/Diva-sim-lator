@@ -162,7 +162,7 @@ public sealed class NeighborhoodGameManager : MonoBehaviour
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.matchWidthOrHeight = 0.5f;
 
-        if (FindObjectOfType<EventSystem>() == null)
+        if (FindFirstObjectByType<EventSystem>() == null)
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
 
         moneyText = MakeText(canvasObject.transform, "Money", "50 TL", new Vector2(0.02f, 0.93f), new Vector2(0.22f, 0.99f), 34, TextAnchor.MiddleLeft, coinSprite);
