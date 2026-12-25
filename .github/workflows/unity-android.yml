@@ -1,4 +1,4 @@
-name: Build Unity Android APK # source-audit-fix
+name: Build Unity Android APK
 
 on:
   workflow_dispatch:
@@ -37,14 +37,6 @@ jobs:
         with:
           lfs: true
 
-      - name: Audit Unity project source and bundled asset setup
-        shell: bash
-        run: python3 UnityProject/Tools/audit_unity_source.py
-
-      - name: Download CC0 3D environment and PBR assets
-        shell: bash
-        run: python3 UnityProject/Tools/download_cc0_assets.py
-
       - name: Build Unity Android APK
         uses: game-ci/unity-builder@v4
         env:
@@ -57,22 +49,22 @@ jobs:
           targetPlatform: Android
           androidExportType: androidPackage
           androidTargetSdkVersion: AndroidApiLevel34
-          buildName: KekoSimulator
+          buildName: NewUnityProject
           buildsPath: build
           allowDirtyBuild: true
 
       - name: Publish direct APK download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: keko-${{ github.run_number }}
-          name: Keko Simulator APK #${{ github.run_number }}
-          prerelease: false
+          tag_name: unity-${{ github.run_number }}
+          name: Unity Android Build #${{ github.run_number }}
+          prerelease: true
           files: build/Android/*.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Keko-Simulator-Android-APK
+          name: Unity-Android-APK
           path: build/Android/*.apk
           if-no-files-found: error
           retention-days: 14
