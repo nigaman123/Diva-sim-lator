@@ -1,0 +1,113 @@
+using UnityEngine;
+
+public sealed class StarterGameBootstrap : MonoBehaviour
+{
+    const string ModelPath = "Kenney/Models/character-medium";
+    const string SkinPath = "Kenney/Skins/adventurer";
+    const string IdlePath = "Kenney/Animations/idle";
+    const string WalkPath = "Kenney/Animations/walk";
+    const string RunPath = "Kenney/Animations/run";
+
+    void Start()
+    {
+        BuildGround();
+        BuildLight();
+        GameObject player = BuildPlayer();
+        BuildCamera(player.transform);
+        BuildNpcs();
+        BuildMobileHud(player.GetComponent<ThirdPersonController>());
+    }
+
+    void BuildGround()
+    {
+        GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        ground.name = "Starter Ground";
+        ground.transform.localScale = new Vector3(12f, 1f, 12f);
+        ground.GetComponent<Renderer>().material = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+        ground.GetComponent<Renderer>().material.color = new Color(0.29f, 0.36f, 0.31f);
+    }
+
+    void BuildLight()
+    {
+        RenderSettings.ambientLight = new Color(0.62f, 0.66f, 0.72f);
+        GameObject sun = new GameObject("Directional Light");
+        sun.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+        Light light = sun.AddComponent<Light>();
+        light.type = LightType.Directional;
+        light.intensity = 1.15f;
+    }
+
+    GameObject BuildPlayer()
+    {
+        GameObject root = new GameObject("Player");
+        root.transform.position = new Vector3(0f, 0.12f, 0f);
+        CharacterController cc = root.AddComponent<CharacterController>();
+        cc.height = 1.75f; cc.radius = 0.32f; cc.center = new Vector3(0f, 0.9f, 0f);
+        GameObject model = LoadCharacter(ModelPath, SkinPath, root.transform);
+        if (model != null)
+        {
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
+            Animation anim = model.GetComponent<Animation>();
+            if (anim == null) anim = model.AddComponent<Animation>();
+            AddClip(anim, IdlePath, "idle");
+            AddClip(anim, WalkPath, "walk");
+            AddClip(anim, RunPath, "run");
+            if (anim["idle"] != null) anim.Play("idle");
+        }
+        else Debug.LogError("Kenney character model missing. Import the Kenney pack into Assets/Resources/Kenney first.");
+        ThirdPersonController controller = root.AddComponent<ThirdPersonController>();
+        controller.SendMessage("SetVisualRoot", model, SendMessageOptions.DontRequireReceiver);
+        return root;
+    }
+
+    GameObject LoadCharacter(string modelPath, string skinPath, Transform parent)
+    {
+        GameObject prefab = Resources.Load<GameObject>(modelPath);
+        if (prefab == null) return null;
+        GameObject instance = Instantiate(prefab, parent);
+        Texture2D skin = Resources.Load<Texture2D>(skinPath);
+        if (skin != null)
+            foreach (Renderer r in instance.GetComponentsInChildren<Renderer>())
+                foreach (Material m in r.materials) if (m != null) m.mainTexture = skin;
+        return instance;
+    }
+
+    void AddClip(Animation anim, string path, string clipName)
+    {
+        AnimationClip clip = Resources.Load<AnimationClip>(path);
+        if (clip != null) anim.AddClip(clip, clipName);
+    }
+
+    void BuildCamera(Transform player)
+    {
+        GameObject cameraObject = new GameObject("Main Camera");
+        cameraObject.tag = "MainCamera";
+        Camera camera = cameraObject.AddComponent<Camera>();
+        camera.fieldOfView = 62f;
+        cameraObject.AddComponent<AudioListener>();
+        OrbitFollowCamera orbit = cameraObject.AddComponent<OrbitFollowCamera>();
+        orbit.SetTarget(player);
+    }
+
+    void BuildNpcs()
+    {
+        string[] models = { "Kenney/Models/character-small", "Kenney/Models/character-large", "Kenney/Models/character-feminine" };
+        string[] skins = { "Kenney/Skins/skater-masculine", "Kenney/Skins/criminal-masculine", "Kenney/Skins/cyborg-feminine" };
+        Vector3[] positions = { new Vector3(3f, 0f, 2f), new Vector3(-3f, 0f, 3f), new Vector3(2f, 0f, -3f) };
+        for (int i = 0; i < models.Length; i++)
+        {
+            GameObject npc = LoadCharacter(models[i], skins[i], transform);
+            if (npc == null) continue;
+            npc.name = "NPC " + (i + 1);
+            npc.transform.position = positions[i];
+        }
+    }
+
+    void BuildMobileHud(ThirdPersonController player)
+    {
+        GameObject hud = new GameObject("Mobile Controls");
+        hud.AddComponent<StarterMobileHud>().SetPlayer(player);
+    }
+}
