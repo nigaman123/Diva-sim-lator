@@ -103,12 +103,33 @@ public sealed class StarterGameBootstrap : MonoBehaviour
         string[] models = { "Kenney/Models/character-small", "Kenney/Models/character-large", "Kenney/Models/character-feminine" };
         string[] skins = { "Kenney/Skins/skater-masculine", "Kenney/Skins/criminal-masculine", "Kenney/Skins/cyborg-feminine" };
         Vector3[] positions = { new Vector3(3f, 0f, 2f), new Vector3(-3f, 0f, 3f), new Vector3(2f, 0f, -3f) };
+        string[] names = { "Kahveci Rüstem", "Bakkal Cemil", "Tamirci İsmail" };
+        string[] ids = { "kahveci_teslimat", "bakkal_paket", "tamirci_parca" };
+        string[] descriptions = {
+            "Kahvehaneye gereken malzemeyi alıp getir.",
+            "Bakkalın sipariş paketini alıp geri getir.",
+            "Tamirci için yedek parçayı bulup getir."
+        };
         for (int i = 0; i < models.Length; i++)
         {
             GameObject npc = LoadCharacter(models[i], skins[i], transform);
             if (npc == null) continue;
-            npc.name = "NPC " + (i + 1);
+            npc.name = names[i];
             npc.transform.position = positions[i];
+            SphereCollider trigger = npc.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = 2.5f;
+            QuestNpc questNpc = npc.AddComponent<QuestNpc>();
+            questNpc.Configure(ids[i], names[i], descriptions[i], "Görev eşyasını alıp geri getir.", 150 + i * 50, 10 + i * 5);
+
+            GameObject pickup = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            pickup.name = "Görev Eşyası - " + names[i];
+            pickup.transform.position = positions[i] + new Vector3(2.2f, 0.35f, 2.2f);
+            pickup.transform.localScale = new Vector3(0.45f, 0.45f, 0.45f);
+            QuestPickup questPickup = pickup.AddComponent<QuestPickup>();
+            questPickup.Configure(ids[i]);
+            Renderer itemRenderer = pickup.GetComponent<Renderer>();
+            itemRenderer.material.color = new Color(0.85f, 0.62f, 0.22f);
         }
     }
 
