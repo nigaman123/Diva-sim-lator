@@ -6,6 +6,7 @@ on:
     paths:
       - "UnityProject/**"
       - ".github/workflows/unity-android.yml"
+      - "kenney_animated-characters-protagonists.zip"
 
 concurrency:
   group: unity-android-${{ github.ref }}-${{ github.run_id }}
@@ -36,6 +37,38 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: true
+
+      - name: Import Kenney character pack
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, zipfile
+          archive = pathlib.Path("kenney_animated-characters-protagonists.zip")
+          if not archive.is_file():
+              raise SystemExit("Kenney character pack ZIP is missing from repository root.")
+          root = pathlib.Path("UnityProject/Assets/Resources/Kenney")
+          mappings = {
+              "Models/FBX format/": root / "Models",
+              "Animations/FBX format/": root / "Animations",
+              "Skins/": root / "Skins",
+          }
+          with zipfile.ZipFile(archive) as z:
+              for name in z.namelist():
+                  normalized = name.replace("\\\\", "/")
+                  for prefix, destination in mappings.items():
+                      if normalized.startswith(prefix) and not normalized.endswith("/"):
+                          relative = pathlib.PurePosixPath(normalized).relative_to(prefix)
+                          if ".." in relative.parts:
+                              raise SystemExit("Unsafe path in character pack.")
+                          target = destination.joinpath(*relative.parts)
+                          target.parent.mkdir(parents=True, exist_ok=True)
+                          target.write_bytes(z.read(name))
+                          break
+              license_name = "License.txt"
+              if license_name in z.namelist():
+                  (root / license_name).write_bytes(z.read(license_name))
+          print("Kenney FBX models, animation clips and PNG skins imported.")
+          PY
 
       - name: Build Unity Android APK
         uses: game-ci/unity-builder@v4
