@@ -6,7 +6,6 @@ using UnityEngine.EventSystems;
 public sealed class NeighborhoodGameManager : MonoBehaviour
 {
     public static NeighborhoodGameManager Instance { get; private set; }
-
     const string MoneyKey = "Neighborhood_Money";
     const string FameKey = "Neighborhood_Fame";
     const string CompletedKey = "Neighborhood_Completed";
@@ -24,6 +23,7 @@ public sealed class NeighborhoodGameManager : MonoBehaviour
     Button talkButton;
     GameObject dialoguePanel;
     Font uiFont;
+    Sprite panelSprite, buttonSprite, coinSprite, fameSprite;
 
     void Awake()
     {
@@ -39,9 +39,29 @@ public sealed class NeighborhoodGameManager : MonoBehaviour
 
     void Start()
     {
+        LoadUiPackSprites();
         BuildInterface();
         RefreshUI();
         SetDialogue("Mahalleye hoş geldin! Esnaftan görev alabilirsin.");
+    }
+
+    void LoadUiPackSprites()
+    {
+        Sprite[] sprites = Resources.LoadAll<Sprite>("KenneyUI");
+        panelSprite = FindSprite(sprites, "panel", "window", "box", "frame");
+        buttonSprite = FindSprite(sprites, "round", "circle", "button-round", "button_circle");
+        coinSprite = FindSprite(sprites, "coin", "money");
+        fameSprite = FindSprite(sprites, "star", "medal", "badge");
+        if (buttonSprite == null) buttonSprite = FindSprite(sprites, "button");
+        Debug.Log("Kenney UI sprites loaded: " + sprites.Length);
+    }
+
+    Sprite FindSprite(Sprite[] sprites, params string[] terms)
+    {
+        foreach (string term in terms)
+            foreach (Sprite sprite in sprites)
+                if (sprite.name.ToLowerInvariant().Contains(term)) return sprite;
+        return null;
     }
 
     public void SetNearbyNpc(QuestNpc npc)
@@ -54,7 +74,6 @@ public sealed class NeighborhoodGameManager : MonoBehaviour
     {
         if (nearbyNpc == null) return;
         QuestNpc npc = nearbyNpc;
-
         if (!string.IsNullOrEmpty(ActiveQuestId))
         {
             if (ActiveQuestId != npc.QuestId)
@@ -62,14 +81,11 @@ public sealed class NeighborhoodGameManager : MonoBehaviour
                 SetDialogue("Önce aldığın görevi tamamla. Aynı anda yalnızca bir görev alabilirsin.");
                 return;
             }
-
             if (!ActiveItemCollected)
             {
                 SetDialogue(npc.NpcName + ": " + npc.WaitingLine);
                 return;
             }
-
-            // Clear the active quest before granting rewards to prevent double claims.
             string claimedId = ActiveQuestId;
             ActiveQuestId = "";
             ActiveItemCollected = false;
@@ -81,13 +97,11 @@ public sealed class NeighborhoodGameManager : MonoBehaviour
             SetDialogue(npc.NpcName + ": Helal, işi hallettin! +" + npc.MoneyReward + " TL, +" + npc.FameReward + " Nam.");
             return;
         }
-
         if (completed.Contains(npc.QuestId))
         {
             SetDialogue(npc.NpcName + ": Bu işi zaten tamamladın. Sağ ol!");
             return;
         }
-
         ActiveQuestId = npc.QuestId;
         ActiveItemCollected = false;
         SaveAll();
@@ -97,10 +111,8 @@ public sealed class NeighborhoodGameManager : MonoBehaviour
 
     public bool CanCollect(string questId)
     {
-        return !string.IsNullOrEmpty(questId) &&
-               ActiveQuestId == questId &&
-               !ActiveItemCollected &&
-               !completed.Contains(questId);
+        return !string.IsNullOrEmpty(questId) && ActiveQuestId == questId &&
+               !ActiveItemCollected && !completed.Contains(questId);
     }
 
     public void CollectItem(string questId)
@@ -151,36 +163,55 @@ public sealed class NeighborhoodGameManager : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
 
         if (FindObjectOfType<EventSystem>() == null)
-        {
-            GameObject events = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-        }
+            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
 
-        moneyText = MakeText(canvasObject.transform, "Money", "50 TL", new Vector2(0.02f, 0.94f), new Vector2(0.22f, 0.99f), 34, TextAnchor.MiddleLeft);
-        fameText = MakeText(canvasObject.transform, "Fame", "NAM  0", new Vector2(0.78f, 0.94f), new Vector2(0.98f, 0.99f), 34, TextAnchor.MiddleRight);
-        questText = MakeText(canvasObject.transform, "Quest", "AKTİF GÖREV  •  Yok", new Vector2(0.22f, 0.88f), new Vector2(0.78f, 0.95f), 27, TextAnchor.MiddleCenter);
-        dialoguePanel = MakePanel(canvasObject.transform, "DialoguePanel", new Vector2(0.16f, 0.025f), new Vector2(0.84f, 0.17f), new Color(0.035f, 0.045f, 0.06f, 0.86f));
-        dialogueText = MakeText(dialoguePanel.transform, "Dialogue", "Mahalleye hoş geldin!", new Vector2(0.04f, 0.12f), new Vector2(0.96f, 0.88f), 25, TextAnchor.MiddleLeft);
-        GameObject button = MakePanel(canvasObject.transform, "TalkButton", new Vector2(0.77f, 0.20f), new Vector2(0.96f, 0.31f), new Color(0.12f, 0.42f, 0.24f, 0.96f));
+        moneyText = MakeText(canvasObject.transform, "Money", "50 TL", new Vector2(0.02f, 0.93f), new Vector2(0.22f, 0.99f), 34, TextAnchor.MiddleLeft, coinSprite);
+        fameText = MakeText(canvasObject.transform, "Fame", "NAM  0", new Vector2(0.78f, 0.93f), new Vector2(0.98f, 0.99f), 34, TextAnchor.MiddleRight, fameSprite);
+        questText = MakeText(canvasObject.transform, "Quest", "AKTİF GÖREV  •  Yok", new Vector2(0.22f, 0.87f), new Vector2(0.78f, 0.94f), 27, TextAnchor.MiddleCenter, null);
+
+        dialoguePanel = MakePanel(canvasObject.transform, "DialoguePanel", new Vector2(0.12f, 0.025f), new Vector2(0.88f, 0.17f), new Color(0.035f, 0.045f, 0.06f, 0.92f), panelSprite);
+        dialogueText = MakeText(dialoguePanel.transform, "Dialogue", "Mahalleye hoş geldin!", new Vector2(0.04f, 0.12f), new Vector2(0.96f, 0.88f), 25, TextAnchor.MiddleLeft, null);
+
+        GameObject button = MakePanel(canvasObject.transform, "TalkButton", new Vector2(0.82f, 0.20f), new Vector2(0.96f, 0.34f), new Color(0.13f, 0.48f, 0.27f, 1f), buttonSprite);
+        RectTransform buttonRect = button.GetComponent<RectTransform>();
+        buttonRect.anchorMin = new Vector2(0.82f, 0.18f);
+        buttonRect.anchorMax = new Vector2(0.96f, 0.32f);
+        buttonRect.offsetMin = Vector2.zero; buttonRect.offsetMax = Vector2.zero;
         talkButton = button.AddComponent<Button>();
         talkButton.targetGraphic = button.GetComponent<Image>();
         talkButton.onClick.AddListener(Interact);
-        MakeText(button.transform, "TalkLabel", "KONUŞ", Vector2.zero, Vector2.one, 30, TextAnchor.MiddleCenter);
+        MakeText(button.transform, "TalkLabel", "KONUŞ", new Vector2(0.08f, 0.08f), new Vector2(0.92f, 0.92f), 25, TextAnchor.MiddleCenter, null);
         button.SetActive(false);
     }
 
-    GameObject MakePanel(Transform parent, string objectName, Vector2 anchorMin, Vector2 anchorMax, Color color)
+    GameObject MakePanel(Transform parent, string objectName, Vector2 anchorMin, Vector2 anchorMax, Color color, Sprite sprite)
     {
         GameObject panel = new GameObject(objectName, typeof(RectTransform), typeof(Image));
         panel.transform.SetParent(parent, false);
         RectTransform rect = panel.GetComponent<RectTransform>();
         rect.anchorMin = anchorMin; rect.anchorMax = anchorMax;
         rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero;
-        panel.GetComponent<Image>().color = color;
+        Image image = panel.GetComponent<Image>();
+        image.color = color;
+        if (sprite != null) { image.sprite = sprite; image.type = Image.Type.Sliced; }
         return panel;
     }
 
-    Text MakeText(Transform parent, string objectName, string value, Vector2 anchorMin, Vector2 anchorMax, int size, TextAnchor alignment)
+    Text MakeText(Transform parent, string objectName, string value, Vector2 anchorMin, Vector2 anchorMax, int size, TextAnchor alignment, Sprite icon)
     {
+        if (icon != null)
+        {
+            GameObject iconObject = new GameObject(objectName + "Icon", typeof(RectTransform), typeof(Image));
+            iconObject.transform.SetParent(parent, false);
+            RectTransform iconRect = iconObject.GetComponent<RectTransform>();
+            iconRect.anchorMin = new Vector2(anchorMin.x, 0.15f);
+            iconRect.anchorMax = new Vector2(anchorMin.x, 0.85f);
+            iconRect.sizeDelta = new Vector2(42, 0);
+            iconRect.anchoredPosition = new Vector2(22, 0);
+            iconObject.GetComponent<Image>().sprite = icon;
+            iconObject.GetComponent<Image>().preserveAspect = true;
+            anchorMin.x += 0.045f;
+        }
         GameObject textObject = new GameObject(objectName, typeof(RectTransform), typeof(Text));
         textObject.transform.SetParent(parent, false);
         RectTransform rect = textObject.GetComponent<RectTransform>();
@@ -189,6 +220,7 @@ public sealed class NeighborhoodGameManager : MonoBehaviour
         Text label = textObject.GetComponent<Text>();
         label.font = uiFont; label.text = value; label.fontSize = size;
         label.alignment = alignment; label.color = Color.white;
+        label.fontStyle = FontStyle.Bold;
         label.horizontalOverflow = HorizontalWrapMode.Wrap;
         label.verticalOverflow = VerticalWrapMode.Truncate;
         return label;
