@@ -7,6 +7,7 @@ on:
       - "UnityProject/**"
       - ".github/workflows/unity-android.yml"
       - "kenney_animated-characters-protagonists.zip"
+      - "Downtown_City_part_*.bin"
 
 concurrency:
   group: unity-android-${{ github.ref }}-${{ github.run_id }}
@@ -37,6 +38,22 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: true
+
+      - name: Reassemble and import Downtown City pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          parts=(Downtown_City_part_*.bin)
+          if [ "${#parts[@]}" -ne 12 ]; then
+            echo "::error::Expected 12 Downtown City parts, found ${#parts[@]}."
+            exit 1
+          fi
+          cat "${parts[@]}" > /tmp/Downtown_City_MegaKit.zip
+          unzip -tq /tmp/Downtown_City_MegaKit.zip
+          mkdir -p UnityProject/Assets/Imported/DowntownCity
+          unzip -oq /tmp/Downtown_City_MegaKit.zip -d UnityProject/Assets/Imported/DowntownCity
+          echo "Downtown City pack reassembled, ZIP-validated and extracted into Unity Assets."
 
       - name: Import Kenney character pack
         shell: bash
