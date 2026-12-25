@@ -10,7 +10,7 @@ public sealed class QuestNpc : MonoBehaviour
     [SerializeField] int moneyReward = 150;
     [SerializeField] int fameReward = 10;
 
-    public string QuestId => questId;
+    public void Configure(string id, string name, string description, string wait, int money, int fame)\n    {\n        questId = id; npcName = name; questDescription = description; waitingLine = wait; moneyReward = money; fameReward = fame;\n    }\n\n    public string QuestId => questId;
     public string NpcName => npcName;
     public string QuestDescription => questDescription;
     public string WaitingLine => waitingLine;
