@@ -7,6 +7,7 @@ on:
       - "UnityProject/**"
       - ".github/workflows/unity-android.yml"
       - "kenney_animated-characters-protagonists.zip"
+      - "kenney_ui-pack.zip"
       - "Downtown_City_part_*.bin"
 
 concurrency:
@@ -54,6 +55,33 @@ jobs:
           mkdir -p UnityProject/Assets/Imported/DowntownCity
           unzip -oq /tmp/Downtown_City_MegaKit.zip -d UnityProject/Assets/Imported/DowntownCity
           echo "Downtown City pack reassembled, ZIP-validated and extracted into Unity Assets."
+
+      - name: Import Kenney UI pack
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, zipfile
+          archive = pathlib.Path("kenney_ui-pack.zip")
+          if not archive.is_file():
+              raise SystemExit("Kenney UI pack ZIP is missing from repository root.")
+          destination = pathlib.Path("UnityProject/Assets/Resources/KenneyUI")
+          destination.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(archive) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt UI pack entry: {bad}")
+              for name in z.namelist():
+                  normalized = name.replace("\\", "/")
+                  relative = pathlib.PurePosixPath(normalized)
+                  if relative.is_absolute() or ".." in relative.parts:
+                      raise SystemExit(f"Unsafe path in UI pack: {name}")
+                  if name.endswith("/"):
+                      continue
+                  target = destination.joinpath(*relative.parts)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(z.read(name))
+          print("Kenney UI pack validated and imported into Assets/Resources/KenneyUI.")
+          PY
 
       - name: Import Kenney character pack
         shell: bash
