@@ -10,6 +10,8 @@ public sealed class StarterGameBootstrap : MonoBehaviour
 
     void Start()
     {
+        if (FindObjectOfType<NeighborhoodGameManager>() == null)
+            gameObject.AddComponent<NeighborhoodGameManager>();
         BuildGround();
         BuildLight();
         GameObject player = BuildPlayer();
