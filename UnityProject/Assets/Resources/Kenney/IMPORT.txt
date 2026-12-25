@@ -1,0 +1,11 @@
+Kenney Animated Characters Protagonists - import notes
+
+Copy the supplied pack's contents into these exact Unity folders:
+- Models/FBX format/*.fbx -> Assets/Resources/Kenney/Models/
+- Animations/FBX format/idle.fbx, walk.fbx, run.fbx -> Assets/Resources/Kenney/Animations/
+- Skins/*.png -> Assets/Resources/Kenney/Skins/
+
+The starter scene uses the medium body + adventurer skin for the player. Other body types and skins are loaded as NPCs.
+The included Kenney license is CC0. Keep License.txt with the assets.
+After import, open Assets/Scenes/Starter.unity and press Play. The editor script automatically configures animation FBX files as Legacy.
+Controls: WASD/arrow keys to move, Space to jump, right-mouse drag to rotate camera. On mobile, drag the left side to move, drag the right side to rotate, and use the on-screen jump button.
