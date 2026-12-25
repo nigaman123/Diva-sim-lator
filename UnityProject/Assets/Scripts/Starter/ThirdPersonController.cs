@@ -15,6 +15,8 @@ public sealed class ThirdPersonController : MonoBehaviour
     Vector3 verticalVelocity;
     Vector2 mobileMove;
     bool jumpQueued;
+    int moveFinger = -1;
+    Vector2 moveTouchOrigin;
     Animation characterAnimation;
 
     void Awake()
@@ -24,6 +26,13 @@ public sealed class ThirdPersonController : MonoBehaviour
         if (visualRoot != null) characterAnimation = visualRoot.GetComponent<Animation>();
     }
 
+    public void SetVisualRoot(GameObject model)
+    {
+        visualRoot = model != null ? model.transform : null;
+        characterAnimation = visualRoot != null ? visualRoot.GetComponent<Animation>() : null;
+    }
+
+    public void SetCamera(Transform value) => cameraTransform = value;
     public void SetMobileMove(Vector2 value) => mobileMove = Vector2.ClampMagnitude(value, 1f);
     public void QueueJump() => jumpQueued = true;
 
@@ -32,12 +41,7 @@ public sealed class ThirdPersonController : MonoBehaviour
         Vector2 input = mobileMove;
         if (Application.isMobilePlatform)
         {
-            if (Input.touchCount > 0)
-            {
-                Touch t = Input.GetTouch(0);
-                if (t.position.x < Screen.width * 0.48f && t.phase == TouchPhase.Moved)
-                    input = Vector2.ClampMagnitude(input + t.deltaPosition / 85f, 1f);
-            }
+            input = ReadMobileMove();
         }
         else
         {
@@ -66,6 +70,26 @@ public sealed class ThirdPersonController : MonoBehaviour
         verticalVelocity.y += gravity * Time.deltaTime;
         controller.Move((move * moveSpeed + verticalVelocity) * Time.deltaTime);
         UpdateAnimation(input.magnitude);
+    }
+
+    Vector2 ReadMobileMove()
+    {
+        Vector2 value = Vector2.zero;
+        for (int i = 0; i < Input.touchCount; i++)
+        {
+            Touch t = Input.GetTouch(i);
+            if (t.phase == TouchPhase.Began && t.position.x < Screen.width * 0.48f)
+            {
+                moveFinger = t.fingerId;
+                moveTouchOrigin = t.position;
+            }
+            if (t.fingerId != moveFinger) continue;
+            if (t.phase == TouchPhase.Moved || t.phase == TouchPhase.Stationary)
+                value = Vector2.ClampMagnitude((t.position - moveTouchOrigin) / 75f, 1f);
+            if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled)
+                moveFinger = -1;
+        }
+        return value;
     }
 
     void UpdateAnimation(float amount)
