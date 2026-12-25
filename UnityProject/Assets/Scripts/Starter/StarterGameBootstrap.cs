@@ -13,7 +13,7 @@ public sealed class StarterGameBootstrap : MonoBehaviour
         BuildGround();
         BuildLight();
         GameObject player = BuildPlayer();
-        BuildCamera(player.transform);
+        BuildCamera(player.transform, player.GetComponent<ThirdPersonController>());
         BuildNpcs();
         BuildMobileHud(player.GetComponent<ThirdPersonController>());
     }
@@ -80,7 +80,7 @@ public sealed class StarterGameBootstrap : MonoBehaviour
         if (clip != null) anim.AddClip(clip, clipName);
     }
 
-    void BuildCamera(Transform player)
+    void BuildCamera(Transform player, ThirdPersonController controller)
     {
         GameObject cameraObject = new GameObject("Main Camera");
         cameraObject.tag = "MainCamera";
@@ -89,6 +89,7 @@ public sealed class StarterGameBootstrap : MonoBehaviour
         cameraObject.AddComponent<AudioListener>();
         OrbitFollowCamera orbit = cameraObject.AddComponent<OrbitFollowCamera>();
         orbit.SetTarget(player);
+        controller.SetCamera(cameraObject.transform);
     }
 
     void BuildNpcs()
