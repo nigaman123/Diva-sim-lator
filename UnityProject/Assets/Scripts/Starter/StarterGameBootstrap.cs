@@ -77,6 +77,12 @@ public sealed class StarterGameBootstrap : MonoBehaviour
     void AddClip(Animation anim, string path, string clipName)
     {
         AnimationClip clip = Resources.Load<AnimationClip>(path);
+        if (clip == null)
+        {
+            GameObject source = Resources.Load<GameObject>(path);
+            Animation sourceAnimation = source != null ? source.GetComponent<Animation>() : null;
+            if (sourceAnimation != null) clip = sourceAnimation.clip;
+        }
         if (clip != null) anim.AddClip(clip, clipName);
     }
 
