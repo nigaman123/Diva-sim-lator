@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 public sealed class StarterGameBootstrap : MonoBehaviour
 {
@@ -23,6 +24,8 @@ public sealed class StarterGameBootstrap : MonoBehaviour
     {
         Screen.orientation = ScreenOrientation.LandscapeLeft;
         Application.targetFrameRate = 60;
+        if (FindObjectOfType<EventSystem>() == null)
+            new GameObject("UI EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
         savedVolume = PlayerPrefs.GetFloat(VolumeKey, 0.8f);
         muted = PlayerPrefs.GetInt(MuteKey, 0) == 1;
         ApplyAudio();
@@ -46,7 +49,7 @@ public sealed class StarterGameBootstrap : MonoBehaviour
         background.rectTransform.offsetMax = Vector2.zero;
 
         CreateText(canvasObject.transform, "GameTitle", "BIÇKIN SİMÜLATÖR", 68, new Vector2(0, 260), new Vector2(1100, 130), TextAnchor.MiddleCenter, Color.white);
-        CreateText(canvasObject.transform, "Subtitle", "MAHALLE SENİ BEKLİYOR", 25, new Vector2(0, 185), new Vector2(900, 55), new TextAnchor(), new Color(0.78f, 0.83f, 0.87f));
+        CreateText(canvasObject.transform, "Subtitle", "MAHALLE SENİ BEKLİYOR", 25, new Vector2(0, 185), new Vector2(900, 55), TextAnchor.MiddleCenter, new Color(0.78f, 0.83f, 0.87f));
 
         CreateMenuButton(canvasObject.transform, "OYNA", new Vector2(0, 35), StartGame, new Color(0.12f, 0.48f, 0.30f));
         CreateMenuButton(canvasObject.transform, "AYARLAR", new Vector2(0, -95), OpenSettings, new Color(0.16f, 0.25f, 0.36f));
