@@ -3,57 +3,93 @@ using UnityEngine;
 public sealed class OrbitFollowCamera : MonoBehaviour
 {
     [SerializeField] Transform target;
-    [SerializeField] float distance = 5.2f;
-    [SerializeField] float height = 1.6f;
+    [SerializeField] float distance = 4.6f;
+    [SerializeField] float height = 1.65f;
     [SerializeField] float sensitivity = 0.18f;
-    [SerializeField] float smooth = 12f;
-    float yaw;
-    float pitch = 15f;
+    [SerializeField] float smooth = 10f;
+    [SerializeField] float returnDelay = 6f;
+    [SerializeField] float defaultPitch = 10f;
+
+    float yawOffset;
+    float pitchOffset;
+    float lastLookTime;
     int activeTouch = -1;
-    Vector2 lastTouch;
+    Vector2 lastMousePosition;
 
     public void SetTarget(Transform value) => target = value;
 
     void LateUpdate()
     {
-        ReadLookInput();
         if (target == null) return;
-        pitch = Mathf.Clamp(pitch, -8f, 62f);
+
+        ReadLookInput();
+
+        // After the player stops adjusting the camera, smoothly return to
+        // the normal over-the-shoulder view behind the character.
+        if (Time.unscaledTime - lastLookTime >= returnDelay)
+        {
+            yawOffset = Mathf.LerpAngle(yawOffset, 0f, smooth * Time.deltaTime);
+            pitchOffset = Mathf.Lerp(pitchOffset, 0f, smooth * Time.deltaTime);
+        }
+
+        float yaw = target.eulerAngles.y + yawOffset;
+        float pitch = Mathf.Clamp(defaultPitch + pitchOffset, -8f, 62f);
         Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
         Vector3 focus = target.position + Vector3.up * height;
         Vector3 desired = focus - rotation * Vector3.forward * distance;
+
+        // Smooth movement only: no camera bob or walking shake.
         transform.position = Vector3.Lerp(transform.position, desired, smooth * Time.deltaTime);
-        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(focus - transform.position), smooth * Time.deltaTime);
+        transform.rotation = Quaternion.Slerp(
+            transform.rotation,
+            Quaternion.LookRotation(focus - transform.position),
+            smooth * Time.deltaTime
+        );
     }
 
     void ReadLookInput()
     {
-        if (Input.GetMouseButtonDown(0)) lastTouch = Input.mousePosition;
-        if (Input.GetMouseButton(0) && !Application.isMobilePlatform)
+        if (!Application.isMobilePlatform)
         {
-            Vector2 p = Input.mousePosition;
-            Vector2 delta = p - lastTouch;
-            if (lastTouch.x > Screen.width * 0.48f) ApplyLook(delta);
-            lastTouch = p;
+            if (Input.GetMouseButtonDown(0))
+                lastMousePosition = Input.mousePosition;
+
+            if (Input.GetMouseButton(0))
+            {
+                Vector2 position = Input.mousePosition;
+                if (lastMousePosition.x >= Screen.width * 0.48f)
+                    ApplyLook(position - lastMousePosition);
+                lastMousePosition = position;
+            }
+            return;
         }
 
-        if (!Application.isMobilePlatform) return;
         for (int i = 0; i < Input.touchCount; i++)
         {
-            Touch t = Input.GetTouch(i);
-            if (t.position.x < Screen.width * 0.48f) continue;
-            if (t.phase == TouchPhase.Began) { activeTouch = t.fingerId; lastTouch = t.position; }
-            else if (t.fingerId == activeTouch)
+            Touch touch = Input.GetTouch(i);
+
+            if (touch.phase == TouchPhase.Began &&
+                touch.position.x >= Screen.width * 0.48f)
             {
-                if (t.phase == TouchPhase.Moved) { ApplyLook(t.deltaPosition); lastTouch = t.position; }
-                if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) activeTouch = -1;
+                activeTouch = touch.fingerId;
             }
+
+            if (touch.fingerId != activeTouch) continue;
+
+            if (touch.phase == TouchPhase.Moved)
+                ApplyLook(touch.deltaPosition);
+
+            if (touch.phase == TouchPhase.Ended ||
+                touch.phase == TouchPhase.Canceled)
+                activeTouch = -1;
         }
     }
 
     void ApplyLook(Vector2 delta)
     {
-        yaw += delta.x * sensitivity;
-        pitch -= delta.y * sensitivity;
+        if (delta.sqrMagnitude < 0.01f) return;
+        yawOffset += delta.x * sensitivity;
+        pitchOffset -= delta.y * sensitivity;
+        lastLookTime = Time.unscaledTime;
     }
 }
