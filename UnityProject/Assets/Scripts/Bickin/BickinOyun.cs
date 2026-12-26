@@ -11,6 +11,9 @@ public sealed class BickinOyun : MonoBehaviour
     public IReadOnlyList<Transform> Esnaflar => esnaflar;
     public IReadOnlyList<Transform> GezenNpc => gezenNpc;
 
+    void OnEnable() { Debug.Log("BickinOyun OnEnable: aktif."); }
+    void OnDisable() { Debug.Log("BickinOyun OnDisable: pasif."); }
+
     void Awake()
     {
         legacyAnimation = GetComponentInChildren<Animation>(true);
@@ -32,6 +35,7 @@ public sealed class BickinOyun : MonoBehaviour
             else if (ad.IndexOf("NPC", StringComparison.OrdinalIgnoreCase) >= 0)
                 gezenNpc.Add(t);
         }
+        Debug.Log("BickinOyun Tara: esnaf=" + esnaflar.Count + ", gezenNPC=" + gezenNpc.Count);
     }
 
     public void Konus() { OynatLegacy("talk", "idle"); }
