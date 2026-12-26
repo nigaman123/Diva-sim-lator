@@ -4,6 +4,16 @@ using UnityEngine.EventSystems;
 [DefaultExecutionOrder(-100)]
 public sealed class BickinSahne : MonoBehaviour
 {
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void EnsureRuntimeBootstrap()
+    {
+        if (FindFirstObjectByType<BickinSahne>() != null) return;
+        var bootstrap = new GameObject("Bickin Scene Bootstrap");
+        DontDestroyOnLoad(bootstrap);
+        bootstrap.AddComponent<BickinSahne>();
+        Debug.Log("Bickin bootstrap: BickinSahne ilk sahne yüklenince otomatik başlatıldı.");
+    }
+
     const string PlayerModel = "Kenney/Models/character-medium";
     const string PlayerSkin = "Kenney/Skins/adventurer";
     const string Idle = "Kenney/Animations/idle";
