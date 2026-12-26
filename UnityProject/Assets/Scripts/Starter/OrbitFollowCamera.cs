@@ -42,14 +42,13 @@ public sealed class OrbitFollowCamera : MonoBehaviour
             - orbitRotation * Vector3.forward * distance
             + orbitRotation * Vector3.right * shoulderOffset;
 
-        Vector3 smoothed = Vector3.Lerp(transform.position, desired, smooth * Time.unscaledDeltaTime);
-        transform.position = ResolveCameraCollision(focus, smoothed, desired);
+        transform.position = ResolveCameraCollision(focus, desired);
         Vector3 lookDirection = focus - transform.position;
         if (lookDirection.sqrMagnitude > 0.001f)
             transform.rotation = Quaternion.LookRotation(lookDirection, Vector3.up);
     }
 
-    Vector3 ResolveCameraCollision(Vector3 focus, Vector3 smoothedPosition, Vector3 desiredPosition)
+    Vector3 ResolveCameraCollision(Vector3 focus, Vector3 desiredPosition)
     {
         Vector3 toDesired = desiredPosition - focus;
         float castDistance = toDesired.magnitude;
