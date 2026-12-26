@@ -72,8 +72,11 @@ public sealed class StarterMobileHud : MonoBehaviour
                 {
                     Vector2 guiTouchPosition = new Vector2(touch.position.x, Screen.height - touch.position.y);
                     Vector2 delta = guiTouchPosition - joystickCenter;
-                    moveInput = Vector2.ClampMagnitude(delta / radius, 1f);
-                    joystickKnob = joystickCenter + moveInput * radius;
+                    // GUI Y ekseni yukarıdan aşağıya, dokunmatik Y ekseni aşağıdan yukarıya artar.
+                    // Görsel top parmağı izler; karakter girdisinde yukarı yön pozitif kalır.
+                    Vector2 fingerDelta = Vector2.ClampMagnitude(delta, radius);
+                    joystickKnob = joystickCenter + fingerDelta;
+                    moveInput = new Vector2(fingerDelta.x, -fingerDelta.y) / radius;
                     moveFound = true;
                 }
             }
