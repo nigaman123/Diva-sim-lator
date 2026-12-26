@@ -15,12 +15,20 @@ public sealed class BickinSahne : MonoBehaviour
 
     void Start()
     {
-        Screen.orientation = ScreenOrientation.LandscapeLeft;
+        Screen.autorotateToPortrait = false;
+        Screen.autorotateToPortraitUpsideDown = false;
+        Screen.autorotateToLandscapeLeft = true;
+        Screen.autorotateToLandscapeRight = true;
+        Screen.orientation = ScreenOrientation.AutoRotation;
         Application.targetFrameRate = 60;
+        Debug.Log("Bickin boot: yatay ekran ayarları uygulandı.");
         if (FindFirstObjectByType<EventSystem>() == null)
             new GameObject("UI EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
 
+        foreach (var legacy in FindObjectsByType<StarterGameBootstrap>(FindObjectsSortMode.None)) legacy.enabled = false;
+        foreach (var oldCamera in FindObjectsByType<OrbitFollowCamera>(FindObjectsSortMode.None)) oldCamera.enabled = false;
         BuildGround();
+        BuildCity();
         BuildLighting();
         var manager = new GameObject("Bickin Game Manager");
         manager.AddComponent<NeighborhoodGameManager>();
@@ -28,8 +36,9 @@ public sealed class BickinSahne : MonoBehaviour
         GameObject player = BuildCharacter("Player", PlayerModel, PlayerSkin, new Vector3(0f, 0.05f, 0f));
         if (player == null) { Debug.LogError("Bickin: Kenney player model not found in Resources."); return; }
         player.tag = "Player";
+        ScaleCharacterToHeight(player.transform.GetChild(0), 1.8f);
         var cc = player.AddComponent<CharacterController>();
-        cc.height = 1.75f; cc.radius = 0.32f; cc.center = new Vector3(0f, 0.88f, 0f);
+        cc.height = 1.8f; cc.radius = 0.32f; cc.center = new Vector3(0f, 0.9f, 0f);
         var movement = player.AddComponent<ThirdPersonController>();
         movement.SetVisualRoot(player.transform.GetChild(0).gameObject);
 
@@ -41,10 +50,42 @@ public sealed class BickinSahne : MonoBehaviour
         var orbit = cameraObject.AddComponent<OrbitFollowCamera>();
         orbit.SetTarget(player.transform);
         movement.SetCamera(cameraObject.transform);
+        cameraObject.transform.position = player.transform.position + new Vector3(-0.32f, 1.28f, -4.2f);
+        cameraObject.transform.LookAt(player.transform.position + Vector3.up * 1.28f);
 
         BuildEsnaflar();
         new GameObject("Mobile Controls").AddComponent<StarterMobileHud>().SetPlayer(movement);
         player.AddComponent<BickinOyun>();
+        Debug.Log("Bickin boot: Player bulundu ve oluşturuldu; BickinOyun=" + player.GetComponent<BickinOyun>().enabled + "; HUD=" + (FindFirstObjectByType<StarterMobileHud>() != null) + "; kamera tek OrbitFollowCamera ile yönetiliyor.");
+    }
+
+
+    void BuildCity()
+    {
+        GameObject cityPrefab = Resources.Load<GameObject>("BickinCity/City");
+        if (cityPrefab != null)
+        {
+            Instantiate(cityPrefab, Vector3.zero, Quaternion.identity);
+            Debug.Log("Bickin city: Downtown City prefab sahneye eklendi.");
+        }
+        else Debug.LogError("Bickin city: Resources/BickinCity/City.prefab bulunamadı.");
+    }
+
+    void ScaleCharacterToHeight(Transform model, float targetHeight)
+    {
+        if (model == null) return;
+        var renderers = model.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0) return;
+        Bounds bounds = renderers[0].bounds;
+        foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+        float currentHeight = bounds.size.y;
+        if (currentHeight <= 0.001f) return;
+        model.localScale *= targetHeight / currentHeight;
+        renderers = model.GetComponentsInChildren<Renderer>(true);
+        bounds = renderers[0].bounds;
+        foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+        model.position += Vector3.up * (model.position.y - bounds.min.y);
+        Debug.Log("Bickin player model scale: targetHeight=" + targetHeight.ToString("F2") + "m; feet aligned.");
     }
 
     void BuildGround()
