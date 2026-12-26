@@ -46,7 +46,8 @@ public sealed class OrbitFollowCamera : MonoBehaviour
         for (int i = 0; i < Input.touchCount; i++)
         {
             Touch t = Input.GetTouch(i);
-            if (t.phase == TouchPhase.Began && t.position.x >= Screen.width * 0.48f) activeTouch = t.fingerId;
+            bool jumpArea = t.position.x > Screen.width * 0.72f && t.position.y < Screen.height * 0.58f;
+            if (t.phase == TouchPhase.Began && t.position.x >= Screen.width * 0.48f && !jumpArea) activeTouch = t.fingerId;
             if (t.fingerId != activeTouch) continue;
             if (t.phase == TouchPhase.Moved) ApplyLook(t.deltaPosition);
             if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) activeTouch = -1;
