@@ -11,8 +11,21 @@ public sealed class StarterMobileHud : MonoBehaviour
     bool joystickActive;
     GUIStyle jumpStyle;
     bool loggedHud;
+    bool gameStarted;
 
     public void SetPlayer(ThirdPersonController value) => player = value;
+    public void SetGameStarted(bool value)
+    {
+        gameStarted = value;
+        if (!value)
+        {
+            moveInput = Vector2.zero;
+            joystickActive = false;
+            joystickKnob = joystickCenter;
+            if (player != null) player.SetMobileMove(Vector2.zero);
+        }
+        Debug.Log("Bickin HUD state: gameStarted=" + gameStarted + "; player=" + (player != null));
+    }
 
     void Awake()
     {
@@ -30,7 +43,7 @@ public sealed class StarterMobileHud : MonoBehaviour
 
     void Update()
     {
-        if (player == null || !BickinMenu.GameStarted) { moveInput = Vector2.zero; if (player != null) player.SetMobileMove(Vector2.zero); return; }
+        if (player == null || !gameStarted) { moveInput = Vector2.zero; if (player != null) player.SetMobileMove(Vector2.zero); return; }
         if (Application.isMobilePlatform) ReadTouches();
         else
         {
@@ -93,7 +106,7 @@ public sealed class StarterMobileHud : MonoBehaviour
 
     void OnGUI()
     {
-        if (player == null || !BickinMenu.GameStarted) return;
+        if (player == null || !gameStarted) return;
         if (!loggedHud)
         {
             loggedHud = true;
