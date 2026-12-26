@@ -18,12 +18,15 @@ public sealed class ThirdPersonController : MonoBehaviour
     int moveFinger = -1;
     Vector2 moveTouchOrigin;
     Animation characterAnimation;
+    BickinOyun bickinOyun;
+    bool jumpAnimationActive;
 
     void Awake()
     {
         controller = GetComponent<CharacterController>();
         if (visualRoot == null && transform.childCount > 0) visualRoot = transform.GetChild(0);
         if (visualRoot != null) characterAnimation = visualRoot.GetComponent<Animation>();
+        bickinOyun = GetComponent<BickinOyun>();
     }
 
     public void SetVisualRoot(GameObject model)
@@ -65,11 +68,20 @@ public sealed class ThirdPersonController : MonoBehaviour
         bool pressedJump = jumpQueued || (!Application.isMobilePlatform && Input.GetButtonDown("Jump"));
         jumpQueued = false;
         if (pressedJump && controller.isGrounded)
+        {
             verticalVelocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            if (characterAnimation != null && characterAnimation["jump"] != null)
+            {
+                characterAnimation.CrossFade("jump", 0.08f);
+                jumpAnimationActive = true;
+            }
+            if (bickinOyun != null) bickinOyun.ZiplamaAnimasyonu();
+        }
 
         verticalVelocity.y += gravity * Time.deltaTime;
         controller.Move((move * moveSpeed + verticalVelocity) * Time.deltaTime);
-        UpdateAnimation(input.magnitude);
+        if (jumpAnimationActive && (controller.isGrounded || verticalVelocity.y <= 0f)) jumpAnimationActive = false;
+        if (!jumpAnimationActive) UpdateAnimation(input.magnitude);
     }
 
     Vector2 ReadMobileMove()
@@ -94,7 +106,7 @@ public sealed class ThirdPersonController : MonoBehaviour
 
     void UpdateAnimation(float amount)
     {
-        if (characterAnimation == null) return;
+        if (characterAnimation == null || jumpAnimationActive) return;
         string state = amount > 0.65f ? "run" : amount > 0.08f ? "walk" : "idle";
         if (characterAnimation[state] != null && !characterAnimation.IsPlaying(state))
             characterAnimation.CrossFade(state, 0.15f);
