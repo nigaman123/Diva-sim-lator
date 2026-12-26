@@ -47,8 +47,8 @@ public static class BickinCityBuilder
         var root = new GameObject("Downtown City - Bickin");
         var roadMat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
         roadMat.color = new Color(0.16f, 0.17f, 0.18f);
-        MakeRoad(root.transform, "Main Road North-South", new Vector3(0f, -0.04f, 0f), new Vector3(2.8f, 1f, 52f), roadMat);
-        MakeRoad(root.transform, "Main Road East-West", new Vector3(0f, -0.035f, 0f), new Vector3(52f, 1f, 2.8f), roadMat);
+        MakeRoad(root.transform, "Main Road North-South", new Vector3(0f, -0.06f, 0f), new Vector3(2.8f, 0.1f, 52f), roadMat);
+        MakeRoad(root.transform, "Main Road East-West", new Vector3(0f, -0.06f, 0f), new Vector3(52f, 0.1f, 2.8f), roadMat);
 
         int roadCount = 0;
         foreach (var asset in roads.Take(8))
@@ -76,7 +76,7 @@ public static class BickinCityBuilder
         }
 
         // Ground and curb strips guarantee a continuous walkable street surface.
-        MakeRoad(root.transform, "City Ground", new Vector3(0f, -0.12f, 0f), new Vector3(62f, 1f, 62f), roadMat);
+        MakeRoad(root.transform, "City Ground", new Vector3(0f, -0.12f, 0f), new Vector3(62f, 0.2f, 62f), roadMat);
         GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, OutputPrefab);
         UnityEngine.Object.DestroyImmediate(root);
         AssetDatabase.SaveAssets();
