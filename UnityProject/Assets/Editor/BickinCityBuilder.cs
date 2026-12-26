@@ -3,23 +3,26 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
-using UnityEditor.SceneManagement;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 [InitializeOnLoad]
-public static class BickinCityBuilder
+public class BickinCityBuilder : IPreprocessBuildWithReport
 {
     const string Source = "Assets/Imported/DowntownCity";
     const string OutputFolder = "Assets/Resources/BickinCity";
     const string OutputPrefab = OutputFolder + "/City.prefab";
     static bool ran;
+    public int callbackOrder => 0;
+    public void OnPreprocessBuild(BuildReport report) { BuildCityPrefab(); }
 
     static BickinCityBuilder()
     {
         EditorApplication.delayCall += BuildCityPrefab;
     }
 
-    static void BuildCityPrefab()
+    public static void BuildCityPrefab()
     {
         if (ran || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
         ran = true;
@@ -45,8 +48,14 @@ public static class BickinCityBuilder
         EnsureFolder("Assets/Resources");
         EnsureFolder(OutputFolder);
         var root = new GameObject("Downtown City - Bickin");
-        var roadMat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
-        roadMat.color = new Color(0.16f, 0.17f, 0.18f);
+        const string roadMaterialPath = OutputFolder + "/CityRoad.mat";
+        var roadMat = AssetDatabase.LoadAssetAtPath<Material>(roadMaterialPath);
+        if (roadMat == null)
+        {
+            roadMat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+            roadMat.color = new Color(0.16f, 0.17f, 0.18f);
+            AssetDatabase.CreateAsset(roadMat, roadMaterialPath);
+        }
         MakeRoad(root.transform, "Main Road North-South", new Vector3(0f, -0.06f, 0f), new Vector3(2.8f, 0.1f, 52f), roadMat);
         MakeRoad(root.transform, "Main Road East-West", new Vector3(0f, -0.06f, 0f), new Vector3(52f, 0.1f, 2.8f), roadMat);
 
