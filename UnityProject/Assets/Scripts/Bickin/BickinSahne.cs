@@ -33,7 +33,7 @@ public sealed class BickinSahne : MonoBehaviour
         var manager = new GameObject("Bickin Game Manager");
         manager.AddComponent<NeighborhoodGameManager>();
 
-        GameObject player = BuildCharacter("Player", PlayerModel, PlayerSkin, new Vector3(0f, 0.05f, 0f));
+        GameObject player = BuildCharacter("Player", PlayerModel, PlayerSkin, Vector3.zero);
         if (player == null) { Debug.LogError("Bickin: Kenney player model not found in Resources."); return; }
         player.tag = "Player";
         ScaleCharacterToHeight(player.transform.GetChild(0), 1.8f);
@@ -90,6 +90,7 @@ public sealed class BickinSahne : MonoBehaviour
 
     void BuildGround()
     {
+        if (Resources.Load<GameObject>("BickinCity/City") != null) return;
         var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
         ground.name = "Mahalle Zemini";
         ground.transform.localScale = new Vector3(12f, 1f, 12f);
