@@ -128,6 +128,7 @@ public sealed class BickinSahne : MonoBehaviour
             trigger.radius = 2.5f;
             npc.AddComponent<QuestNpc>().Configure(ids[i], names[i], descriptions[i],
                 "Görev eşyasını alıp geri getir.", 150 + i * 50, 10 + i * 5);
+            npc.AddComponent<BickinDukkan>().Kur(names[i]);
 
             var pickup = GameObject.CreatePrimitive(PrimitiveType.Cube);
             pickup.name = "Görev Eşyası - " + names[i];
