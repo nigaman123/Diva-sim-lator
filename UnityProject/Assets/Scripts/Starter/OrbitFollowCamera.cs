@@ -18,6 +18,7 @@ public sealed class OrbitFollowCamera : MonoBehaviour
     float pitchOffset;
     int activeTouch = -1;
     Vector2 lastMousePosition;
+    bool snapNextFrame;
 
     public void SetTarget(Transform value) => target = value;
 
@@ -42,13 +43,17 @@ public sealed class OrbitFollowCamera : MonoBehaviour
             - orbitRotation * Vector3.forward * distance
             + orbitRotation * Vector3.right * shoulderOffset;
 
-        transform.position = ResolveCameraCollision(focus, desired);
+        bool snap = snapNextFrame;
+        snapNextFrame = false;
+        transform.position = ResolveCameraCollision(focus, desired, snap);
         Vector3 lookDirection = focus - transform.position;
         if (lookDirection.sqrMagnitude > 0.001f)
             transform.rotation = Quaternion.LookRotation(lookDirection, Vector3.up);
     }
 
-    Vector3 ResolveCameraCollision(Vector3 focus, Vector3 desiredPosition)
+    public void SnapToTarget() => snapNextFrame = true;
+
+    Vector3 ResolveCameraCollision(Vector3 focus, Vector3 desiredPosition, bool snap)
     {
         Vector3 toDesired = desiredPosition - focus;
         float castDistance = toDesired.magnitude;
@@ -72,7 +77,7 @@ public sealed class OrbitFollowCamera : MonoBehaviour
         }
 
         Vector3 safeDesired = focus + direction * allowedDistance;
-        Vector3 candidate = Vector3.Lerp(transform.position, safeDesired, smooth * Time.unscaledDeltaTime);
+        Vector3 candidate = snap ? safeDesired : Vector3.Lerp(transform.position, safeDesired, smooth * Time.unscaledDeltaTime);
 
         // Re-check the smoothed path so camera interpolation cannot pass through a wall.
         Vector3 fromFocus = candidate - focus;
