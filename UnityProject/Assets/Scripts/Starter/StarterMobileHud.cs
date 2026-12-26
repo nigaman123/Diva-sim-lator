@@ -30,7 +30,7 @@ public sealed class StarterMobileHud : MonoBehaviour
 
     void Update()
     {
-        if (player == null) return;
+        if (player == null || !BickinMenu.GameStarted) { moveInput = Vector2.zero; if (player != null) player.SetMobileMove(Vector2.zero); return; }
         if (Application.isMobilePlatform) ReadTouches();
         else
         {
@@ -89,7 +89,7 @@ public sealed class StarterMobileHud : MonoBehaviour
 
     void OnGUI()
     {
-        if (player == null) return;
+        if (player == null || !BickinMenu.GameStarted) return;
         if (!loggedHud)
         {
             loggedHud = true;
