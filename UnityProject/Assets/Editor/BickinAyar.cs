@@ -12,10 +12,7 @@ static class BickinAyar
         PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
         PlayerSettings.allowedAutorotateToLandscapeLeft = true;
         PlayerSettings.allowedAutorotateToLandscapeRight = true;
-        PlayerSettings.Android.minSdkVersion = Android最低Sdk();
         AssetDatabase.SaveAssets();
     }
-
-    static Android最低Sdk() => PlayerSettings.Android.minSdkVersion;
 }
 #endif
