@@ -70,7 +70,8 @@ public sealed class StarterMobileHud : MonoBehaviour
                 }
                 else
                 {
-                    Vector2 delta = touch.position - joystickCenter;
+                    Vector2 guiTouchPosition = new Vector2(touch.position.x, Screen.height - touch.position.y);
+                    Vector2 delta = guiTouchPosition - joystickCenter;
                     moveInput = Vector2.ClampMagnitude(delta / radius, 1f);
                     joystickKnob = joystickCenter + moveInput * radius;
                     moveFound = true;
