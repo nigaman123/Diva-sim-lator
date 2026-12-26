@@ -9,6 +9,9 @@ public sealed class BickinSahne : MonoBehaviour
     const string Idle = "Kenney/Animations/idle";
     const string Walk = "Kenney/Animations/walk";
     const string Run = "Kenney/Animations/run";
+    const string Jump = "Kenney/Animations/jump";
+    const string Talk = "Kenney/Animations/talk";
+    const string Punch = "Kenney/Animations/punch";
 
     void Start()
     {
@@ -91,6 +94,9 @@ public sealed class BickinSahne : MonoBehaviour
         AddAnimation(animation, Idle, "idle");
         AddAnimation(animation, Walk, "walk");
         AddAnimation(animation, Run, "run");
+        AddAnimation(animation, Jump, "jump");
+        AddAnimation(animation, Talk, "talk");
+        AddAnimation(animation, Punch, "punch");
         if (animation["idle"] != null) animation.Play("idle");
         return root;
     }
