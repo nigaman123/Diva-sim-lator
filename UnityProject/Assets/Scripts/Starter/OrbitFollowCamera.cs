@@ -90,11 +90,10 @@ public sealed class OrbitFollowCamera : MonoBehaviour
             if (hitTransform == null || hitTransform == target || hitTransform.IsChildOf(target)) continue;
             float safeDistance = Mathf.Max(minimumDistance, hit.distance - collisionPadding);
             if (safeDistance < candidateDistance)
-                candidate = focus + (fromFocus / candidateDistance) * safeDistance;
-            break;
+                candidateDistance = safeDistance;
         }
 
-        return candidate;
+        return focus + (fromFocus.normalized * candidateDistance);
     }
 
     void ReadLookInput()
