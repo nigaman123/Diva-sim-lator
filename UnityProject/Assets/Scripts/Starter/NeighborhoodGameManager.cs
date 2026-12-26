@@ -74,6 +74,14 @@ public sealed class NeighborhoodGameManager : MonoBehaviour
     {
         if (nearbyNpc == null) return;
         QuestNpc npc = nearbyNpc;
+        var playerObject = GameObject.FindGameObjectWithTag("Player");
+        if (playerObject != null)
+        {
+            var playerGame = playerObject.GetComponent<BickinOyun>();
+            if (playerGame != null) playerGame.Konus();
+        }
+        var npcAnimation = npc.GetComponentInChildren<Animation>(true);
+        if (npcAnimation != null && npcAnimation["talk"] != null) npcAnimation.CrossFade("talk", 0.1f);
         if (!string.IsNullOrEmpty(ActiveQuestId))
         {
             if (ActiveQuestId != npc.QuestId)
