@@ -27,13 +27,22 @@ public sealed class BickinSahne : MonoBehaviour
 
         foreach (var legacy in FindObjectsByType<StarterGameBootstrap>(FindObjectsSortMode.None)) legacy.enabled = false;
         foreach (var oldCamera in FindObjectsByType<OrbitFollowCamera>(FindObjectsSortMode.None)) oldCamera.enabled = false;
+        // Eski sahneden kalan kameraları kapat; bu sahnede tek aktif kamera oluşturulacak.
+        foreach (var existingCamera in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+        {
+            existingCamera.enabled = false;
+            var oldListener = existingCamera.GetComponent<AudioListener>();
+            if (oldListener != null) oldListener.enabled = false;
+        }
         BuildGround();
         BuildCity();
         BuildLighting();
         var manager = new GameObject("Bickin Game Manager");
         manager.AddComponent<NeighborhoodGameManager>();
 
-        GameObject player = BuildCharacter("Player", PlayerModel, PlayerSkin, Vector3.zero);
+        // Şehir prefabındaki ana kuzey-güney yolunun açık orta şeridi.
+        Vector3 spawnPoint = new Vector3(0f, 0.03f, 0f);
+        GameObject player = BuildCharacter("Player", PlayerModel, PlayerSkin, spawnPoint);
         if (player == null) { Debug.LogError("Bickin: Kenney player model not found in Resources."); return; }
         player.tag = "Player";
         ScaleCharacterToHeight(player.transform.GetChild(0), 1.8f);
@@ -49,9 +58,11 @@ public sealed class BickinSahne : MonoBehaviour
         cameraObject.AddComponent<AudioListener>();
         var orbit = cameraObject.AddComponent<OrbitFollowCamera>();
         orbit.SetTarget(player.transform);
+        orbit.Configure(5f, 1.28f, 20f);
         movement.SetCamera(cameraObject.transform);
-        cameraObject.transform.position = player.transform.position + new Vector3(-0.32f, 1.28f, -4.2f);
+        cameraObject.transform.position = player.transform.position + new Vector3(-0.18f, 2.9f, -4.6f);
         cameraObject.transform.LookAt(player.transform.position + Vector3.up * 1.28f);
+        Debug.Log("Bickin spawn: açık ana yol üzerinde " + spawnPoint + "; kamera hedefi göğüs hizası, mesafe=5m, pitch=20 derece, SphereCast açık.");
 
         BuildEsnaflar();
         new GameObject("Mobile Controls").AddComponent<StarterMobileHud>().SetPlayer(movement);
