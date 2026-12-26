@@ -161,8 +161,23 @@ public class BickinMenu : MonoBehaviour
         {
             gosterildi = true;
             Time.timeScale = 1f;
+            if (!oyuncu)
+            {
+                var p = GameObject.FindWithTag("Player");
+                if (!p) p = GameObject.Find("Player");
+                if (p) oyuncu = p.transform;
+            }
+            if (!oyun && oyuncu) oyun = oyuncu.GetComponent<BickinOyun>();
             if (oyun) oyun.enabled = true;
-            Debug.Log("Bickin menu: OYNA; BickinOyun enabled=" + (oyun != null && oyun.enabled));
+            var controller = oyuncu ? oyuncu.GetComponent<ThirdPersonController>() : null;
+            if (controller) controller.enabled = true;
+            var hud = FindFirstObjectByType<StarterMobileHud>();
+            if (hud) hud.SetGameStarted(true);
+            var followCamera = FindFirstObjectByType<OrbitFollowCamera>();
+            if (followCamera) followCamera.SnapToTarget();
+            Debug.Log("Bickin menu: OYNA; timeScale=" + Time.timeScale +
+                "; controller=" + (controller != null && controller.enabled) +
+                "; HUD=" + (hud != null) + "; cameraSnap=" + (followCamera != null));
         }
         if (GUI.Button(new Rect(bx, by + bh * 1.28f, bw, bh), "ÇIKIŞ", buttonStyle))
             Application.Quit();
