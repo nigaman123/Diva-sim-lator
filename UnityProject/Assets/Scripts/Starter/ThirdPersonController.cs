@@ -75,6 +75,7 @@ public sealed class ThirdPersonController : MonoBehaviour
                 characterAnimation.CrossFade("jump", 0.08f);
                 jumpAnimationActive = true;
             }
+            if (bickinOyun == null) bickinOyun = GetComponent<BickinOyun>();
             if (bickinOyun != null) bickinOyun.ZiplamaAnimasyonu();
         }
 
