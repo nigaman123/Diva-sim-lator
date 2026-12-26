@@ -4,6 +4,7 @@ using UnityEngine;
 public class BickinMenu : MonoBehaviour
 {
     static bool gosterildi;
+    public static bool GameStarted => gosterildi;
     Transform oyuncu;
     BickinOyun oyun;
     Texture2D panelTexture;
