@@ -111,7 +111,7 @@ public sealed class BickinSahne : MonoBehaviour
     {
         string[] models = { "Kenney/Models/character-small", "Kenney/Models/character-large", "Kenney/Models/character-feminine" };
         string[] skins = { "Kenney/Skins/skater-masculine", "Kenney/Skins/criminal-masculine", "Kenney/Skins/cyborg-feminine" };
-        string[] names = { "NPC Esnaf Kahveci Rüstem", "NPC Esnaf Bakkal Cemil", "NPC Esnaf Tamirci İsmail" };
+        string[] names = { "Cay Ocagi Esnaf Rüstem", "Bakkal Esnaf Cemil", "Tamirci Esnaf İsmail" };
         string[] ids = { "kahveci_teslimat", "bakkal_paket", "tamirci_parca" };
         string[] descriptions = {
             "Kahvehaneye gereken malzemeyi alıp getir.",
@@ -137,5 +137,55 @@ public sealed class BickinSahne : MonoBehaviour
             pickup.AddComponent<QuestPickup>().Configure(ids[i]);
             pickup.GetComponent<Renderer>().material.color = new Color(0.85f, 0.62f, 0.22f);
         }
+
+        // Gezen NPC'ler esnaf değildir; görev/ödül sistemi bunları esnaf olarak görmez.
+        string[] gezginAdlari = { "NPC Mahalleli 1", "NPC Mahalleli 2", "NPC Mahalleli 3" };
+        string[] gezginModeller = { "Kenney/Models/character-medium", "Kenney/Models/character-small", "Kenney/Models/character-large" };
+        string[] gezginKostumleri = { "Kenney/Skins/adventurer", "Kenney/Skins/skater-masculine", "Kenney/Skins/criminal-masculine" };
+        Vector3[] gezginKonumlari = { new Vector3(-5f, 0f, -2f), new Vector3(5f, 0f, 4f), new Vector3(-4f, 0f, 5f) };
+        for (int i = 0; i < gezginAdlari.Length; i++)
+        {
+            var gezgin = BuildCharacter(gezginAdlari[i], gezginModeller[i], gezginKostumleri[i], gezginKonumlari[i]);
+            if (gezgin != null) gezgin.AddComponent<BickinGezgin>();
+        }
+    }
+}
+
+public sealed class BickinGezgin : MonoBehaviour
+{
+    Vector3 hedef;
+    float bekleme;
+    Animation anim;
+
+    void Start()
+    {
+        hedef = transform.position + new Vector3(2f, 0f, 1.5f);
+        anim = GetComponentInChildren<Animation>(true);
+    }
+
+    void Update()
+    {
+        Vector3 fark = hedef - transform.position;
+        fark.y = 0f;
+        if (fark.sqrMagnitude < 0.3f || bekleme <= 0f)
+        {
+            if (fark.sqrMagnitude < 0.3f)
+            {
+                hedef = transform.position + new Vector3(Random.Range(-3f, 3f), 0f, Random.Range(-3f, 3f));
+                hedef.x = Mathf.Clamp(hedef.x, -12f, 12f);
+                hedef.z = Mathf.Clamp(hedef.z, -12f, 12f);
+                bekleme = Random.Range(2f, 5f);
+            }
+        }
+        bekleme -= Time.deltaTime;
+        fark = hedef - transform.position;
+        fark.y = 0f;
+        if (fark.sqrMagnitude > 0.1f)
+        {
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(fark), 4f * Time.deltaTime);
+            transform.position += transform.forward * (1.1f * Time.deltaTime);
+            if (anim != null && anim["walk"] != null && !anim.IsPlaying("walk")) anim.CrossFade("walk", 0.15f);
+        }
+        else if (anim != null && anim["idle"] != null && !anim.IsPlaying("idle")) anim.CrossFade("idle", 0.15f);
     }
 }
