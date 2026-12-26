@@ -133,7 +133,7 @@ jobs:
           targetPlatform: Android
           androidExportType: androidPackage
           androidTargetSdkVersion: AndroidApiLevel34
-          buildName: NewUnityProject
+          buildName: BickinSimulator
           buildsPath: build
           allowDirtyBuild: true
 
@@ -153,4 +153,4 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-# Rebuild after the QuestNpc C# compilation fix.
+# Bickin Simulator migration build.
