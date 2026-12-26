@@ -6,6 +6,11 @@ public class BickinMenu : MonoBehaviour
     static bool gosterildi;
     Transform oyuncu;
     BickinOyun oyun;
+    Texture2D panelTexture;
+    Texture2D buttonTexture;
+    GUIStyle buttonStyle;
+    GUIStyle titleStyle;
+    bool hudLogged;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Baslat()
@@ -13,6 +18,28 @@ public class BickinMenu : MonoBehaviour
         gosterildi = false;
         if (FindFirstObjectByType<BickinMenu>() == null)
             DontDestroyOnLoad(new GameObject("BickinMenu", typeof(BickinMenu)));
+    }
+
+    void Start()
+    {
+        LoadMenuPack();
+    }
+
+    void LoadMenuPack()
+    {
+        Sprite[] sprites = Resources.LoadAll<Sprite>("KenneyUI");
+        foreach (Sprite sprite in sprites)
+        {
+            string n = sprite.name.ToLowerInvariant();
+            if (buttonTexture == null && (n.Contains("button") || n.Contains("btn")))
+                buttonTexture = sprite.texture;
+            if (panelTexture == null && (n.Contains("panel") || n.Contains("window") || n.Contains("box")))
+                panelTexture = sprite.texture;
+        }
+        if (sprites.Length > 0)
+            Debug.Log("Bickin menu: Kenney UI paketi kullanıldı; sprite sayısı=" + sprites.Length);
+        else
+            Debug.LogError("Bickin menu: Kenney UI paketi Resources/KenneyUI içinde bulunamadı.");
     }
 
     void Update()
@@ -26,11 +53,16 @@ public class BickinMenu : MonoBehaviour
             if (!p) return;
             oyuncu = p.transform;
             Golgeler();
+            Debug.Log("Bickin menu: Player bulundu.");
         }
         if (!oyun)
         {
-            oyun = FindFirstObjectByType<BickinOyun>();
-            if (oyun) oyun.enabled = false;
+            oyun = oyuncu.GetComponent<BickinOyun>();
+            if (oyun)
+            {
+                oyun.enabled = false;
+                Debug.Log("Bickin menu: BickinOyun menü sırasında kapalı; OYNA ile yeniden açılacak.");
+            }
         }
         Time.timeScale = 0f;
     }
@@ -59,35 +91,74 @@ public class BickinMenu : MonoBehaviour
     {
         var k = Camera.main;
         if (gosterildi || !oyuncu || !k) return;
-        k.transform.position = oyuncu.position + new Vector3(-35f, 30f, -35f);
-        k.transform.LookAt(oyuncu.position + Vector3.up * 3f);
+        // Elevated diagonal city overview for the title screen.
+        k.transform.position = oyuncu.position + new Vector3(-24f, 19f, -24f);
+        k.transform.LookAt(oyuncu.position + Vector3.up * 2f);
     }
 
     void OnGUI()
     {
         if (gosterildi || !oyuncu) return;
-        float b = Screen.height * 0.11f;
-        var baslik = new GUIStyle(GUI.skin.label)
+        float scale = Mathf.Min(Screen.width, Screen.height);
+        float panelW = Screen.width * 0.34f;
+        Rect panel = new Rect(Screen.width * 0.025f, Screen.height * 0.08f, panelW, Screen.height * 0.84f);
+        Color previous = GUI.color;
+        if (panelTexture != null)
         {
-            alignment = TextAnchor.MiddleCenter,
-            fontSize = (int)(b * 1.2f),
-            fontStyle = FontStyle.Bold,
-            richText = true
-        };
-        var r = new Rect(0, b * 0.4f, Screen.width, b * 2f);
-        baslik.normal.textColor = Color.black;
-        GUI.Label(new Rect(r.x + 5, r.y + 5, r.width, r.height), "BIÇKIN SİMÜLATÖR", baslik);
-        baslik.normal.textColor = Color.white;
-        GUI.Label(r, "<color=#FFC300>B</color>IÇKIN <color=#FF5533>S</color>İMÜLATÖR", baslik);
+            GUI.color = new Color(0.12f, 0.15f, 0.19f, 0.9f);
+            GUI.DrawTexture(panel, panelTexture, ScaleMode.StretchToFill, true);
+        }
+        else
+        {
+            GUI.color = new Color(0.025f, 0.045f, 0.065f, 0.86f);
+            GUI.DrawTexture(panel, Texture2D.whiteTexture);
+        }
 
-        GUI.skin.button.fontSize = (int)(b * 0.45f);
-        float x = b * 0.6f;
-        if (GUI.Button(new Rect(x, b * 3.5f, b * 4f, b), "OYNA"))
+        if (titleStyle == null)
+        {
+            titleStyle = new GUIStyle(GUI.skin.label);
+            titleStyle.alignment = TextAnchor.MiddleCenter;
+            titleStyle.fontSize = Mathf.RoundToInt(scale * 0.075f);
+            titleStyle.fontStyle = FontStyle.Bold;
+            titleStyle.wordWrap = true;
+        }
+        titleStyle.normal.textColor = new Color(0.05f, 0.03f, 0.02f, 0.9f);
+        GUI.Label(new Rect(panel.x + 5, panel.y + panel.height * 0.09f + 5, panel.width - 10, panel.height * 0.23f), "BIÇKIN\nSİMÜLATÖR", titleStyle);
+        titleStyle.normal.textColor = new Color(1f, 0.72f, 0.18f);
+        GUI.Label(new Rect(panel.x, panel.y + panel.height * 0.09f, panel.width - 10, panel.height * 0.23f), "BIÇKIN\nSİMÜLATÖR", titleStyle);
+
+        if (buttonStyle == null)
+        {
+            buttonStyle = new GUIStyle(GUI.skin.button);
+            buttonStyle.alignment = TextAnchor.MiddleCenter;
+            buttonStyle.fontSize = Mathf.RoundToInt(scale * 0.035f);
+            buttonStyle.fontStyle = FontStyle.Bold;
+            buttonStyle.normal.textColor = Color.white;
+            buttonStyle.hover.textColor = Color.yellow;
+            if (buttonTexture != null)
+            {
+                buttonStyle.normal.background = buttonTexture;
+                buttonStyle.hover.background = buttonTexture;
+                buttonStyle.active.background = buttonTexture;
+            }
+        }
+        float bw = panel.width * 0.78f;
+        float bh = scale * 0.105f;
+        float bx = panel.x + (panel.width - bw) * 0.5f;
+        float by = panel.y + panel.height * 0.47f;
+        if (GUI.Button(new Rect(bx, by, bw, bh), "OYNA", buttonStyle))
         {
             gosterildi = true;
             Time.timeScale = 1f;
             if (oyun) oyun.enabled = true;
+            Debug.Log("Bickin menu: OYNA; BickinOyun enabled=" + (oyun != null && oyun.enabled));
         }
-        if (GUI.Button(new Rect(x, b * 4.8f, b * 4f, b), "ÇIKIŞ")) Application.Quit();
+        if (GUI.Button(new Rect(bx, by + bh * 1.28f, bw, bh), "ÇIKIŞ", buttonStyle))
+            Application.Quit();
+
+        GUI.color = new Color(1f, 1f, 1f, 0.75f);
+        GUI.Label(new Rect(panel.x + 12, panel.yMax - scale * 0.07f, panel.width - 24, scale * 0.04f),
+            "MAHALLE SENİ BEKLİYOR", GUI.skin.label);
+        GUI.color = previous;
     }
 }
