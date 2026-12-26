@@ -37,8 +37,18 @@ public class BickinMenu : MonoBehaviour
             if (panelTexture == null && (n.Contains("panel") || n.Contains("window") || n.Contains("box")))
                 panelTexture = sprite.texture;
         }
-        if (sprites.Length > 0)
-            Debug.Log("Bickin menu: Kenney UI paketi kullanıldı; sprite sayısı=" + sprites.Length);
+        if (buttonTexture == null || panelTexture == null)
+        {
+            Texture2D[] textures = Resources.LoadAll<Texture2D>("KenneyUI");
+            foreach (Texture2D texture in textures)
+            {
+                string n = texture.name.ToLowerInvariant();
+                if (buttonTexture == null && (n.Contains("button") || n.Contains("btn"))) buttonTexture = texture;
+                if (panelTexture == null && (n.Contains("panel") || n.Contains("window") || n.Contains("box"))) panelTexture = texture;
+            }
+        }
+        if (sprites.Length > 0 || buttonTexture != null || panelTexture != null)
+            Debug.Log("Bickin menu: Kenney UI paketi kullanıldı; sprite=" + sprites.Length + ", buttonTexture=" + (buttonTexture != null) + ", panelTexture=" + (panelTexture != null));
         else
             Debug.LogError("Bickin menu: Kenney UI paketi Resources/KenneyUI içinde bulunamadı.");
     }
