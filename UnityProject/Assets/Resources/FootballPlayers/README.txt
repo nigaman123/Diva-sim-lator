@@ -1,7 +1,13 @@
-FOOTBALL BETA CHARACTER ASSETS
+FOOTBALL BETA ASSETS
 
-Put the downloaded low-poly animated football player FBX files and textures in Assets/Resources/FootballPlayers/.
+The Android build workflow downloads these real 3D assets into this folder before Unity imports the project:
+- SoccerPlayerCharacter.fbx — realistic football player model, mid-stride pose.
+- ClassicSoccerBall.fbx — textured football model.
 
-The selected Studio Ochi Sketchfab listing describes a rigged low-poly football-player pack with six animations and FBX/Blend files. The actual pack archive is not in this repository yet; verify its download availability and license on the listing before adding it.
+Both are published by Mint under CC0 1.0, so they are free to use and modify. Sources:
+https://mint.gg/free-3d-models/soccer-player-character
+https://mint.gg/free-3d-models/classic-soccer-ball
 
-Until that pack is added, the build workflow imports the existing Kenney animated-character pack as a temporary fallback. The ball is an independent Rigidbody and is never parented to a player's foot.
+Important: these two Mint models are static meshes, not rigged animated characters. The player model moves around the pitch in its supplied running pose; it does not yet have a true run/kick animation cycle. The existing Kenney animated-character pack remains only as a fallback if the soccer player FBX is missing.
+
+The ball is an independent Rigidbody and is not attached to a player's foot. The stadium architecture pack has not yet been imported.
