@@ -240,6 +240,8 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
         GameObject o=new GameObject("Match Camera"); Camera c=o.AddComponent<Camera>();
         c.tag="MainCamera"; c.fieldOfView=48; o.transform.position=new Vector3(0,48,-61);
         o.transform.rotation=Quaternion.Euler(39,0,0); o.AddComponent<AudioListener>();
+        FootballMatchCamera follow=o.AddComponent<FootballMatchCamera>();
+        follow.Initialize(ball);
     }
 
     void Update()
@@ -354,11 +356,31 @@ public sealed class FootballPlayerAI : MonoBehaviour
 
     readonly List<Vector3> commandPath = new List<Vector3>();
     int commandIndex;
+    Vector3 commandDestination;
+    bool commandShot, commandPass;
+    FootballPlayerAI commandReceiver;
     public int Team { get { return team; } }
     public void Setup(int t,int i){team=t;index=i;}
     public void SetCommandPath(List<Vector3> path)
     {
         commandPath.Clear(); commandPath.AddRange(path); commandIndex = 1;
+        commandShot=false; commandPass=false; commandReceiver=null;
+        if(path==null||path.Count<2)return;
+        commandDestination=path[path.Count-1]; commandDestination.y=0;
+        float goalZ=team==0?length*.5f:-length*.5f;
+        if(Mathf.Abs(goalZ-commandDestination.z)<19f && Mathf.Abs(commandDestination.x)<goalHalf*3.5f)
+        {
+            commandShot=true;
+            return;
+        }
+        float best=6.5f;
+        foreach(FootballPlayerAI p in all)
+        {
+            if(p==null||p==this||p.team!=team)continue;
+            float d=Vector3.Distance(p.transform.position,commandDestination);
+            if(d<best){best=d;commandReceiver=p;}
+        }
+        commandPass=commandReceiver!=null;
     }
     public void Initialize(Transform b,Rigidbody rb,FootballPlayerAI[] group,float fieldLength,float goalWidth)
     {
@@ -383,7 +405,13 @@ public sealed class FootballPlayerAI : MonoBehaviour
             if (commandIndex >= commandPath.Count)
             {
                 commandPath.Clear(); commandIndex=0;
-                if (Vector3.Distance(transform.position,ball.position)<1.6f && cooldown<=0) KickOrPass();
+                if (Vector3.Distance(transform.position,ball.position)<2.1f && cooldown<=0)
+                {
+                    if(commandShot) KickTo(new Vector3(0,0,team==0?length*.5f:-length*.5f),10.5f,true);
+                    else if(commandPass && commandReceiver!=null) KickTo(commandReceiver.transform.position,6.8f,false);
+                    else if(commandDestination.sqrMagnitude>0.01f) KickTo(commandDestination,5.8f,false);
+                    commandShot=false; commandPass=false; commandReceiver=null;
+                }
             }
             return;
         }
@@ -452,8 +480,16 @@ public sealed class FootballPlayerAI : MonoBehaviour
         Vector3 toGoal=goal-ball.position;toGoal.y=0;
         FootballPlayerAI mate=ForwardMate(toGoal.normalized);
         bool shoot=toGoal.magnitude<25||mate==null||Random.value<.16f;
-        Vector3 dir=shoot?toGoal.normalized:(mate.transform.position-ball.position).normalized;
-        float power=shoot?(toGoal.magnitude<15?10.5f:8.2f):6.2f;
+        Vector3 target=shoot?goal:mate.transform.position;
+        KickTo(target,shoot?(toGoal.magnitude<15?10.5f:8.2f):6.2f,shoot);
+    }
+
+    void KickTo(Vector3 target,float power,bool shoot)
+    {
+        Vector3 dir=target-ball.position; dir.y=0;
+        if(dir.sqrMagnitude<.01f)return;
+        dir.Normalize();
+        ballBody.velocity=new Vector3(ballBody.velocity.x*.15f,ballBody.velocity.y*.25f,ballBody.velocity.z*.15f);
         ballBody.AddForce(dir*power+Vector3.up*(shoot?1.4f:.45f),ForceMode.Impulse);
         cooldown=shoot?1.15f:.8f;
         if(!PlayClip("kick","shoot") && procedural!=null)procedural.PlayKick();
@@ -555,5 +591,23 @@ public sealed class FootballProceduralAnimator : MonoBehaviour
         if(rightArm!=null)rightArm.localRotation=rArm0*Quaternion.Euler(swing*.55f,0,0);
         float bounce=moving?Mathf.Abs(Mathf.Sin(phase*2f))*.05f:0f;
         root.localPosition=rootPosition+Vector3.up*bounce;
+    }
+}
+
+/// <summary>Soft broadcast-style camera tracking that keeps the ball near the view center.</summary>
+public sealed class FootballMatchCamera : MonoBehaviour
+{
+    Transform target;
+    Vector3 velocity;
+    Vector3 offset = new Vector3(0f,48f,-61f);
+    public void Initialize(Transform ballTarget){target=ballTarget;}
+    void LateUpdate()
+    {
+        if(target==null)return;
+        Vector3 wanted=target.position+offset;
+        wanted.x=Mathf.Clamp(wanted.x,-12f,12f);
+        wanted.z=Mathf.Clamp(wanted.z,-66f,-38f);
+        transform.position=Vector3.SmoothDamp(transform.position,wanted,ref velocity,.65f);
+        transform.rotation=Quaternion.Euler(39f,0f,0f);
     }
 }
