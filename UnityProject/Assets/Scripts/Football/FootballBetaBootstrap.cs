@@ -354,14 +354,59 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
         resetDelay=0;
     }
 
+    Texture2D MakeUiTexture(Color color)
+    {
+        Texture2D texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        texture.SetPixel(0, 0, color); texture.Apply(); return texture;
+    }
+
     void OnGUI()
     {
-        GUIStyle s=new GUIStyle(GUI.skin.box); s.fontSize=Mathf.Clamp(Screen.height/24,18,34);
-        s.fontStyle=FontStyle.Bold; s.alignment=TextAnchor.MiddleCenter; s.normal.textColor=Color.white;
-        GUI.Box(new Rect(Screen.width*.39f,12,Screen.width*.22f,54),"MAVİ  "+blueScore+" - "+redScore+"  KIRMIZI",s);
-        GUIStyle hint = new GUIStyle(GUI.skin.label); hint.fontSize = Mathf.Clamp(Screen.height/38,14,24);
-        hint.alignment = TextAnchor.MiddleCenter; hint.normal.textColor = Color.white;
-        GUI.Label(new Rect(0,Screen.height-48,Screen.width,38),"MAVİ OYUNCUYU SEÇİP PARMAĞINLA YOL ÇİZ",hint);
+        // Broadcast-style scoreboard: team colors, custom crests and a prominent score.
+        float scale = Mathf.Clamp(Screen.height / 720f, .72f, 1.35f);
+        float panelW = 430f * scale, panelH = 76f * scale;
+        float x = (Screen.width - panelW) * .5f, y = 13f * scale;
+        GUI.depth = -10;
+        GUIStyle panel = new GUIStyle(GUI.skin.box);
+        panel.normal.background = MakeUiTexture(new Color(.025f,.045f,.085f,.94f));
+        panel.border = new RectOffset(12,12,12,12);
+        GUI.Box(new Rect(x,y,panelW,panelH), GUIContent.none, panel);
+
+        GUIStyle teamName = new GUIStyle(GUI.skin.label);
+        teamName.fontSize = Mathf.RoundToInt(15f*scale);
+        teamName.fontStyle = FontStyle.Bold;
+        teamName.alignment = TextAnchor.MiddleCenter;
+        teamName.normal.textColor = Color.white;
+
+        GUIStyle score = new GUIStyle(GUI.skin.label);
+        score.fontSize = Mathf.RoundToInt(35f*scale);
+        score.fontStyle = FontStyle.Bold;
+        score.alignment = TextAnchor.MiddleCenter;
+        score.normal.textColor = Color.white;
+
+        GUIStyle crest = new GUIStyle(GUI.skin.box);
+        crest.fontSize = Mathf.RoundToInt(22f*scale);
+        crest.fontStyle = FontStyle.Bold;
+        crest.alignment = TextAnchor.MiddleCenter;
+        crest.normal.background = MakeUiTexture(new Color(.08f,.30f,.95f,1f));
+        crest.normal.textColor = Color.white;
+        GUI.Box(new Rect(x+17f*scale,y+12f*scale,52f*scale,52f*scale),"★",crest);
+        crest.normal.background = MakeUiTexture(new Color(.86f,.10f,.12f,1f));
+        GUI.Box(new Rect(x+panelW-69f*scale,y+12f*scale,52f*scale,52f*scale),"★",crest);
+
+        teamName.alignment = TextAnchor.MiddleLeft;
+        GUI.Label(new Rect(x+78f*scale,y+8f*scale,100f*scale,26f*scale),"MAVİLER",teamName);
+        teamName.alignment = TextAnchor.MiddleRight;
+        GUI.Label(new Rect(x+panelW-178f*scale,y+8f*scale,100f*scale,26f*scale),"KIRMIZILAR",teamName);
+        score.fontSize = Mathf.RoundToInt(35f*scale);
+        GUI.Label(new Rect(x+145f*scale,y+13f*scale,140f*scale,49f*scale),blueScore+"  :  "+redScore,score);
+
+        GUIStyle hint = new GUIStyle(GUI.skin.label);
+        hint.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height/42f),13,22);
+        hint.fontStyle = FontStyle.Bold;
+        hint.alignment = TextAnchor.MiddleCenter;
+        hint.normal.textColor = new Color(1f,1f,1f,.95f);
+        GUI.Label(new Rect(0,Screen.height-48,Screen.width,38),"MAVİ OYUNCUYU SEÇ  •  PARMAĞINLA YOL ÇİZ",hint);
     }
 }
 
