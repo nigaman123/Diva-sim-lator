@@ -131,14 +131,17 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
 
     void BuildTeams()
     {
+        // 4-3-3 formation: goalkeeper, four defenders, three midfielders, three forwards.
         Vector3[] blue={
-            new Vector3(-15,0,-27),new Vector3(-7,0,-29),new Vector3(7,0,-29),new Vector3(15,0,-27),
-            new Vector3(-10,0,-10),new Vector3(0,0,-12),new Vector3(10,0,-10),
-            new Vector3(-5,0,7),new Vector3(5,0,7),new Vector3(0,0,-37)};
+            new Vector3(0,0,-37),
+            new Vector3(-18,0,-25),new Vector3(-6,0,-27),new Vector3(6,0,-27),new Vector3(18,0,-25),
+            new Vector3(-13,0,-8),new Vector3(0,0,-11),new Vector3(13,0,-8),
+            new Vector3(-13,0,13),new Vector3(0,0,17),new Vector3(13,0,13)};
         Vector3[] red={
-            new Vector3(-15,0,27),new Vector3(-7,0,29),new Vector3(7,0,29),new Vector3(15,0,27),
-            new Vector3(-10,0,10),new Vector3(0,0,12),new Vector3(10,0,10),
-            new Vector3(-5,0,-7),new Vector3(5,0,-7),new Vector3(0,0,37)};
+            new Vector3(0,0,37),
+            new Vector3(-18,0,25),new Vector3(-6,0,27),new Vector3(6,0,27),new Vector3(18,0,25),
+            new Vector3(-13,0,8),new Vector3(0,0,11),new Vector3(13,0,8),
+            new Vector3(-13,0,-13),new Vector3(0,0,-17),new Vector3(13,0,-13)};
         for(int i=0;i<blue.Length;i++) AddPlayer(0,i,blue[i],Vector3.forward);
         for(int i=0;i<red.Length;i++) AddPlayer(1,i,red[i],Vector3.back);
         FootballPlayerAI[] all=players.ToArray();
@@ -174,9 +177,12 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
             }
             else
             {
-                Animation a=model.GetComponent<Animation>(); if(a==null)a=model.AddComponent<Animation>();
-                LoadClips(a); a.Play("idle");
+                Animation a=model.GetComponent<Animation>();
+                if(a==null && model.GetComponentInChildren<Animator>()==null) a=model.AddComponent<Animation>();
+                if(a!=null){LoadClips(a); if(a.GetClip("idle")!=null)a.Play("idle");}
             }
+            FootballProceduralAnimator procedural=model.AddComponent<FootballProceduralAnimator>();
+            procedural.Initialize(model.transform);
         }
         else Debug.LogError("No character model. Add animated football FBX files to Assets/Resources/FootballPlayers.");
 
@@ -187,10 +193,11 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
 
     GameObject LoadModel()
     {
-        GameObject soccerPlayer=Resources.Load<GameObject>("FootballPlayers/SoccerPlayerCharacter");
-        if(soccerPlayer!=null)return soccerPlayer;
+        // Prefer the rigged character so the animation fallback can drive its humanoid bones.
         GameObject preferred=Resources.Load<GameObject>("Kenney/Models/character-medium");
         if(preferred!=null)return preferred;
+        GameObject soccerPlayer=Resources.Load<GameObject>("FootballPlayers/SoccerPlayerCharacter");
+        if(soccerPlayer!=null)return soccerPlayer;
         GameObject[] fallback=Resources.LoadAll<GameObject>("Kenney/Models");
         return fallback.Length>0?fallback[0]:null;
     }
@@ -324,6 +331,7 @@ public sealed class FootballPlayerAI : MonoBehaviour
     FootballPlayerAI[] all;
     float length,goalHalf,cooldown;
     Animation anim;
+    FootballProceduralAnimator procedural;
     string playing="";
 
     readonly List<Vector3> commandPath = new List<Vector3>();
@@ -338,6 +346,7 @@ public sealed class FootballPlayerAI : MonoBehaviour
     {
         ball=b;ballBody=rb;all=group;length=fieldLength;goalHalf=goalWidth;
         Animation[] found=GetComponentsInChildren<Animation>();if(found.Length>0)anim=found[0];
+        procedural=GetComponentInChildren<FootballProceduralAnimator>();
     }
 
     void Update()
@@ -378,6 +387,11 @@ public sealed class FootballPlayerAI : MonoBehaviour
 
     bool Nearest()
     {
+        if(index==0)
+        {
+            float ownGoalZ=team==0?-length*.5f:length*.5f;
+            if(Mathf.Abs(ball.position.z-ownGoalZ)>18f)return false;
+        }
         float d=Vector3.Distance(transform.position,ball.position);
         foreach(FootballPlayerAI p in all)
             if(p!=null&&p!=this&&Vector3.Distance(p.transform.position,ball.position)<d-.15f)return false;
@@ -393,11 +407,25 @@ public sealed class FootballPlayerAI : MonoBehaviour
 
     Vector3 SupportPoint()
     {
-        float lane=((index%4)-1.5f)*8;
-        float z=index<4?(team==0?-length*.40f:length*.40f):
-            index<7?(team==0?-length*.12f:length*.12f):(team==0?length*.08f:-length*.08f);
-        return new Vector3(Mathf.Clamp(lane+ball.position.x*.12f,-20,20),0,
-            Mathf.Clamp(z+ball.position.z*.16f,-length*.43f,length*.43f));
+        float sign=team==0?1f:-1f;
+        if(index==0)
+        {
+            float ownGoal=-sign*(length*.5f-3.5f);
+            return new Vector3(Mathf.Clamp(ball.position.x*.18f,-5f,5f),0,
+                Mathf.Clamp(Mathf.Lerp(ownGoal,ball.position.z,.10f),ownGoal-1.5f,ownGoal+10f));
+        }
+        if(index<=4)
+        {
+            float[] lanes={-18f,-6f,6f,18f};
+            return new Vector3(lanes[index-1]+ball.position.x*.10f,0,-sign*24f+ball.position.z*.08f);
+        }
+        if(index<=7)
+        {
+            float[] lanes={-13f,0f,13f};
+            return new Vector3(lanes[index-5]+ball.position.x*.18f,0,-sign*7f+ball.position.z*.14f);
+        }
+        float[] forwards={-13f,0f,13f};
+        return new Vector3(forwards[index-8]+ball.position.x*.12f,0,sign*15f+ball.position.z*.10f);
     }
 
     void KickOrPass()
@@ -410,7 +438,7 @@ public sealed class FootballPlayerAI : MonoBehaviour
         float power=shoot?(toGoal.magnitude<15?10.5f:8.2f):6.2f;
         ballBody.AddForce(dir*power+Vector3.up*(shoot?1.4f:.45f),ForceMode.Impulse);
         cooldown=shoot?1.15f:.8f;
-        PlayClip("kick","run");
+        if(!PlayClip("kick","shoot") && procedural!=null)procedural.PlayKick();
     }
 
     FootballPlayerAI ForwardMate(Vector3 attack)
@@ -427,25 +455,87 @@ public sealed class FootballPlayerAI : MonoBehaviour
         return best;
     }
 
-    void Animate(bool moving){if(moving)PlayClip("run","walk");else PlayClip("idle","stand");}
-    void PlayClip(string first,string second)
+    void Animate(bool moving)
     {
-        if(anim==null)return;
+        bool played=moving?PlayClip("run","walk"):PlayClip("idle","stand");
+        if(!played&&procedural!=null)procedural.Tick(moving);
+    }
+    bool PlayClip(string first,string second)
+    {
+        if(anim==null)return false;
         foreach(AnimationState state in anim)
         {
             string n=state.name.ToLowerInvariant();
             if(n.Contains(first)||n.Contains(second))
             {
                 if(playing!=state.name){playing=state.name;anim.CrossFade(state.name,.15f);}
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     public void ResetFormation()
     {
-        float x=((index%4)-1.5f)*8;
-        float z=index<4?(team==0?-28:28):index<7?(team==0?-10:10):(team==0?5:-5);
-        transform.position=new Vector3(x,0,z);
+        float sign=team==0?1f:-1f;
+        if(index==0){transform.position=new Vector3(0,0,-sign*(length*.5f-3.5f));return;}
+        if(index<=4)
+        {
+            float[] x={-18f,-6f,6f,18f};
+            transform.position=new Vector3(x[index-1],0,-sign*24f);return;
+        }
+        if(index<=7)
+        {
+            float[] x={-13f,0f,13f};
+            transform.position=new Vector3(x[index-5],0,-sign*7f);return;
+        }
+        float[] xForward={-13f,0f,13f};
+        transform.position=new Vector3(xForward[index-8],0,sign*15f);
+    }
+}
+
+/// <summary>Fallback humanoid movement and kick motion for rigs without football clips.</summary>
+public sealed class FootballProceduralAnimator : MonoBehaviour
+{
+    Transform root, leftLeg, rightLeg, leftLower, rightLower, leftArm, rightArm;
+    Quaternion lLeg0,rLeg0,lLow0,rLow0,lArm0,rArm0;
+    Vector3 rootPosition;
+    float phase,kickTimer;
+
+    public void Initialize(Transform modelRoot)
+    {
+        root=modelRoot; rootPosition=root.localPosition;
+        Animator a=root.GetComponentInChildren<Animator>();
+        if(a!=null && a.isHuman)
+        {
+            leftLeg=a.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+            rightLeg=a.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+            leftLower=a.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+            rightLower=a.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+            leftArm=a.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            rightArm=a.GetBoneTransform(HumanBodyBones.RightUpperArm);
+        }
+        lLeg0=Rot(leftLeg); rLeg0=Rot(rightLeg); lLow0=Rot(leftLower);
+        rLow0=Rot(rightLower); lArm0=Rot(leftArm); rArm0=Rot(rightArm);
+    }
+
+    Quaternion Rot(Transform t){return t!=null?t.localRotation:Quaternion.identity;}
+    public void PlayKick(){kickTimer=.38f;}
+
+    public void Tick(bool moving)
+    {
+        if(root==null)return;
+        phase+=Time.deltaTime*(moving?10f:2f);
+        kickTimer=Mathf.Max(0,kickTimer-Time.deltaTime);
+        float swing=moving?Mathf.Sin(phase)*30f:Mathf.Sin(phase)*1.5f;
+        float kick=kickTimer>0?Mathf.Sin((.38f-kickTimer)/.38f*Mathf.PI)*65f:0f;
+        if(leftLeg!=null)leftLeg.localRotation=lLeg0*Quaternion.Euler(swing+kick,0,0);
+        if(rightLeg!=null)rightLeg.localRotation=rLeg0*Quaternion.Euler(-swing,0,0);
+        if(leftLower!=null)leftLower.localRotation=lLow0*Quaternion.Euler(Mathf.Max(0,-swing)*.6f,0,0);
+        if(rightLower!=null)rightLower.localRotation=rLow0*Quaternion.Euler(Mathf.Max(0,swing)*.6f,0,0);
+        if(leftArm!=null)leftArm.localRotation=lArm0*Quaternion.Euler(-swing*.55f,0,0);
+        if(rightArm!=null)rightArm.localRotation=rArm0*Quaternion.Euler(swing*.55f,0,0);
+        float bounce=moving?Mathf.Abs(Mathf.Sin(phase*2f))*.05f:0f;
+        root.localPosition=rootPosition+Vector3.up*bounce;
     }
 }
