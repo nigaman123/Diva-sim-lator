@@ -9,6 +9,10 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
     Rigidbody ballBody;
     int blueScore, redScore;
     float resetDelay;
+    bool drawing;
+    FootballPlayerAI drawingPlayer;
+    readonly List<Vector3> drawnPath = new List<Vector3>();
+    LineRenderer pathLine;
     Material grass, stripe, white, ballMaterial;
 
     void Start()
@@ -25,6 +29,7 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
         BuildBall();
         BuildTeams();
         BuildCamera();
+        BuildPathDrawing();
         Debug.Log("Football beta running. Autonomous players: " + players.Count);
     }
 
@@ -214,11 +219,82 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
 
     void Update()
     {
+        HandlePathDrawing();
         if(resetDelay>0){resetDelay-=Time.deltaTime;if(resetDelay<=0)ResetBall();return;}
         if(ball==null)return;
         if(ball.position.z>Length/2+1.5f&&Mathf.Abs(ball.position.x)<GoalHalf){blueScore++;resetDelay=1.6f;}
         else if(ball.position.z< -Length/2-1.5f&&Mathf.Abs(ball.position.x)<GoalHalf){redScore++;resetDelay=1.6f;}
         else if(Mathf.Abs(ball.position.x)>Width/2+4||Mathf.Abs(ball.position.z)>Length/2+8)resetDelay=1f;
+    }
+
+    void BuildPathDrawing()
+    {
+        GameObject lineObject = new GameObject("Touch Draw Path");
+        pathLine = lineObject.AddComponent<LineRenderer>();
+        pathLine.positionCount = 0;
+        pathLine.startWidth = .22f; pathLine.endWidth = .12f;
+        pathLine.material = new Material(Shader.Find("Sprites/Default"));
+        pathLine.startColor = new Color(1f,.86f,.12f,1f);
+        pathLine.endColor = new Color(1f,.55f,.08f,1f);
+        pathLine.useWorldSpace = true;
+        pathLine.numCapVertices = 4; pathLine.numCornerVertices = 3;
+    }
+
+    bool ScreenToPitch(Vector2 screen, out Vector3 point)
+    {
+        point = Vector3.zero;
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+        Ray ray = cam.ScreenPointToRay(screen);
+        Plane ground = new Plane(Vector3.up, Vector3.zero);
+        float enter;
+        if (!ground.Raycast(ray, out enter)) return false;
+        point = ray.GetPoint(enter); point.y = .12f;
+        return Mathf.Abs(point.x) <= Width*.5f && Mathf.Abs(point.z) <= Length*.5f;
+    }
+
+    void HandlePathDrawing()
+    {
+        if (Input.GetMouseButtonDown(0))
+        {
+            Vector3 start;
+            if (ScreenToPitch(Input.mousePosition, out start))
+            {
+                drawingPlayer = null; float nearest = 8f;
+                foreach (FootballPlayerAI p in players)
+                {
+                    if (p.Team != 0) continue;
+                    float d = Vector3.Distance(p.transform.position, start);
+                    if (d < nearest) { nearest = d; drawingPlayer = p; }
+                }
+                if (drawingPlayer != null)
+                {
+                    drawing = true; drawnPath.Clear();
+                    drawnPath.Add(drawingPlayer.transform.position + Vector3.up*.12f);
+                    drawnPath.Add(start); pathLine.positionCount = drawnPath.Count;
+                    pathLine.SetPositions(drawnPath.ToArray());
+                }
+            }
+        }
+        if (drawing && Input.GetMouseButton(0))
+        {
+            Vector3 point;
+            if (ScreenToPitch(Input.mousePosition, out point))
+            {
+                if (drawnPath.Count == 0 || Vector3.Distance(drawnPath[drawnPath.Count-1],point) > .65f)
+                {
+                    drawnPath.Add(point); pathLine.positionCount=drawnPath.Count;
+                    pathLine.SetPositions(drawnPath.ToArray());
+                }
+            }
+        }
+        if (drawing && Input.GetMouseButtonUp(0))
+        {
+            drawing = false;
+            if (drawingPlayer != null && drawnPath.Count > 1)
+                drawingPlayer.SetCommandPath(drawnPath);
+            drawingPlayer = null;
+        }
     }
 
     void ResetBall()
@@ -234,6 +310,9 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
         GUIStyle s=new GUIStyle(GUI.skin.box); s.fontSize=Mathf.Clamp(Screen.height/24,18,34);
         s.fontStyle=FontStyle.Bold; s.alignment=TextAnchor.MiddleCenter; s.normal.textColor=Color.white;
         GUI.Box(new Rect(Screen.width*.39f,12,Screen.width*.22f,54),"MAVİ  "+blueScore+" - "+redScore+"  KIRMIZI",s);
+        GUIStyle hint = new GUIStyle(GUI.skin.label); hint.fontSize = Mathf.Clamp(Screen.height/38,14,24);
+        hint.alignment = TextAnchor.MiddleCenter; hint.normal.textColor = Color.white;
+        GUI.Label(new Rect(0,Screen.height-48,Screen.width,38),"MAVİ OYUNCUYU SEÇİP PARMAĞINLA YOL ÇİZ",hint);
     }
 }
 
@@ -247,7 +326,14 @@ public sealed class FootballPlayerAI : MonoBehaviour
     Animation anim;
     string playing="";
 
+    readonly List<Vector3> commandPath = new List<Vector3>();
+    int commandIndex;
+    public int Team { get { return team; } }
     public void Setup(int t,int i){team=t;index=i;}
+    public void SetCommandPath(List<Vector3> path)
+    {
+        commandPath.Clear(); commandPath.AddRange(path); commandIndex = 1;
+    }
     public void Initialize(Transform b,Rigidbody rb,FootballPlayerAI[] group,float fieldLength,float goalWidth)
     {
         ball=b;ballBody=rb;all=group;length=fieldLength;goalHalf=goalWidth;
@@ -258,6 +344,22 @@ public sealed class FootballPlayerAI : MonoBehaviour
     {
         if(ball==null||ballBody==null||all==null)return;
         cooldown-=Time.deltaTime;
+        if (commandIndex < commandPath.Count)
+        {
+            Vector3 waypoint = commandPath[commandIndex]; waypoint.y = 0;
+            Vector3 toWaypoint = waypoint-transform.position; toWaypoint.y=0;
+            transform.position = Vector3.MoveTowards(transform.position, waypoint, 6.5f*Time.deltaTime);
+            if (toWaypoint.sqrMagnitude > .02f)
+                transform.rotation = Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(toWaypoint),10*Time.deltaTime);
+            Animate(true);
+            if (toWaypoint.magnitude < .65f) commandIndex++;
+            if (commandIndex >= commandPath.Count)
+            {
+                commandPath.Clear(); commandIndex=0;
+                if (Vector3.Distance(transform.position,ball.position)<1.6f && cooldown<=0) KickOrPass();
+            }
+            return;
+        }
         bool chase=Nearest();
         Vector3 target=chase?ChasePoint():SupportPoint();target.y=0;
         Vector3 delta=target-transform.position;delta.y=0;
