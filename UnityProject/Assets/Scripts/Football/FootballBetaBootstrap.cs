@@ -14,6 +14,7 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
     readonly List<Vector3> drawnPath = new List<Vector3>();
     LineRenderer pathLine;
     Material grass, stripe, white, ballMaterial;
+    Texture2D uiDarkTexture, uiBlueTexture, uiRedTexture;
 
     void Start()
     {
@@ -367,8 +368,11 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
         float panelW = 430f * scale, panelH = 76f * scale;
         float x = (Screen.width - panelW) * .5f, y = 13f * scale;
         GUI.depth = -10;
+        if (uiDarkTexture == null) uiDarkTexture = MakeUiTexture(new Color(.025f,.045f,.085f,.94f));
+        if (uiBlueTexture == null) uiBlueTexture = MakeUiTexture(new Color(.08f,.30f,.95f,1f));
+        if (uiRedTexture == null) uiRedTexture = MakeUiTexture(new Color(.86f,.10f,.12f,1f));
         GUIStyle panel = new GUIStyle(GUI.skin.box);
-        panel.normal.background = MakeUiTexture(new Color(.025f,.045f,.085f,.94f));
+        panel.normal.background = uiDarkTexture;
         panel.border = new RectOffset(12,12,12,12);
         GUI.Box(new Rect(x,y,panelW,panelH), GUIContent.none, panel);
 
@@ -388,10 +392,10 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
         crest.fontSize = Mathf.RoundToInt(22f*scale);
         crest.fontStyle = FontStyle.Bold;
         crest.alignment = TextAnchor.MiddleCenter;
-        crest.normal.background = MakeUiTexture(new Color(.08f,.30f,.95f,1f));
+        crest.normal.background = uiBlueTexture;
         crest.normal.textColor = Color.white;
         GUI.Box(new Rect(x+17f*scale,y+12f*scale,52f*scale,52f*scale),"★",crest);
-        crest.normal.background = MakeUiTexture(new Color(.86f,.10f,.12f,1f));
+        crest.normal.background = uiRedTexture;
         GUI.Box(new Rect(x+panelW-69f*scale,y+12f*scale,52f*scale,52f*scale),"★",crest);
 
         teamName.alignment = TextAnchor.MiddleLeft;
