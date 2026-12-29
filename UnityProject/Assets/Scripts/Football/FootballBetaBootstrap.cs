@@ -111,9 +111,13 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
 
     void BuildBall()
     {
-        GameObject o=GameObject.CreatePrimitive(PrimitiveType.Sphere); o.name="Independent Football";
-        o.transform.position=new Vector3(0,.24f,0); o.transform.localScale=Vector3.one*.44f;
-        o.GetComponent<Renderer>().sharedMaterial=ballMaterial;
+        GameObject ballPrefab=Resources.Load<GameObject>("FootballPlayers/ClassicSoccerBall");
+        GameObject o=ballPrefab!=null?Instantiate(ballPrefab):GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        o.name="Independent Football";
+        o.transform.position=new Vector3(0,.24f,0); o.transform.localScale=Vector3.one*(ballPrefab!=null?.23f:.44f);
+        if(o.GetComponent<Collider>()==null)o.AddComponent<SphereCollider>();
+        Renderer ballRenderer=o.GetComponentInChildren<Renderer>();
+        if(ballRenderer!=null&&ballPrefab==null)ballRenderer.sharedMaterial=ballMaterial;
         ballBody=o.AddComponent<Rigidbody>(); ballBody.mass=.43f; ballBody.drag=.08f; ballBody.angularDrag=.08f;
         ballBody.interpolation=RigidbodyInterpolation.Interpolate;
         ballBody.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
@@ -146,14 +150,28 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
         marker.GetComponent<Renderer>().sharedMaterial=Mat(team==0?new Color(.12f,.36f,.95f):new Color(.88f,.12f,.10f));
         Destroy(marker.GetComponent<Collider>());
 
-        GameObject model=LoadModel();
-        if(model!=null)
+        GameObject modelPrefab=LoadModel();
+        if(modelPrefab!=null)
         {
+            GameObject model=Instantiate(modelPrefab);
+            bool soccerMesh=modelPrefab.name=="SoccerPlayerCharacter";
             model.name="Footballer"; model.transform.SetParent(root.transform,false);
-            model.transform.localPosition=Vector3.zero; model.transform.localRotation=Quaternion.identity;
+            model.transform.localPosition=new Vector3(0,.02f,0); model.transform.localRotation=Quaternion.identity;
             model.transform.localScale=Vector3.one;
-            Animation a=model.GetComponent<Animation>(); if(a==null)a=model.AddComponent<Animation>();
-            LoadClips(a); a.Play("idle");
+            if(soccerMesh)
+            {
+                MaterialPropertyBlock block=new MaterialPropertyBlock();
+                Color kit=team==0?new Color(.12f,.32f,.95f):new Color(.88f,.10f,.09f);
+                foreach(Renderer r in model.GetComponentsInChildren<Renderer>())
+                {
+                    r.GetPropertyBlock(block); block.SetColor("_BaseColor",kit); block.SetColor("_Color",kit); r.SetPropertyBlock(block);
+                }
+            }
+            else
+            {
+                Animation a=model.GetComponent<Animation>(); if(a==null)a=model.AddComponent<Animation>();
+                LoadClips(a); a.Play("idle");
+            }
         }
         else Debug.LogError("No character model. Add animated football FBX files to Assets/Resources/FootballPlayers.");
 
@@ -164,8 +182,8 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
 
     GameObject LoadModel()
     {
-        GameObject[] football=Resources.LoadAll<GameObject>("FootballPlayers");
-        if(football.Length>0)return football[0];
+        GameObject soccerPlayer=Resources.Load<GameObject>("FootballPlayers/SoccerPlayerCharacter");
+        if(soccerPlayer!=null)return soccerPlayer;
         GameObject preferred=Resources.Load<GameObject>("Kenney/Models/character-medium");
         if(preferred!=null)return preferred;
         GameObject[] fallback=Resources.LoadAll<GameObject>("Kenney/Models");
