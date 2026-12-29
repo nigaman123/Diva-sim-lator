@@ -7,11 +7,9 @@ on:
       - "UnityProject/**"
       - ".github/workflows/unity-android.yml"
       - "SourcePacks/Kenney/kenney_animated-characters-protagonists.zip"
-      - "SourcePacks/Kenney/kenney_ui-pack.zip"
-      - "SourcePacks/DowntownCity/Downtown_City_part_*.bin"
 
 concurrency:
-  group: unity-android-${{ github.ref }}-${{ github.run_id }}
+  group: football-beta-\u0024{{ github.ref }}-\u0024{{ github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -19,138 +17,77 @@ permissions:
 
 jobs:
   build:
-    name: Unity 6 Android APK
+    name: Unity 6 Football Beta Android
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - name: Check Unity license secrets
         shell: bash
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: \u0024{{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: \u0024{{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: \u0024{{ secrets.UNITY_PASSWORD }}
         run: |
           if [ -z "$UNITY_LICENSE" ] || [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
             echo "::error::Add UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD as repository Actions secrets before building."
             exit 1
           fi
-
       - name: Checkout
         uses: actions/checkout@v4
         with:
           lfs: true
-
-      - name: Reassemble and import Downtown City pack
-        shell: bash
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          parts=(SourcePacks/DowntownCity/Downtown_City_part_*.bin)
-          if [ "${#parts[@]}" -ne 12 ]; then
-            echo "::error::Expected 12 Downtown City parts, found ${#parts[@]}."
-            exit 1
-          fi
-          cat "${parts[@]}" > /tmp/Downtown_City_MegaKit.zip
-          unzip -tq /tmp/Downtown_City_MegaKit.zip
-          mkdir -p UnityProject/Assets/Imported/DowntownCity
-          unzip -oq /tmp/Downtown_City_MegaKit.zip -d UnityProject/Assets/Imported/DowntownCity
-          echo "Downtown City pack reassembled, ZIP-validated and extracted into Unity Assets."
-
-      - name: Import Kenney UI pack
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import pathlib, zipfile
-          archive = pathlib.Path("SourcePacks/Kenney/kenney_ui-pack.zip")
-          if not archive.is_file():
-              raise SystemExit("Kenney UI pack ZIP is missing from repository root.")
-          destination = pathlib.Path("UnityProject/Assets/Resources/KenneyUI")
-          destination.mkdir(parents=True, exist_ok=True)
-          with zipfile.ZipFile(archive) as z:
-              bad = z.testzip()
-              if bad:
-                  raise SystemExit(f"Corrupt UI pack entry: {bad}")
-              for name in z.namelist():
-                  normalized = name.replace("\\", "/")
-                  relative = pathlib.PurePosixPath(normalized)
-                  if relative.is_absolute() or ".." in relative.parts:
-                      raise SystemExit(f"Unsafe path in UI pack: {name}")
-                  if name.endswith("/"):
-                      continue
-                  target = destination.joinpath(*relative.parts)
-                  target.parent.mkdir(parents=True, exist_ok=True)
-                  target.write_bytes(z.read(name))
-          print("Kenney UI pack validated and imported into Assets/Resources/KenneyUI.")
-          PY
-
-      - name: Import Kenney character pack
+      - name: Import fallback animated characters
         shell: bash
         run: |
           python3 - <<'PY'
           import pathlib, zipfile
           archive = pathlib.Path("SourcePacks/Kenney/kenney_animated-characters-protagonists.zip")
-          if not archive.is_file():
-              raise SystemExit("Kenney character pack ZIP is missing from repository root.")
+          if not archive.is_file(): raise SystemExit("Animated character source pack is missing.")
           root = pathlib.Path("UnityProject/Assets/Resources/Kenney")
-          mappings = {
-              "Models/FBX format/": root / "Models",
-              "Animations/FBX format/": root / "Animations",
-              "Skins/": root / "Skins",
-          }
+          mappings = {"Models/FBX format/": root / "Models", "Animations/FBX format/": root / "Animations", "Skins/": root / "Skins"}
           with zipfile.ZipFile(archive) as z:
               bad = z.testzip()
-              if bad:
-                  raise SystemExit(f"Corrupt character pack entry: {bad}")
+              if bad: raise SystemExit(f"Corrupt character pack entry: {bad}")
               for name in z.namelist():
-                  normalized = name.replace("\\", "/")
+                  normalized = name.replace("\\\\", "/")
                   relative = pathlib.PurePosixPath(normalized)
-                  if relative.is_absolute() or ".." in relative.parts:
-                      raise SystemExit(f"Unsafe path in character pack: {name}")
+                  if relative.is_absolute() or ".." in relative.parts: raise SystemExit(f"Unsafe path in character pack: {name}")
                   for prefix, destination in mappings.items():
                       if normalized.startswith(prefix) and not normalized.endswith("/"):
                           relative = pathlib.PurePosixPath(normalized).relative_to(prefix)
-                          if ".." in relative.parts:
-                              raise SystemExit("Unsafe path in character pack.")
                           target = destination.joinpath(*relative.parts)
                           target.parent.mkdir(parents=True, exist_ok=True)
                           target.write_bytes(z.read(name))
                           break
-              license_name = "License.txt"
-              if license_name in z.namelist():
-                  (root / license_name).write_bytes(z.read(license_name))
-          print("Kenney FBX models, animation clips and PNG skins imported.")
+              if "License.txt" in z.namelist(): (root / "License.txt").write_bytes(z.read("License.txt"))
+          print("Animated character fallback pack imported.")
           PY
-
       - name: Build Unity Android APK
         uses: game-ci/unity-builder@v4
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: \u0024{{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: \u0024{{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: \u0024{{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: UnityProject
           unityVersion: auto
           targetPlatform: Android
           androidExportType: androidPackage
           androidTargetSdkVersion: AndroidApiLevel34
-          buildName: NewUnityProject
+          buildName: FootballBeta
           buildsPath: build
           allowDirtyBuild: true
-
       - name: Publish direct APK download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: unity-${{ github.run_number }}
-          name: Unity Android Build #${{ github.run_number }}
+          tag_name: football-beta-\u0024{{ github.run_number }}
+          name: Football Beta Android #\u0024{{ github.run_number }}
           prerelease: true
           files: build/Android/*.apk
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Unity-Android-APK
+          name: Football-Beta-APK
           path: build/Android/*.apk
           if-no-files-found: error
           retention-days: 14
-
-# Rebuild after the QuestNpc C# compilation fix.

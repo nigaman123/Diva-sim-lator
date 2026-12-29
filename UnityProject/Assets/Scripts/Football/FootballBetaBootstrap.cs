@@ -1,0 +1,331 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public sealed class FootballBetaBootstrap : MonoBehaviour
+{
+    const float Length = 82f, Width = 52f, GoalHalf = 3.66f;
+    readonly List<FootballPlayerAI> players = new List<FootballPlayerAI>();
+    Transform ball;
+    Rigidbody ballBody;
+    int blueScore, redScore;
+    float resetDelay;
+    Material grass, stripe, white, ballMaterial;
+
+    void Start()
+    {
+        Screen.orientation = ScreenOrientation.LandscapeLeft;
+        Application.targetFrameRate = 60;
+        grass = Mat(new Color(.12f,.38f,.18f));
+        stripe = Mat(new Color(.15f,.43f,.21f));
+        white = Mat(new Color(.94f,.95f,.88f));
+        ballMaterial = Mat(new Color(.97f,.97f,.92f));
+        BuildLight();
+        BuildPitch();
+        BuildGoals();
+        BuildBall();
+        BuildTeams();
+        BuildCamera();
+        Debug.Log("Football beta running. Autonomous players: " + players.Count);
+    }
+
+    Material Mat(Color c)
+    {
+        Shader s = Shader.Find("Universal Render Pipeline/Lit");
+        if (s == null) s = Shader.Find("Standard");
+        Material m = new Material(s); m.color = c; return m;
+    }
+
+    void BuildLight()
+    {
+        RenderSettings.ambientLight = new Color(.62f,.67f,.72f);
+        GameObject sun = new GameObject("Sun");
+        sun.transform.rotation = Quaternion.Euler(48,-28,0);
+        Light l = sun.AddComponent<Light>(); l.type = LightType.Directional; l.intensity = 1.25f;
+    }
+
+    void BuildPitch()
+    {
+        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        g.name = "Football Pitch"; g.transform.localScale = new Vector3(Width/10f,1,Length/10f);
+        g.GetComponent<Renderer>().sharedMaterial = grass;
+        for (int i=0;i<8;i++)
+        {
+            GameObject s=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            s.name="Mowed Stripe"; s.transform.position=new Vector3(0,.012f,-Length*.44f+i*(Length*.88f/7f));
+            s.transform.localScale=new Vector3(Width-.2f,.012f,Length*.055f);
+            s.GetComponent<Renderer>().sharedMaterial=stripe; Destroy(s.GetComponent<Collider>());
+        }
+        Line("Left Touchline",new Vector3(-Width/2,.035f,0),new Vector3(.12f,.025f,Length));
+        Line("Right Touchline",new Vector3(Width/2,.035f,0),new Vector3(.12f,.025f,Length));
+        Line("North Goal Line",new Vector3(0,.035f,Length/2),new Vector3(Width,.025f,.12f));
+        Line("South Goal Line",new Vector3(0,.035f,-Length/2),new Vector3(Width,.025f,.12f));
+        Line("Halfway Line",new Vector3(0,.035f,0),new Vector3(Width,.025f,.12f));
+        Line("North Penalty Line",new Vector3(0,.035f,Length/2-10),new Vector3(22,.025f,.12f));
+        Line("South Penalty Line",new Vector3(0,.035f,-Length/2+10),new Vector3(22,.025f,.12f));
+        Line("North Box Left",new Vector3(-11,.035f,Length/2-5),new Vector3(.12f,.025f,10));
+        Line("North Box Right",new Vector3(11,.035f,Length/2-5),new Vector3(.12f,.025f,10));
+        Line("South Box Left",new Vector3(-11,.035f,-Length/2+5),new Vector3(.12f,.025f,10));
+        Line("South Box Right",new Vector3(11,.035f,-Length/2+5),new Vector3(.12f,.025f,10));
+        Circle();
+    }
+
+    void Line(string n,Vector3 p,Vector3 s)
+    {
+        GameObject o=GameObject.CreatePrimitive(PrimitiveType.Cube); o.name=n;
+        o.transform.position=p; o.transform.localScale=s; o.GetComponent<Renderer>().sharedMaterial=white;
+        Destroy(o.GetComponent<Collider>());
+    }
+
+    void Circle()
+    {
+        const int count=64; const float radius=9f;
+        for(int i=0;i<count;i++)
+        {
+            float a=i*Mathf.PI*2/count,b=(i+1)*Mathf.PI*2/count;
+            Vector3 p=new Vector3(Mathf.Cos(a)*radius,.045f,Mathf.Sin(a)*radius);
+            Vector3 q=new Vector3(Mathf.Cos(b)*radius,.045f,Mathf.Sin(b)*radius);
+            GameObject o=GameObject.CreatePrimitive(PrimitiveType.Cube); o.name="Center Circle";
+            o.transform.position=(p+q)*.5f; o.transform.rotation=Quaternion.LookRotation(q-p);
+            o.transform.localScale=new Vector3(.10f,.025f,Vector3.Distance(p,q));
+            o.GetComponent<Renderer>().sharedMaterial=white; Destroy(o.GetComponent<Collider>());
+        }
+    }
+
+    void BuildGoals(){ Goal(1); Goal(-1); }
+    void Goal(int d)
+    {
+        float z=d*(Length/2+.1f), back=z+d*2.2f;
+        Bar("Crossbar",new Vector3(0,2.44f,z),new Vector3(GoalHalf*2,.14f,.14f));
+        Bar("Left Post",new Vector3(-GoalHalf,1.22f,z),new Vector3(.14f,2.44f,.14f));
+        Bar("Right Post",new Vector3(GoalHalf,1.22f,z),new Vector3(.14f,2.44f,.14f));
+        Bar("Net Back",new Vector3(0,1.22f,back),new Vector3(GoalHalf*2,2.44f,.08f));
+        Bar("Net Top",new Vector3(0,2.44f,(z+back)*.5f),new Vector3(GoalHalf*2,.08f,2.2f));
+        Bar("Net Left",new Vector3(-GoalHalf,1.22f,(z+back)*.5f),new Vector3(.08f,2.44f,2.2f));
+        Bar("Net Right",new Vector3(GoalHalf,1.22f,(z+back)*.5f),new Vector3(.08f,2.44f,2.2f));
+    }
+    void Bar(string n,Vector3 p,Vector3 s)
+    {
+        GameObject o=GameObject.CreatePrimitive(PrimitiveType.Cube); o.name=n;
+        o.transform.position=p; o.transform.localScale=s; o.GetComponent<Renderer>().sharedMaterial=white;
+    }
+
+    void BuildBall()
+    {
+        GameObject o=GameObject.CreatePrimitive(PrimitiveType.Sphere); o.name="Independent Football";
+        o.transform.position=new Vector3(0,.24f,0); o.transform.localScale=Vector3.one*.44f;
+        o.GetComponent<Renderer>().sharedMaterial=ballMaterial;
+        ballBody=o.AddComponent<Rigidbody>(); ballBody.mass=.43f; ballBody.drag=.08f; ballBody.angularDrag=.08f;
+        ballBody.interpolation=RigidbodyInterpolation.Interpolate;
+        ballBody.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
+        ball=o.transform;
+    }
+
+    void BuildTeams()
+    {
+        Vector3[] blue={
+            new Vector3(-15,0,-27),new Vector3(-7,0,-29),new Vector3(7,0,-29),new Vector3(15,0,-27),
+            new Vector3(-10,0,-10),new Vector3(0,0,-12),new Vector3(10,0,-10),
+            new Vector3(-5,0,7),new Vector3(5,0,7),new Vector3(0,0,-37)};
+        Vector3[] red={
+            new Vector3(-15,0,27),new Vector3(-7,0,29),new Vector3(7,0,29),new Vector3(15,0,27),
+            new Vector3(-10,0,10),new Vector3(0,0,12),new Vector3(10,0,10),
+            new Vector3(-5,0,-7),new Vector3(5,0,-7),new Vector3(0,0,37)};
+        for(int i=0;i<blue.Length;i++) AddPlayer(0,i,blue[i],Vector3.forward);
+        for(int i=0;i<red.Length;i++) AddPlayer(1,i,red[i],Vector3.back);
+        FootballPlayerAI[] all=players.ToArray();
+        foreach(FootballPlayerAI p in players) p.Initialize(ball,ballBody,all,Length,GoalHalf);
+    }
+
+    void AddPlayer(int team,int index,Vector3 pos,Vector3 facing)
+    {
+        GameObject root=new GameObject((team==0?"Blue":"Red")+" Player "+(index+1));
+        root.transform.position=pos; root.transform.rotation=Quaternion.LookRotation(facing);
+        GameObject marker=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        marker.name="Team Marker"; marker.transform.SetParent(root.transform,false);
+        marker.transform.localPosition=new Vector3(0,.035f,0); marker.transform.localScale=new Vector3(.78f,.035f,.78f);
+        marker.GetComponent<Renderer>().sharedMaterial=Mat(team==0?new Color(.12f,.36f,.95f):new Color(.88f,.12f,.10f));
+        Destroy(marker.GetComponent<Collider>());
+
+        GameObject model=LoadModel();
+        if(model!=null)
+        {
+            model.name="Footballer"; model.transform.SetParent(root.transform,false);
+            model.transform.localPosition=Vector3.zero; model.transform.localRotation=Quaternion.identity;
+            model.transform.localScale=Vector3.one;
+            Animation a=model.GetComponent<Animation>(); if(a==null)a=model.AddComponent<Animation>();
+            LoadClips(a); a.Play("idle");
+        }
+        else Debug.LogError("No character model. Add animated football FBX files to Assets/Resources/FootballPlayers.");
+
+        CapsuleCollider c=root.AddComponent<CapsuleCollider>(); c.height=1.8f; c.radius=.32f;
+        c.center=new Vector3(0,.9f,0); c.isTrigger=true;
+        FootballPlayerAI ai=root.AddComponent<FootballPlayerAI>(); ai.Setup(team,index); players.Add(ai);
+    }
+
+    GameObject LoadModel()
+    {
+        GameObject[] football=Resources.LoadAll<GameObject>("FootballPlayers");
+        if(football.Length>0)return football[0];
+        GameObject preferred=Resources.Load<GameObject>("Kenney/Models/character-medium");
+        if(preferred!=null)return preferred;
+        GameObject[] fallback=Resources.LoadAll<GameObject>("Kenney/Models");
+        return fallback.Length>0?fallback[0]:null;
+    }
+
+    void LoadClips(Animation a)
+    {
+        a.playAutomatically=false; a.wrapMode=WrapMode.Loop;
+        AnimationClip[] clips=Resources.LoadAll<AnimationClip>("FootballPlayers");
+        if(clips.Length==0)clips=Resources.LoadAll<AnimationClip>("Kenney/Animations");
+        bool idle=false;
+        foreach(AnimationClip clip in clips)
+        {
+            if(clip==null)continue;
+            string key=clip.name.ToLowerInvariant(); a.AddClip(clip,key);
+            if(key.Contains("idle")||key.Contains("stand"))idle=true;
+        }
+        if(!idle&&clips.Length>0&&clips[0]!=null)a.AddClip(clips[0],"idle");
+    }
+
+    void BuildCamera()
+    {
+        GameObject o=new GameObject("Match Camera"); Camera c=o.AddComponent<Camera>();
+        c.tag="MainCamera"; c.fieldOfView=48; o.transform.position=new Vector3(0,48,-61);
+        o.transform.rotation=Quaternion.Euler(39,0,0); o.AddComponent<AudioListener>();
+    }
+
+    void Update()
+    {
+        if(resetDelay>0){resetDelay-=Time.deltaTime;if(resetDelay<=0)ResetBall();return;}
+        if(ball==null)return;
+        if(ball.position.z>Length/2+1.5f&&Mathf.Abs(ball.position.x)<GoalHalf){blueScore++;resetDelay=1.6f;}
+        else if(ball.position.z< -Length/2-1.5f&&Mathf.Abs(ball.position.x)<GoalHalf){redScore++;resetDelay=1.6f;}
+        else if(Mathf.Abs(ball.position.x)>Width/2+4||Mathf.Abs(ball.position.z)>Length/2+8)resetDelay=1f;
+    }
+
+    void ResetBall()
+    {
+        ballBody.velocity=Vector3.zero; ballBody.angularVelocity=Vector3.zero;
+        ball.position=new Vector3(0,.24f,0);
+        foreach(FootballPlayerAI p in players)p.ResetFormation();
+        resetDelay=0;
+    }
+
+    void OnGUI()
+    {
+        GUIStyle s=new GUIStyle(GUI.skin.box); s.fontSize=Mathf.Clamp(Screen.height/24,18,34);
+        s.fontStyle=FontStyle.Bold; s.alignment=TextAnchor.MiddleCenter; s.normal.textColor=Color.white;
+        GUI.Box(new Rect(Screen.width*.39f,12,Screen.width*.22f,54),"MAVİ  "+blueScore+" - "+redScore+"  KIRMIZI",s);
+    }
+}
+
+public sealed class FootballPlayerAI : MonoBehaviour
+{
+    int team,index;
+    Transform ball;
+    Rigidbody ballBody;
+    FootballPlayerAI[] all;
+    float length,goalHalf,cooldown;
+    Animation anim;
+    string playing="";
+
+    public void Setup(int t,int i){team=t;index=i;}
+    public void Initialize(Transform b,Rigidbody rb,FootballPlayerAI[] group,float fieldLength,float goalWidth)
+    {
+        ball=b;ballBody=rb;all=group;length=fieldLength;goalHalf=goalWidth;
+        Animation[] found=GetComponentsInChildren<Animation>();if(found.Length>0)anim=found[0];
+    }
+
+    void Update()
+    {
+        if(ball==null||ballBody==null||all==null)return;
+        cooldown-=Time.deltaTime;
+        bool chase=Nearest();
+        Vector3 target=chase?ChasePoint():SupportPoint();target.y=0;
+        Vector3 delta=target-transform.position;delta.y=0;
+        float distance=delta.magnitude;
+        if(distance>.15f)
+        {
+            transform.position=Vector3.MoveTowards(transform.position,target,(chase?5.8f:3.9f)*Time.deltaTime);
+            Vector3 face=delta.normalized;
+            if(chase&&Vector3.Distance(transform.position,ball.position)<5)
+                face=new Vector3(ball.position.x-transform.position.x,0,ball.position.z-transform.position.z).normalized;
+            if(face.sqrMagnitude>.01f)transform.rotation=Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(face),9*Time.deltaTime);
+        }
+        Animate(distance>.45f);
+        if(chase&&Vector3.Distance(transform.position,ball.position)<1.35f&&cooldown<=0)KickOrPass();
+    }
+
+    bool Nearest()
+    {
+        float d=Vector3.Distance(transform.position,ball.position);
+        foreach(FootballPlayerAI p in all)
+            if(p!=null&&p!=this&&Vector3.Distance(p.transform.position,ball.position)<d-.15f)return false;
+        return true;
+    }
+
+    Vector3 ChasePoint()
+    {
+        Vector3 v=ball.position-transform.position;v.y=0;
+        Vector3 p=ball.position-v.normalized*.85f;
+        return new Vector3(Mathf.Clamp(p.x,-goalHalf*4,goalHalf*4),0,Mathf.Clamp(p.z,-length*.48f,length*.48f));
+    }
+
+    Vector3 SupportPoint()
+    {
+        float lane=((index%4)-1.5f)*8;
+        float z=index<4?(team==0?-length*.40f:length*.40f):
+            index<7?(team==0?-length*.12f:length*.12f):(team==0?length*.08f:-length*.08f);
+        return new Vector3(Mathf.Clamp(lane+ball.position.x*.12f,-20,20),0,
+            Mathf.Clamp(z+ball.position.z*.16f,-length*.43f,length*.43f));
+    }
+
+    void KickOrPass()
+    {
+        Vector3 goal=new Vector3(0,0,team==0?length*.5f:-length*.5f);
+        Vector3 toGoal=goal-ball.position;toGoal.y=0;
+        FootballPlayerAI mate=ForwardMate(toGoal.normalized);
+        bool shoot=toGoal.magnitude<25||mate==null||Random.value<.16f;
+        Vector3 dir=shoot?toGoal.normalized:(mate.transform.position-ball.position).normalized;
+        float power=shoot?(toGoal.magnitude<15?10.5f:8.2f):6.2f;
+        ballBody.AddForce(dir*power+Vector3.up*(shoot?1.4f:.45f),ForceMode.Impulse);
+        cooldown=shoot?1.15f:.8f;
+        PlayClip("kick","run");
+    }
+
+    FootballPlayerAI ForwardMate(Vector3 attack)
+    {
+        FootballPlayerAI best=null;float bestScore=-999;
+        foreach(FootballPlayerAI p in all)
+        {
+            if(p==null||p==this||p.team!=team)continue;
+            Vector3 off=p.transform.position-transform.position;
+            float forward=Vector3.Dot(off.normalized,attack);
+            float score=forward*10-off.magnitude*.08f;
+            if(forward>.2f&&score>bestScore){bestScore=score;best=p;}
+        }
+        return best;
+    }
+
+    void Animate(bool moving){if(moving)PlayClip("run","walk");else PlayClip("idle","stand");}
+    void PlayClip(string first,string second)
+    {
+        if(anim==null)return;
+        foreach(AnimationState state in anim)
+        {
+            string n=state.name.ToLowerInvariant();
+            if(n.Contains(first)||n.Contains(second))
+            {
+                if(playing!=state.name){playing=state.name;anim.CrossFade(state.name,.15f);}
+                return;
+            }
+        }
+    }
+
+    public void ResetFormation()
+    {
+        float x=((index%4)-1.5f)*8;
+        float z=index<4?(team==0?-28:28):index<7?(team==0?-10:10):(team==0?5:-5);
+        transform.position=new Vector3(x,0,z);
+    }
+}
