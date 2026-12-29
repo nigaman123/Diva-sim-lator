@@ -605,8 +605,7 @@ public sealed class FootballMatchCamera : MonoBehaviour
     {
         if(target==null)return;
         Vector3 wanted=target.position+offset;
-        wanted.x=Mathf.Clamp(wanted.x,-12f,12f);
-        wanted.z=Mathf.Clamp(wanted.z,-66f,-38f);
+        wanted.x=Mathf.Clamp(wanted.x,-24f,24f);
         transform.position=Vector3.SmoothDamp(transform.position,wanted,ref velocity,.65f);
         transform.rotation=Quaternion.Euler(39f,0f,0f);
     }
