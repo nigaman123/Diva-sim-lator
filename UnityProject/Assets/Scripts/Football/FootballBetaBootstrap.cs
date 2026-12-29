@@ -193,6 +193,7 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
                     r.GetPropertyBlock(block); block.SetColor("_BaseColor",kit); block.SetColor("_Color",kit); r.SetPropertyBlock(block);
                 }
             }
+            ApplyKitColor(model,team);
             FootballRigAnimation rig=model.AddComponent<FootballRigAnimation>();
             rig.Initialize(model.transform);
             FootballProceduralAnimator procedural=model.AddComponent<FootballProceduralAnimator>();
@@ -203,6 +204,24 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
         CapsuleCollider c=root.AddComponent<CapsuleCollider>(); c.height=1.8f; c.radius=.32f;
         c.center=new Vector3(0,.9f,0); c.isTrigger=true;
         FootballPlayerAI ai=root.AddComponent<FootballPlayerAI>(); ai.Setup(team,index); players.Add(ai);
+    }
+
+    void ApplyKitColor(GameObject model,int team)
+    {
+        Color kit=team==0?new Color(.08f,.24f,.82f):new Color(.78f,.07f,.06f);
+        foreach(Renderer renderer in model.GetComponentsInChildren<Renderer>())
+        {
+            if(renderer==null)continue;
+            string materialName=renderer.sharedMaterial!=null?renderer.sharedMaterial.name.ToLowerInvariant():"";
+            if(!(materialName.Contains("shirt")||materialName.Contains("top")||
+                 materialName.Contains("jersey")||materialName.Contains("torso")||
+                 materialName.Contains("clothes")))continue;
+            MaterialPropertyBlock block=new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(block);
+            block.SetColor("_BaseColor",kit);
+            block.SetColor("_Color",kit);
+            renderer.SetPropertyBlock(block);
+        }
     }
 
     GameObject LoadModel()
@@ -494,7 +513,7 @@ public sealed class FootballPlayerAI : MonoBehaviour
         ballBody.velocity=new Vector3(ballBody.velocity.x*.15f,ballBody.velocity.y*.25f,ballBody.velocity.z*.15f);
         ballBody.AddForce(dir*power+Vector3.up*(shoot?1.4f:.45f),ForceMode.Impulse);
         cooldown=shoot?1.15f:.8f;
-        if(rigAnimation!=null && rigAnimation.HasClips)rigAnimation.PlayKick();
+        if(rigAnimation!=null && rigAnimation.HasKickClip)rigAnimation.PlayKick();
         else if(procedural!=null)procedural.PlayKick();
     }
 
@@ -611,6 +630,7 @@ public sealed class FootballRigAnimation : MonoBehaviour
     float kickRemaining, blend;
     bool graphReady;
     public bool HasClips { get { return graphReady && (idleClip!=null || runClip!=null); } }
+    public bool HasKickClip { get { return graphReady && kickClip!=null; } }
 
     public void Initialize(Transform modelRoot)
     {
