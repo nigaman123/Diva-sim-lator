@@ -193,12 +193,8 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
                     r.GetPropertyBlock(block); block.SetColor("_BaseColor",kit); block.SetColor("_Color",kit); r.SetPropertyBlock(block);
                 }
             }
-            else
-            {
-                Animation a=model.GetComponent<Animation>();
-                if(a==null && model.GetComponentInChildren<Animator>()==null) a=model.AddComponent<Animation>();
-                if(a!=null){LoadClips(a); if(a.GetClip("idle")!=null)a.Play("idle");}
-            }
+            FootballRigAnimation rig=model.AddComponent<FootballRigAnimation>();
+            rig.Initialize(model.transform);
             FootballProceduralAnimator procedural=model.AddComponent<FootballProceduralAnimator>();
             procedural.Initialize(model.transform);
         }
@@ -212,12 +208,19 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
     GameObject LoadModel()
     {
         // Prefer the rigged character so the animation fallback can drive its humanoid bones.
+        GameObject[] candidates=Resources.LoadAll<GameObject>("Kenney/Models");
         GameObject preferred=Resources.Load<GameObject>("Kenney/Models/character-medium");
-        if(preferred!=null)return preferred;
-        GameObject soccerPlayer=Resources.Load<GameObject>("FootballPlayers/SoccerPlayerCharacter");
-        if(soccerPlayer!=null)return soccerPlayer;
-        GameObject[] fallback=Resources.LoadAll<GameObject>("Kenney/Models");
-        return fallback.Length>0?fallback[0]:null;
+        if(preferred!=null && HasHumanoidRig(preferred))return preferred;
+        foreach(GameObject candidate in candidates)
+            if(candidate!=null && HasHumanoidRig(candidate))return candidate;
+        // Use the imported footballer mesh only as a visual fallback; it is never generated from primitives.
+        return Resources.Load<GameObject>("FootballPlayers/SoccerPlayerCharacter");
+    }
+
+    bool HasHumanoidRig(GameObject prefab)
+    {
+        Animator a=prefab.GetComponentInChildren<Animator>();
+        return a!=null && a.avatar!=null && a.avatar.isValid && a.avatar.isHuman;
     }
 
     void LoadClips(Animation a)
@@ -350,9 +353,8 @@ public sealed class FootballPlayerAI : MonoBehaviour
     Rigidbody ballBody;
     FootballPlayerAI[] all;
     float length,goalHalf,cooldown;
-    Animation anim;
+    FootballRigAnimation rigAnimation;
     FootballProceduralAnimator procedural;
-    string playing="";
 
     readonly List<Vector3> commandPath = new List<Vector3>();
     int commandIndex;
@@ -385,7 +387,7 @@ public sealed class FootballPlayerAI : MonoBehaviour
     public void Initialize(Transform b,Rigidbody rb,FootballPlayerAI[] group,float fieldLength,float goalWidth)
     {
         ball=b;ballBody=rb;all=group;length=fieldLength;goalHalf=goalWidth;
-        Animation[] found=GetComponentsInChildren<Animation>();if(found.Length>0)anim=found[0];
+        rigAnimation=GetComponentInChildren<FootballRigAnimation>();
         procedural=GetComponentInChildren<FootballProceduralAnimator>();
     }
 
@@ -492,7 +494,8 @@ public sealed class FootballPlayerAI : MonoBehaviour
         ballBody.velocity=new Vector3(ballBody.velocity.x*.15f,ballBody.velocity.y*.25f,ballBody.velocity.z*.15f);
         ballBody.AddForce(dir*power+Vector3.up*(shoot?1.4f:.45f),ForceMode.Impulse);
         cooldown=shoot?1.15f:.8f;
-        if(!PlayClip("kick","shoot") && procedural!=null)procedural.PlayKick();
+        if(rigAnimation!=null && rigAnimation.HasClips)rigAnimation.PlayKick();
+        else if(procedural!=null)procedural.PlayKick();
     }
 
     FootballPlayerAI ForwardMate(Vector3 attack)
@@ -511,22 +514,8 @@ public sealed class FootballPlayerAI : MonoBehaviour
 
     void Animate(bool moving)
     {
-        bool played=moving?PlayClip("run","walk"):PlayClip("idle","stand");
-        if(!played&&procedural!=null)procedural.Tick(moving);
-    }
-    bool PlayClip(string first,string second)
-    {
-        if(anim==null)return false;
-        foreach(AnimationState state in anim)
-        {
-            string n=state.name.ToLowerInvariant();
-            if(n.Contains(first)||n.Contains(second))
-            {
-                if(playing!=state.name){playing=state.name;anim.CrossFade(state.name,.15f);}
-                return true;
-            }
-        }
-        return false;
+        if(rigAnimation!=null && rigAnimation.HasClips)rigAnimation.SetMoving(moving);
+        else if(procedural!=null)procedural.Tick(moving);
     }
 
     public void ResetFormation()
@@ -608,5 +597,84 @@ public sealed class FootballMatchCamera : MonoBehaviour
         wanted.x=Mathf.Clamp(wanted.x,-24f,24f);
         transform.position=Vector3.SmoothDamp(transform.position,wanted,ref velocity,.65f);
         transform.rotation=Quaternion.Euler(39f,0f,0f);
+    }
+}
+
+/// <summary>Humanoid animation playback through Playables, with safe clip discovery and blending.</summary>
+public sealed class FootballRigAnimation : MonoBehaviour
+{
+    Animator animator;
+    UnityEngine.Playables.PlayableGraph graph;
+    UnityEngine.Animations.AnimationMixerPlayable mixer;
+    UnityEngine.Animations.AnimationClipPlayable idlePlayable, runPlayable, kickPlayable;
+    AnimationClip idleClip, runClip, kickClip;
+    float kickRemaining, blend;
+    bool graphReady;
+    public bool HasClips { get { return graphReady && (idleClip!=null || runClip!=null); } }
+
+    public void Initialize(Transform modelRoot)
+    {
+        animator=modelRoot.GetComponentInChildren<Animator>();
+        if(animator==null || animator.avatar==null || !animator.avatar.isValid || !animator.avatar.isHuman)return;
+        AnimationClip[] clips=Resources.LoadAll<AnimationClip>("Kenney/Animations");
+        if(clips==null || clips.Length==0)clips=Resources.LoadAll<AnimationClip>("FootballPlayers");
+        foreach(AnimationClip clip in clips)
+        {
+            if(clip==null || clip.length<=0.01f)continue;
+            string n=clip.name.ToLowerInvariant().Replace("_"," ").Replace("-"," ");
+            if(idleClip==null && (n.Contains("idle")||n.Contains("stand")))idleClip=clip;
+            if(runClip==null && (n.Contains("run")||n.Contains("walk")))runClip=clip;
+            if(kickClip==null && (n.Contains("kick")||n.Contains("shoot")))kickClip=clip;
+        }
+        if(idleClip==null && clips.Length>0)idleClip=clips[0];
+        if(runClip==null)runClip=idleClip;
+        if(idleClip==null)return;
+        animator.applyRootMotion=false;
+        graph=UnityEngine.Playables.PlayableGraph.Create("Footballer Animation "+name);
+        graph.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.GameTime);
+        mixer=UnityEngine.Animations.AnimationMixerPlayable.Create(graph,3,true);
+        idlePlayable=UnityEngine.Animations.AnimationClipPlayable.Create(graph,idleClip);
+        runPlayable=UnityEngine.Animations.AnimationClipPlayable.Create(graph,runClip);
+        graph.Connect(idlePlayable,0,mixer,0);
+        graph.Connect(runPlayable,0,mixer,1);
+        mixer.SetInputWeight(0,1f); mixer.SetInputWeight(1,0f); mixer.SetInputWeight(2,0f);
+        if(kickClip!=null)
+        {
+            kickPlayable=UnityEngine.Animations.AnimationClipPlayable.Create(graph,kickClip);
+            kickPlayable.SetApplyFootIK(true);
+            graph.Connect(kickPlayable,0,mixer,2);
+        }
+        var output=UnityEngine.Animations.AnimationPlayableOutput.Create(graph,"Footballer Output",animator);
+        output.SetSourcePlayable(mixer);
+        graph.Play(); graphReady=true;
+    }
+
+    public void SetMoving(bool moving)
+    {
+        if(!graphReady || kickRemaining>0)return;
+        blend=Mathf.MoveTowards(blend,moving?1f:0f,Time.deltaTime*5f);
+        mixer.SetInputWeight(0,1f-blend);
+        mixer.SetInputWeight(1,blend);
+    }
+
+    public void PlayKick()
+    {
+        if(!graphReady || kickClip==null)return;
+        kickPlayable.SetTime(0);
+        kickPlayable.SetSpeed(1);
+        kickRemaining=kickClip.length;
+        mixer.SetInputWeight(2,1f);
+    }
+
+    void Update()
+    {
+        if(!graphReady || kickRemaining<=0)return;
+        kickRemaining-=Time.deltaTime;
+        if(kickRemaining<=0)mixer.SetInputWeight(2,0f);
+    }
+
+    void OnDestroy()
+    {
+        if(graph.IsValid())graph.Destroy();
     }
 }
