@@ -706,7 +706,7 @@ public sealed class FootballRigAnimation : MonoBehaviour
         runPlayable=UnityEngine.Animations.AnimationClipPlayable.Create(graph,runClip);
         graph.Connect(idlePlayable,0,mixer,0);
         graph.Connect(runPlayable,0,mixer,1);
-        mixer.SetInputWeight(0,1f); mixer.SetInputWeight(1,0f); mixer.SetInputWeight(2,0f);
+        ((UnityEngine.Playables.Playable)mixer).SetInputWeight(0,1f); ((UnityEngine.Playables.Playable)mixer).SetInputWeight(1,0f); ((UnityEngine.Playables.Playable)mixer).SetInputWeight(2,0f);
         if(kickClip!=null)
         {
             kickPlayable=UnityEngine.Animations.AnimationClipPlayable.Create(graph,kickClip);
@@ -714,7 +714,7 @@ public sealed class FootballRigAnimation : MonoBehaviour
             graph.Connect(kickPlayable,0,mixer,2);
         }
         var output=UnityEngine.Animations.AnimationPlayableOutput.Create(graph,"Footballer Output",animator);
-        output.SetSourcePlayable(mixer);
+        ((UnityEngine.Playables.PlayableOutput)output).SetSourcePlayable((UnityEngine.Playables.Playable)mixer);
         graph.Play(); graphReady=true;
     }
 
@@ -722,24 +722,24 @@ public sealed class FootballRigAnimation : MonoBehaviour
     {
         if(!graphReady || kickRemaining>0)return;
         blend=Mathf.MoveTowards(blend,moving?1f:0f,Time.deltaTime*5f);
-        mixer.SetInputWeight(0,1f-blend);
-        mixer.SetInputWeight(1,blend);
+        ((UnityEngine.Playables.Playable)mixer).SetInputWeight(0,1f-blend);
+        ((UnityEngine.Playables.Playable)mixer).SetInputWeight(1,blend);
     }
 
     public void PlayKick()
     {
         if(!graphReady || kickClip==null)return;
-        kickPlayable.SetTime(0);
-        kickPlayable.SetSpeed(1);
+        ((UnityEngine.Playables.Playable)kickPlayable).SetTime(0);
+        ((UnityEngine.Playables.Playable)kickPlayable).SetSpeed(1);
         kickRemaining=kickClip.length;
-        mixer.SetInputWeight(2,1f);
+        ((UnityEngine.Playables.Playable)mixer).SetInputWeight(2,1f);
     }
 
     void Update()
     {
         if(!graphReady || kickRemaining<=0)return;
         kickRemaining-=Time.deltaTime;
-        if(kickRemaining<=0)mixer.SetInputWeight(2,0f);
+        if(kickRemaining<=0)((UnityEngine.Playables.Playable)mixer).SetInputWeight(2,0f);
     }
 
     void OnDestroy()
