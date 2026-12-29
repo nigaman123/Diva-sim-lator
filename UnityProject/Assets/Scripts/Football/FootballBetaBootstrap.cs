@@ -65,12 +65,21 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
         Line("North Goal Line",new Vector3(0,.035f,Length/2),new Vector3(Width,.025f,.12f));
         Line("South Goal Line",new Vector3(0,.035f,-Length/2),new Vector3(Width,.025f,.12f));
         Line("Halfway Line",new Vector3(0,.035f,0),new Vector3(Width,.025f,.12f));
-        Line("North Penalty Line",new Vector3(0,.035f,Length/2-10),new Vector3(22,.025f,.12f));
-        Line("South Penalty Line",new Vector3(0,.035f,-Length/2+10),new Vector3(22,.025f,.12f));
-        Line("North Box Left",new Vector3(-11,.035f,Length/2-5),new Vector3(.12f,.025f,10));
-        Line("North Box Right",new Vector3(11,.035f,Length/2-5),new Vector3(.12f,.025f,10));
-        Line("South Box Left",new Vector3(-11,.035f,-Length/2+5),new Vector3(.12f,.025f,10));
-        Line("South Box Right",new Vector3(11,.035f,-Length/2+5),new Vector3(.12f,.025f,10));
+        // Regulation-style penalty areas and six-yard boxes scaled to this pitch.
+        Line("North Penalty Line",new Vector3(0,.035f,Length/2-16.5f),new Vector3(40.3f,.025f,.12f));
+        Line("South Penalty Line",new Vector3(0,.035f,-Length/2+16.5f),new Vector3(40.3f,.025f,.12f));
+        Line("North Box Left",new Vector3(-20.15f,.035f,Length/2-8.25f),new Vector3(.12f,.025f,16.5f));
+        Line("North Box Right",new Vector3(20.15f,.035f,Length/2-8.25f),new Vector3(.12f,.025f,16.5f));
+        Line("South Box Left",new Vector3(-20.15f,.035f,-Length/2+8.25f),new Vector3(.12f,.025f,16.5f));
+        Line("South Box Right",new Vector3(20.15f,.035f,-Length/2+8.25f),new Vector3(.12f,.025f,16.5f));
+        Line("North Goal Area Line",new Vector3(0,.035f,Length/2-5.5f),new Vector3(18.32f,.025f,.12f));
+        Line("South Goal Area Line",new Vector3(0,.035f,-Length/2+5.5f),new Vector3(18.32f,.025f,.12f));
+        Line("North Goal Area Left",new Vector3(-9.16f,.035f,Length/2-2.75f),new Vector3(.12f,.025f,5.5f));
+        Line("North Goal Area Right",new Vector3(9.16f,.035f,Length/2-2.75f),new Vector3(.12f,.025f,5.5f));
+        Line("South Goal Area Left",new Vector3(-9.16f,.035f,-Length/2+2.75f),new Vector3(.12f,.025f,5.5f));
+        Line("South Goal Area Right",new Vector3(9.16f,.035f,-Length/2+2.75f),new Vector3(.12f,.025f,5.5f));
+        Spot(new Vector3(0,.05f,Length/2-11f));
+        Spot(new Vector3(0,.05f,-Length/2+11f));
         Circle();
     }
 
@@ -78,6 +87,15 @@ public sealed class FootballBetaBootstrap : MonoBehaviour
     {
         GameObject o=GameObject.CreatePrimitive(PrimitiveType.Cube); o.name=n;
         o.transform.position=p; o.transform.localScale=s; o.GetComponent<Renderer>().sharedMaterial=white;
+        Destroy(o.GetComponent<Collider>());
+    }
+
+    void Spot(Vector3 position)
+    {
+        GameObject o=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        o.name="Penalty Spot"; o.transform.position=position;
+        o.transform.localScale=new Vector3(.28f,.025f,.28f);
+        o.GetComponent<Renderer>().sharedMaterial=white;
         Destroy(o.GetComponent<Collider>());
     }
 
