@@ -62,6 +62,18 @@ jobs:
               if "License.txt" in z.namelist(): (root / "License.txt").write_bytes(z.read("License.txt"))
           print("Animated character fallback pack imported.")
           PY
+      - name: Download free CC0 football assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="UnityProject/Assets/Resources/FootballPlayers"
+          mkdir -p "$target"
+          curl -fL --retry 3 "https://mint.gg/free-3d-models/download/soccer-player-character.fbx" -o "$target/SoccerPlayerCharacter.fbx"
+          curl -fL --retry 3 "https://mint.gg/free-3d-models/download/classic-soccer-ball.fbx" -o "$target/ClassicSoccerBall.fbx"
+          test "$(stat -c%s "$target/SoccerPlayerCharacter.fbx")" -gt 100000
+          test "$(stat -c%s "$target/ClassicSoccerBall.fbx")" -gt 100000
+          file "$target/SoccerPlayerCharacter.fbx" "$target/ClassicSoccerBall.fbx"
+          echo "Downloaded CC0 soccer player and ball FBX assets."
       - name: Build Unity Android APK
         uses: game-ci/unity-builder@v4
         env:
